@@ -707,3 +707,56 @@ textarea {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+.audit-panel {
+  background: var(--card-dark);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.audit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text);
+  flex-wrap: wrap;
+}
+
+.audit-box {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+  background: rgba(3, 7, 18, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.audit-ok {
+  color: #34d399;
+  font-weight: 700;
+}
+
+.audit-err {
+  color: #fca5a5;
+  margin-bottom: 4px;
+}
+
+.audit-warn {
+  color: #fde68a;
+  margin-bottom: 4px;
+}
+
+.export-btn-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

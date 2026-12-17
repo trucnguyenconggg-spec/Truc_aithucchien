@@ -19,8 +19,8 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v8</span></h1>
-          <p>5 Layout Kinetic • Safe Zone 18%/20% • Hook A/B • Clean MP4</p>
+          <h1>REELS STUDIO <span>3D v8.1</span></h1>
+          <p>5 Layout Theo Nhịp Thoại • Kiểm Lỗi Tự Động • Clean MP4</p>
         </div>
       </div>
       <div class="status-pills">
@@ -201,7 +201,18 @@
               <span id="activeHookExportBadge" class="mini-badge">Hook #1</span>
             </div>
 
-            <button id="btnExportVideo" class="btn btn-export" type="button">🎬 Kết Xuất Bản Sạch 1080×1920 (.MP4)</button>
+            <div class="audit-panel">
+              <div class="audit-head">
+                <span>Kiểm tra tự động trước khi xuất (câu cụt &amp; lệch số liệu)</span>
+                <button id="btnRunAudit" class="btn btn-xs btn-ghost" type="button">🔍 Kiểm tra ngay</button>
+              </div>
+              <div id="auditResultBox" class="audit-box">Bấm "Kiểm tra ngay" hoặc "Kết Xuất" để tự động rà lỗi câu cụt &amp; lệch số liệu.</div>
+            </div>
+
+            <div class="export-btn-row">
+              <button id="btnExportVideo" class="btn btn-export" type="button">🎬 Kiểm Tra &amp; Kết Xuất Bản Sạch (.MP4)</button>
+              <button id="btnForceExport" class="btn btn-xs btn-danger-ghost hidden" type="button">⚠️ Vẫn xuất dù có lỗi</button>
+            </div>
             <div id="exportProgressWrap" class="progress-wrap hidden">
               <div class="progress-bar"><div id="exportProgressFill" class="progress-fill"></div></div>
               <span id="exportProgressText">Đang kết xuất... 0%</span>

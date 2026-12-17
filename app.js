@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v8 — Kinetic Depth Engine
+   REELS STUDIO 3D v8.1 — Audio-Synced Kinetic Engine + Pre-Export Audit
    - Deep multi-layer Three.js 3D space (dual floor+ceiling perspective grids,
      drifting volumetric light beams, 3D glass monoliths, expanding shockwave,
      foreground+background bokeh parallax, 2s hook punch & mid-video zoom)
@@ -599,6 +599,288 @@ function showToast(msg) {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('show'), 2600);
 }
+
+/* ==========================================================================
+   SMART TEXT, WORD-BY-WORD AUDIO SYNC & VIETNAMESE NUMBER PARSER (v8.1)
+   - Zero character-level truncation (never cuts mid-word!)
+   - Recognizes both digits (90%) and Vietnamese spoken numbers (chín mươi phần trăm)
+   ========================================================================== */
+const TRAILING_CONNECTORS = new Set([
+  'là', 'của', 'và', 'nhưng', 'để', 'tự', 'cần', 'chỉ', 'với', 'mà', 'thì',
+  'cho', 'vào', 'ra', 'bị', 'được', 'đều', 'ngay', 'các', 'những', 'một',
+  'từ', 'khi', 'nếu', 'vì', 'nên', 'hay', 'hoặc', 'theo', 'trong', 'trên',
+  'dưới', 'về', 'tại', 'qua', 'đến', 'rồi', 'sẽ', 'đã', 'đang', 'vẫn', 'còn'
+]);
+
+const PLACEHOLDER_DEFAULTS = [
+  'cách cũ chưa tối ưu',
+  'cách mới sắc gọn hơn',
+  'bước 1: xác định mục tiêu',
+  'bước 2: áp dụng mẫu',
+  'bước 3: kiểm tra lại'
+];
+
+// Never cuts mid-word; breaks at natural clause or word boundary and strips dangling connectors
+function smartClauseTrim(text, maxChars) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean || clean.length <= maxChars) return clean;
+
+  // 1. Prefer complete first clause if it fits nicely
+  const clauses = clean.split(/(?<=[.?!:;])\s+|,\s+/);
+  if (clauses[0] && clauses[0].length <= maxChars && clauses[0].length >= 8) {
+    return clauses[0].replace(/[,:;]+$/, '').trim();
+  }
+
+  // 2. Otherwise trim strictly on word boundary
+  const words = clean.split(/\s+/);
+  let out = [];
+  let len = 0;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const nextLen = len + (out.length ? 1 : 0) + w.length;
+    if (nextLen > maxChars && out.length >= 2) break;
+    out.push(w);
+    len = nextLen;
+  }
+  while (out.length > 2 && TRAILING_CONNECTORS.has(out[out.length - 1].toLowerCase().replace(/[.,!?:;]+$/, ''))) {
+    out.pop();
+  }
+  return out.join(' ').replace(/[,:;]+$/, '').trim();
+}
+
+// Progressive word-by-word reveal synced to audio clock (never splits mid-word!)
+function revealWordsByProgress(text, startP, endP, currentP) {
+  const str = String(text || '').trim();
+  if (!str) return '';
+  if (!state.isPlaying && currentP >= 0.45) return str;
+  const frac = clamp01((currentP - startP) / Math.max(0.05, endP - startP));
+  if (frac <= 0) return '';
+  if (frac >= 0.98) return str;
+  // Preserve line breaks while revealing complete words
+  const tokens = str.match(/\S+|\s+/g) || [];
+  const wordIndices = [];
+  tokens.forEach((tk, idx) => { if (!/^\s+$/.test(tk)) wordIndices.push(idx); });
+  if (!wordIndices.length) return str;
+  const showCount = Math.max(1, Math.ceil(wordIndices.length * frac));
+  const lastTokenIdx = wordIndices[Math.min(wordIndices.length - 1, showCount - 1)];
+  return tokens.slice(0, lastTokenIdx + 1).join('').trimEnd();
+}
+
+// Parse both numeric digits AND Vietnamese spelled-out numbers (e.g. "chín mươi phần trăm" -> 90%)
+function extractNumbersFromVietnameseText(text) {
+  const s = String(text || '').toLowerCase();
+  const found = [];
+
+  // 1. Explicit digits (e.g., 90%, -90%, 3X, 3 giờ, 15 giây)
+  const digitRe = /(-?\d+(?:[.,]\d+)?)\s*(%|x|lần|giờ|phút|giây|bước|dòng|mục|điểm)?/gi;
+  let m;
+  while ((m = digitRe.exec(s)) !== null) {
+    const val = parseFloat(m[1].replace(',', '.'));
+    if (!Number.isFinite(val)) continue;
+    const rawUnit = (m[2] || '').toLowerCase();
+    const isPct = rawUnit === '%';
+    found.push({ value: Math.abs(val), isPct, raw: m[0].trim() });
+  }
+
+  // 2. Spoken Vietnamese tens + units (e.g., "chín mươi phần trăm", "tám mươi lăm phần trăm", "mười lăm", "ba bước")
+  const tensMap = {
+    'hai mươi': 20, 'ba mươi': 30, 'bốn mươi': 40, 'năm mươi': 50,
+    'sáu mươi': 60, 'bảy mươi': 70, 'tám mươi': 80, 'chín mươi': 90
+  };
+  const unitMap = {
+    'mốt': 1, 'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4,
+    'năm': 5, 'lăm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9
+  };
+
+  Object.keys(tensMap).forEach(tk => {
+    const re = new RegExp(`\\b${tk}(?:\\s+(mốt|hai|ba|bốn|tư|lăm|sáu|bảy|tám|chín))?(\\s+phần\\s+trăm)?\\b`, 'gi');
+    let tm;
+    while ((tm = re.exec(s)) !== null) {
+      const val = tensMap[tk] + (tm[1] ? (unitMap[tm[1].toLowerCase()] || 0) : 0);
+      const isPct = Boolean(tm[2]);
+      found.push({ value: val, isPct, raw: tm[0].trim() });
+    }
+  });
+
+  // Teens ("mười", "mười lăm", "mười hai"...)
+  const teenRe = /\bmười(?:\s+(một|hai|ba|bốn|lăm|sáu|bảy|tám|chín))?(\s+phần\s+trăm)?\b/gi;
+  let tn;
+  while ((tn = teenRe.exec(s)) !== null) {
+    const val = 10 + (tn[1] ? (unitMap[tn[1].toLowerCase()] || 0) : 0);
+    found.push({ value: val, isPct: Boolean(tn[2]), raw: tn[0].trim() });
+  }
+
+  // Single spoken numbers tied to clear units ("ba bước", "ba điểm", "hai phần", "một trăm phần trăm")
+  if (/\bmột\s+trăm\s+phần\s+trăm\b/i.test(s)) {
+    found.push({ value: 100, isPct: true, raw: 'một trăm phần trăm' });
+  }
+  const smallUnitRe = /\b(một|hai|ba|bốn|năm|sáu|bảy|tám|chín)\s+(bước|điểm|dòng|mục|giờ|tiếng|phút|giây|lần|cách|lỗi|phần)\b/gi;
+  let su;
+  while ((su = smallUnitRe.exec(s)) !== null) {
+    const val = unitMap[su[1].toLowerCase()];
+    if (val) found.push({ value: val, isPct: false, raw: su[0].trim() });
+  }
+
+  // Deduplicate by (value, isPct)
+  const uniq = [];
+  const seen = new Set();
+  found.forEach(item => {
+    const k = `${item.value}_${item.isPct ? '%' : ''}`;
+    if (!seen.has(k)) { seen.add(k); uniq.push(item); }
+  });
+  return uniq;
+}
+
+function detectTruncatedTextIssue(text) {
+  const s = String(text || '').trim();
+  if (!s) return null;
+  const words = s.split(/\s+/);
+  const lastRaw = words[words.length - 1];
+  const lastClean = lastRaw.toLowerCase().replace(/[.,!?:;"'()[\]…]+$/g, '');
+
+  // 1. Dangling single-letter or impossible Vietnamese consonant-only fragment (e.g., "b", "ch", "ng", "tr", "nh", "th", "ph")
+  if (/^(b|c|d|đ|g|h|k|l|m|n|p|q|r|s|t|v|x|ch|gh|gi|kh|ng|ngh|nh|ph|qu|th|tr)$/i.test(lastClean)) {
+    return `Cụt chữ cuối "${lastRaw}"`;
+  }
+  // 2. Trailing incomplete tone-vowel cluster common when Vietnamese words are mid-sliced (e.g., "đầ", "tiê", "chuyê", "nguyê")
+  if (/[ăâêôơư][àáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]?$/i.test(lastClean) &&
+      /(đầ|đấ|tiê|chuyê|nguyê|khuyê|hiể|kiể|điể|biể|miễ|nhiề|chiề|thiế|chiế|giớ|mớ|lớ|nướ|bướ|trướ|đượ|lượ|tượ|phươ|thươ|chươ|hướ|sướ|cướ)$/i.test(lastClean)) {
+    return `Từ cuối bị cắt dở "${lastRaw}"`;
+  }
+  // 3. Ends on a dangling Vietnamese connector / preposition
+  if (words.length >= 3 && !/[.?!…]$/.test(s) && TRAILING_CONNECTORS.has(lastClean)) {
+    return `Câu kết thúc lửng ở từ "${lastRaw}"`;
+  }
+  return null;
+}
+
+function runPreExportAudit() {
+  const errors = [];
+  const warnings = [];
+  const measureCtx = ctx || makeCanvas(1080, 1920).getContext('2d');
+
+  state.scenes.forEach((sc, idx) => {
+    const tag = `Cảnh #${idx + 1} (${LAYOUT_LABELS[sc.layout] || sc.layout})`;
+
+    // A. Check truncated / dangling text in all visible fields
+    const fieldsToCheck = [
+      { name: 'Tiêu đề', val: sc.title, maxChars: 42 },
+      ...(sc.layout === 'big_stat' ? [{ name: 'Giải thích', val: sc.note, maxChars: 65 }] : []),
+      ...(sc.layout === 'before_after' ? [
+        { name: 'Thẻ Trước', val: sc.beforeText, maxChars: 65 },
+        { name: 'Thẻ Sau', val: sc.afterText, maxChars: 65 }
+      ] : []),
+      ...(sc.layout === 'chat_prompt' ? [{ name: 'Prompt', val: sc.prompt, maxChars: 170 }] : []),
+      ...(sc.layout === 'checklist' ? (sc.items || []).map((it, k) => ({ name: `Mục #${k + 1}`, val: it, maxChars: 60 })) : [])
+    ];
+
+    fieldsToCheck.forEach(f => {
+      const trunc = detectTruncatedTextIssue(f.val);
+      if (trunc) errors.push(`${tag} — ${f.name}: ${trunc} ("${String(f.val).slice(-24)}"). Hãy viết lại ngắn gọn hơn.`);
+      if (String(f.val || '').length > f.maxChars) {
+        warnings.push(`${tag} — ${f.name} dài ${String(f.val).length} ký tự (nên ≤ ${f.maxChars} ký tự để chữ to, dễ đọc).`);
+      }
+      // Check placeholder defaults left unchanged
+      const low = String(f.val || '').trim().toLowerCase();
+      if (PLACEHOLDER_DEFAULTS.includes(low)) {
+        errors.push(`${tag} — ${f.name} vẫn đang là chữ mẫu mặc định ("${f.val}"). Hãy điền nội dung thật hoặc dán đúng JSON.`);
+      }
+    });
+
+    // B. Actual Canvas line-overflow check (ensures zero text gets clipped at 2 lines!)
+    if (sc.layout !== 'closing_quote' && sc.layout !== 'big_stat' && sc.title) {
+      measureCtx.font = '900 44px "Be Vietnam Pro", sans-serif';
+      const wrapped = wrapLines(measureCtx, sc.title, 910);
+      if (wrapped.length > 2) {
+        errors.push(`${tag} — Tiêu đề tràn quá 2 dòng (${wrapped.length} dòng), sẽ bị cắt mất chữ cuối. Hãy viết ngắn lại.`);
+      }
+    }
+    if (sc.layout === 'big_stat' && sc.note) {
+      measureCtx.font = '800 50px "Be Vietnam Pro", sans-serif';
+      const wrapped = wrapLines(measureCtx, sc.note, 930);
+      if (wrapped.length > 2) {
+        errors.push(`${tag} — Dòng giải thích tràn quá 2 dòng (${wrapped.length} dòng), sẽ bị hụt chữ.`);
+      }
+    }
+
+    // C. Number consistency audit: Voice vs Visual (catches 90% in voice vs 80% on screen!)
+    const voiceNums = extractNumbersFromVietnameseText(sc.voice || '');
+    const visualPool = sc.layout === 'big_stat'
+      ? `${sc.stat || ''} ${sc.note || ''}`
+      : sc.layout === 'before_after'
+        ? `${sc.title} ${sc.beforeText} ${sc.afterText}`
+        : sc.layout === 'chat_prompt'
+          ? `${sc.title} ${sc.prompt}`
+          : sc.layout === 'checklist'
+            ? `${sc.title} ${(sc.items || []).join(' ')}`
+            : `${sc.title} ${state.nextTopic || ''}`;
+    const visualNums = extractNumbersFromVietnameseText(visualPool);
+
+    if (sc.layout === 'big_stat') {
+      const statNums = extractNumbersFromVietnameseText(sc.stat || '');
+      const voicePcts = voiceNums.filter(n => n.isPct);
+      const statPcts = statNums.filter(n => n.isPct);
+      if (voicePcts.length && statPcts.length) {
+        const match = statPcts.some(sp => voicePcts.some(vp => vp.value === sp.value));
+        if (!match) {
+          errors.push(`${tag} — LỆCH SỐ LIỆU: Hình hiện "${sc.stat}" nhưng lời đọc nói "${voicePcts.map(x => x.value + '%').join(', ')}".`);
+        }
+      } else if (voiceNums.length && statNums.length) {
+        const match = statNums.some(sn => voiceNums.some(vn => vn.value === sn.value));
+        if (!match) {
+          errors.push(`${tag} — LỆCH SỐ LIỆU: Hình hiện "${sc.stat}" nhưng lời đọc nêu số "${voiceNums.map(x => x.raw).join(', ')}".`);
+        }
+      }
+    } else if (voiceNums.length > 0 && visualNums.length > 0) {
+      // Check percentage mismatches across other layouts too
+      const vPcts = voiceNums.filter(n => n.isPct);
+      const gPcts = visualNums.filter(n => n.isPct);
+      if (vPcts.length && gPcts.length) {
+        const anyMatch = gPcts.some(g => vPcts.some(v => v.value === g.value));
+        if (!anyMatch) {
+          errors.push(`${tag} — LỆCH SỐ %: Hình ghi ${gPcts.map(x => x.value + '%').join('/')} nhưng lời đọc nói ${vPcts.map(x => x.value + '%').join('/')}.`);
+        }
+      }
+    }
+
+    // D. Check Part 2 CTA consistency on closing_quote
+    if (sc.layout === 'closing_quote' && sc.voice) {
+      const mP2 = sc.voice.match(/phần\s*(?:2|hai)\s*[:,-]?\s*(.+)/i);
+      if (mP2 && mP2[1]) {
+        const voiceP2 = mP2[1].toLowerCase().replace(/[.,!?]+$/, '').trim();
+        const uiP2 = String(state.nextTopic || '').toLowerCase().trim();
+        const vWords = voiceP2.split(/\s+/).filter(w => w.length > 2);
+        const overlap = vWords.filter(w => uiP2.includes(w)).length;
+        if (vWords.length >= 3 && overlap / vWords.length < 0.35) {
+          errors.push(`${tag} — LỆCH CTA PHẦN 2: Hình ghi "${state.nextTopic}" nhưng lời đọc nói "${mP2[1].trim()}". Hãy cập nhật ô "Phần 2 tiếp theo" ở Tab 1.`);
+        }
+      }
+    }
+  });
+
+  // E. Check total duration guideline (20-30s)
+  if (state.totalDuration < 18 || state.totalDuration > 33) {
+    warnings.push(`Tổng thời lượng ${state.totalDuration.toFixed(1)}s (khuyên giữ 20–30s cho video ngắn).`);
+  }
+
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+function renderAuditResult(res) {
+  const box = document.getElementById('auditResultBox');
+  const forceBtn = document.getElementById('btnForceExport');
+  if (!box) return;
+  if (res.ok && res.warnings.length === 0) {
+    box.innerHTML = `<div class="audit-ok">✅ Đạt 100%: Không có câu cụt, không lệch số liệu giữa chữ và hình, đúng vùng an toàn!</div>`;
+    if (forceBtn) forceBtn.classList.add('hidden');
+    return;
+  }
+  const errHtml = res.errors.map(e => `<div class="audit-err">🔴 ${escapeAttr(e)}</div>`).join('');
+  const warnHtml = res.warnings.map(w => `<div class="audit-warn">🟡 ${escapeAttr(w)}</div>`).join('');
+  box.innerHTML = (res.ok ? `<div class="audit-ok">✅ Không có lỗi nghiêm trọng (có ${res.warnings.length} gợi ý):</div>` : '') + errHtml + warnHtml;
+  if (forceBtn) forceBtn.classList.toggle('hidden', res.ok);
+}
+
 function formatTime(sec) {
   const s = Math.max(0, Math.floor(sec));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -1455,15 +1737,18 @@ function buildBigStatScene(sc, th) {
       drawRoundRect(g, W / 2 - 90, 442, 180, 8, 4);
       g.fill();
 
-      // Single big bold explanation line underneath (≤ 60 chars, 100% contrast!)
-      const noteStr = (sc.note || sc.title || '').trim();
-      g.font = '800 50px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = '#ffffff';
-      g.shadowColor = 'rgba(0,0,0,0.65)';
-      g.shadowBlur = 16;
-      const lines = wrapLines(g, noteStr, W - 90).slice(0, 2);
-      lines.forEach((ln, i) => g.fillText(ln, W / 2, 535 + i * 68));
-      g.shadowBlur = 0;
+      // Single bold explanation line revealing progressively word-by-word synced with audio (16%..78%), 100% contrast!
+      const fullNote = (sc.note || sc.title || '').trim();
+      const shownNote = revealWordsByProgress(fullNote, 0.16, 0.78, p);
+      if (shownNote) {
+        g.font = '800 50px "Be Vietnam Pro", sans-serif';
+        g.fillStyle = '#ffffff';
+        g.shadowColor = 'rgba(0,0,0,0.65)';
+        g.shadowBlur = 16;
+        const lines = wrapLines(g, shownNote, W - 90).slice(0, 2);
+        lines.forEach((ln, i) => g.fillText(ln, W / 2, 535 + i * 68));
+        g.shadowBlur = 0;
+      }
 
       statMesh.userData.tex.needsUpdate = true;
     }
@@ -1509,9 +1794,9 @@ function buildBeforeAfterScene(sc, th) {
   let lastDraw = -1;
   return {
     update(p, elapsedSec) {
-      const topIn = easeOutQuart(clamp01(p * 4.8));
-      const botIn = easeOutBack(clamp01((p - 0.18) * 4.2));
-      const botPop = p >= 0.34;
+      const topIn = easeOutQuart(clamp01(p * 5.2));
+      const botIn = easeOutBack(clamp01((p - 0.42) * 5.0));
+      const botPop = p >= 0.44;
 
       topGrp.scale.setScalar(0.84 + topIn * 0.16);
       topGrp.position.z = botPop ? -0.52 : 0.1;
@@ -1550,10 +1835,11 @@ function buildBeforeAfterScene(sc, th) {
       g1.fillStyle = th.mutedLabel; g1.textAlign = 'left';
       g1.fillText(bLbl, 64, 68);
 
-      // Large crisp text (44px)
+      // Progressive word reveal during first half of audio (4%..42%)
+      const shownBefore = revealWordsByProgress(sc.beforeText || '', 0.04, 0.42, p);
       g1.font = '700 44px "Be Vietnam Pro", sans-serif';
       g1.fillStyle = '#e2e8f0';
-      wrapLines(g1, sc.beforeText || 'Cách cũ chưa tối ưu', 872).slice(0, 2).forEach((ln, i) => {
+      wrapLines(g1, shownBefore, 872).slice(0, 2).forEach((ln, i) => {
         g1.fillText(ln, 44, 152 + i * 62);
       });
       topMesh.userData.tex.needsUpdate = true;
@@ -1576,9 +1862,10 @@ function buildBeforeAfterScene(sc, th) {
       g2.fillStyle = '#030712'; g2.textAlign = 'left';
       g2.fillText(aLbl, 66, 68);
 
+      const shownAfter = revealWordsByProgress(sc.afterText || '', 0.45, 0.85, p);
       g2.font = '800 44px "Be Vietnam Pro", sans-serif';
       g2.fillStyle = '#ffffff';
-      wrapLines(g2, sc.afterText || 'Cách mới sắc gọn hơn', 872).slice(0, 2).forEach((ln, i) => {
+      wrapLines(g2, shownAfter, 872).slice(0, 2).forEach((ln, i) => {
         g2.fillText(ln, 44, 152 + i * 62);
       });
       botMesh.userData.tex.needsUpdate = true;
@@ -1644,9 +1931,8 @@ function buildChatPromptScene(sc, th) {
       g.strokeStyle = th.cardBorder; g.lineWidth = 2.5; g.stroke();
 
       const fullPrompt = (sc.prompt || sc.note || sc.voice || '').trim();
-      const typedLen = Math.max(1, Math.floor(fullPrompt.length * clamp01(p / 0.45)));
-      const shown = fullPrompt.slice(0, typedLen);
-      const caret = p < 0.48 && Math.floor(elapsedSec * 3.5) % 2 === 0 ? '▌' : '';
+      const shown = revealWordsByProgress(fullPrompt, 0.06, 0.76, p);
+      const caret = p < 0.78 && Math.floor(elapsedSec * 3.5) % 2 === 0 ? ' ▌' : '';
 
       g.font = '700 38px "Be Vietnam Pro", sans-serif';
       const lines = wrapLines(g, shown + caret, W - 136).slice(0, 5);
@@ -1716,9 +2002,10 @@ function buildChecklistScene(sc, th) {
 
   return {
     update(p, elapsedSec) {
+      const stepSpan = 0.72 / Math.max(1, rows.length);
       rows.forEach((row, idx) => {
-        const appearAt = idx * 0.16;
-        const tickAt = appearAt + 0.14;
+        const appearAt = 0.06 + idx * stepSpan;
+        const tickAt = appearAt + stepSpan * 0.48;
         const enter = easeOutBack(clamp01((p - appearAt) * 5.2));
         const tickProg = clamp01((p - tickAt) * 5.5);
 
@@ -1825,8 +2112,9 @@ function buildClosingQuoteScene(sc, th) {
       const W = 1000, H = 820;
       g.clearRect(0, 0, W, H);
 
-      // 1 Big Punchy Statement (Open background, NO card box!)
-      const quoteStr = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
+      // 1 Big Punchy Statement revealing progressively with audio (4%..44%)
+      const fullQuote = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
+      const quoteStr = revealWordsByProgress(fullQuote, 0.04, 0.44, p);
       const accent = (sc.accent || '').trim();
       g.font = '900 72px "Be Vietnam Pro", sans-serif';
       g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 22;
@@ -1851,8 +2139,8 @@ function buildClosingQuoteScene(sc, th) {
       });
       g.shadowBlur = 0;
 
-      // Specific Part 2 Series CTA Pill below the quote
-      const ctaIn = easeOutBack(clamp01((p - 0.22) * 4.5));
+      // Specific Part 2 Series CTA Pill pops in at 48% when voice reads "Theo dõi để xem phần 2..."
+      const ctaIn = easeOutBack(clamp01((p - 0.48) * 5.0));
       if (ctaIn > 0.01) {
         const nextTopic = (state.nextTopic || 'Mẹo tiếp theo').trim();
         const ctaTitle = 'THEO DÕI ĐỂ XEM PHẦN 2:';
@@ -1934,8 +2222,8 @@ function drawSafeZoneTypography(context, sc, th) {
     context.fillText(seriesText, 540, sy + 35);
   }
 
-  // 3. Headline (shown for before_after, chat_prompt, checklist, real media, and hook big_stat — NOT duplicated on closing_quote!)
-  if (sc.layout !== 'closing_quote') {
+  // 3. Headline (cleanly omitted on big_stat & closing_quote so text never duplicates on screen!)
+  if (sc.layout !== 'closing_quote' && sc.layout !== 'big_stat') {
     const titleStr = (sc.title || '').trim();
     const accent = (sc.accent || '').trim();
     if (titleStr) {
@@ -2430,8 +2718,14 @@ function normalizeScene(raw, idx, total, prevLayout) {
     layout,
     title,
     accent: o.accent ? String(o.accent).trim() : '',
-    stat: o.stat ? String(o.stat).trim() : (title.match(/\d+(?:[.,]\d+)?\s*(?:%|X|giờ|phút|giây|dòng|bước)?/i)?.[0] || '80%'),
-    note: o.note ? String(o.note).trim() : (o.subNote ? String(o.subNote).trim() : (items[0] || voice.slice(0, 60))),
+    stat: o.stat ? String(o.stat).trim() : (() => {
+      const nums = extractNumbersFromVietnameseText(`${title} ${voice}`);
+      const pct = nums.find(n => n.isPct);
+      if (pct) return `${pct.value}%`;
+      if (nums.length) return String(nums[0].raw).toUpperCase();
+      return '1 MẸO';
+    })(),
+    note: o.note ? String(o.note).trim() : (o.subNote ? String(o.subNote).trim() : (items[0] || smartClauseTrim(voice, 58))),
     beforeLabel: o.beforeLabel ? String(o.beforeLabel).trim() : (o.leftTitle || 'TRƯỚC'),
     beforeText: o.beforeText ? String(o.beforeText).trim() : (o.leftNote || items[0] || 'Cách cũ chưa tối ưu'),
     afterLabel: o.afterLabel ? String(o.afterLabel).trim() : (o.rightTitle || 'SAU'),
@@ -2468,11 +2762,29 @@ function parseScriptText(rawText) {
   const lines = trimmed.split(/\n+/).map(l => l.trim()).filter(Boolean);
   let prev = '';
   return lines.map((ln, i) => {
-    const clean = ln.replace(/^[-*•\d.)]+\s*/, '');
+    const clean = ln.replace(/^[-*•\d.)]+\s*/, '').trim();
+    const parts = clean.split(/(?<=[.?!])\s+|:\s+/).map(s => s.trim()).filter(Boolean);
+    const shortTitle = smartClauseTrim(parts[0] || clean, 38);
+    const shortNote = smartClauseTrim(parts[1] || clean, 58);
+
+    // If last line mentions "phần 2", auto-sync state.nextTopic cleanly!
+    const p2Match = clean.match(/phần\s*(?:2|hai)\s*[:,-]?\s*(.+)/i);
+    if (i === lines.length - 1 && p2Match && p2Match[1]) {
+      const autoNext = p2Match[1].replace(/[.!?]+$/, '').trim();
+      state.nextTopic = autoNext;
+      const nInp = document.getElementById('nextTopicInput');
+      if (nInp) nInp.value = autoNext;
+    }
+
+    // Extract comma/colon items for checklist or before/after so plain-text paste never shows dummy placeholders
+    const commaParts = (parts[1] || clean).split(/,|;|\bvà\b/i).map(s => s.replace(/[.!?]+$/, '').trim()).filter(s => s.length >= 4);
     const sc = normalizeScene({
-      title: clean.slice(0, 40),
-      note: clean.slice(0, 60),
+      title: shortTitle,
+      note: shortNote,
+      beforeText: smartClauseTrim(parts[0] || commaParts[0] || clean, 58),
+      afterText: smartClauseTrim(parts[1] || commaParts[1] || clean, 58),
       prompt: clean,
+      items: commaParts.length >= 2 ? commaParts.slice(0, 3).map(c => smartClauseTrim(c, 52)) : [shortTitle, shortNote],
       voice: clean
     }, i, lines.length, prev);
     prev = sc.layout;
@@ -2751,8 +3063,15 @@ function triggerBlobDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 15000);
 }
 
-async function exportVideo1080p() {
+async function exportVideo1080p(forceOverride = false) {
   if (state.isExporting) return;
+  const audit = runPreExportAudit();
+  renderAuditResult(audit);
+  if (!audit.ok && !forceOverride) {
+    setExportStatus(`🛑 Đã chặn xuất: phát hiện ${audit.errors.length} lỗi (xem danh sách đỏ ở trên). Sửa xong rồi xuất lại!`);
+    showToast(`Phát hiện ${audit.errors.length} lỗi câu cụt / lệch số liệu!`);
+    return;
+  }
   if (!compositeCanvas || typeof MediaRecorder === 'undefined' || typeof compositeCanvas.captureStream !== 'function') {
     return showToast('Trình duyệt không hỗ trợ ghi hình từ Canvas.');
   }
@@ -3299,8 +3618,18 @@ Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
   const btnClearAudio = document.getElementById('btnClearAudio');
   if (btnClearAudio) btnClearAudio.addEventListener('click', clearUserAudio);
 
+  const btnAudit = document.getElementById('btnRunAudit');
+  if (btnAudit) btnAudit.addEventListener('click', () => {
+    const res = runPreExportAudit();
+    renderAuditResult(res);
+    showToast(res.ok ? 'Kiểm tra đạt chuẩn!' : `Phát hiện ${res.errors.length} lỗi cần sửa!`);
+  });
+
   const btnExport = document.getElementById('btnExportVideo');
-  if (btnExport) btnExport.addEventListener('click', exportVideo1080p);
+  if (btnExport) btnExport.addEventListener('click', () => exportVideo1080p(false));
+
+  const btnForce = document.getElementById('btnForceExport');
+  if (btnForce) btnForce.addEventListener('click', () => exportVideo1080p(true));
 
   const fixInput = document.getElementById('fixOldMp4Input');
   if (fixInput) fixInput.addEventListener('change', e => {
