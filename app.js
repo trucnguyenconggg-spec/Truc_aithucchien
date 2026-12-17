@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v9.2 — Safe-Zone Auto-Fit & Flexible CTA
+   REELS STUDIO 3D v9.3 — Safe-Zone Auto-Fit & Flexible CTA
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -485,14 +485,35 @@ function wrapLines(c, text, maxWidth) {
   });
   return all;
 }
-function fitLinesToBox(c, text, maxWidth, maxLines, startSize, minSize, weight = 800, family = '"Be Vietnam Pro", sans-serif') {
+function balanceTwoLines(c, text, maxWidth) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length < 4) return wrapLines(c, text, maxWidth);
+  let best = null, bestDiff = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const l1 = words.slice(0, i).join(' ');
+    const l2 = words.slice(i).join(' ');
+    const w1 = c.measureText(l1).width;
+    const w2 = c.measureText(l2).width;
+    if (w1 <= maxWidth && w2 <= maxWidth) {
+      const diff = Math.abs(w1 - w2);
+      if (diff < bestDiff) { bestDiff = diff; best = [l1, l2]; }
+    }
+  }
+  return best || wrapLines(c, text, maxWidth);
+}
+
+function fitLinesToBox(c, text, maxWidth, maxLines, startSize, minSize, weight = 800, family = '"Be Vietnam Pro", sans-serif', balance = true) {
+  const clean = String(text || '').trim();
   let size = startSize;
   c.font = `${weight} ${size}px ${family}`;
-  let lines = wrapLines(c, text, maxWidth);
+  let lines = wrapLines(c, clean, maxWidth);
   while (size > minSize && (lines.length > maxLines || lines.some(ln => c.measureText(ln).width > maxWidth))) {
     size -= 2;
     c.font = `${weight} ${size}px ${family}`;
-    lines = wrapLines(c, text, maxWidth);
+    lines = wrapLines(c, clean, maxWidth);
+  }
+  if (balance && maxLines >= 2 && lines.length === 2 && !clean.includes('\n')) {
+    lines = balanceTwoLines(c, clean, maxWidth);
   }
   return { size, lines: lines.slice(0, maxLines) };
 }
@@ -524,7 +545,7 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v9.2 Sẵn sàng';
+    el.textContent = '3D Smooth v9.3 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
     el.textContent = '2D Smooth Mode';
@@ -1478,15 +1499,24 @@ function drawSceneHeader(g, sc, th, p, px, py) {
     const titleStr = (sc.title || '').trim();
     const accent = (sc.accent || '').trim();
     if (titleStr) {
-      let tSize = 52;
+      const maxTitleW = SAFE.width - 28;
+      // Try fitting cleanly on 1 line first (50px -> 40px), otherwise balanced 2 lines (48px -> 36px)
+      let tSize = 50;
       g.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
-      let lines = wrapLines(g, titleStr, SAFE.width - 16);
-      while (lines.length > 2 && tSize > 38) {
-        tSize -= 4;
-        g.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
-        lines = wrapLines(g, titleStr, SAFE.width - 16);
+      let lines = [titleStr];
+      if (g.measureText(titleStr).width > maxTitleW) {
+        let singleFit = false;
+        for (let s = 48; s >= 40; s -= 2) {
+          g.font = `900 ${s}px "Be Vietnam Pro", sans-serif`;
+          if (g.measureText(titleStr).width <= maxTitleW) { tSize = s; lines = [titleStr]; singleFit = true; break; }
+        }
+        if (!singleFit) {
+          const fitted = fitLinesToBox(g, titleStr, maxTitleW, 2, 48, 34, 900, '"Be Vietnam Pro", sans-serif', true);
+          tSize = fitted.size;
+          lines = fitted.lines;
+        }
       }
-      lines = lines.slice(0, 2);
+      g.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
 
       g.save();
       g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 16;
@@ -1573,60 +1603,63 @@ function drawBigStatForeground(g, sc, th, p, elapsedSec, px, py) {
   g.translate(cx, cy);
   g.scale(0.68 + slam * 0.32, 0.68 + slam * 0.32);
 
-  // Animated circular progress ring behind big number
-  const ringR = 230;
+  // Animated circular progress ring cleanly above note text
+  const ringCy = -82;
+  const ringR = 205;
   g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 10;
-  g.beginPath(); g.arc(0, -40, ringR, 0, Math.PI * 2); g.stroke();
-  const arcSpan = easeOutQuart(clamp01(p * 2.2)) * Math.PI * 1.75;
+  g.beginPath(); g.arc(0, ringCy, ringR, 0, Math.PI * 2); g.stroke();
+  const arcSpan = easeOutQuart(clamp01(p * 3.5)) * Math.PI * 1.75;
   g.strokeStyle = th.primary; g.lineWidth = 10; g.lineCap = 'round';
   g.shadowColor = th.primary; g.shadowBlur = 24;
-  g.beginPath(); g.arc(0, -40, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + arcSpan); g.stroke();
+  g.beginPath(); g.arc(0, ringCy, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + arcSpan); g.stroke();
   g.shadowBlur = 0;
 
-  // Animated counting number if numeric (e.g. "90%" counts 0% -> 90% in first 0.7s)
+  // Snappy counting number (finishes in first 12% so hook hits immediately!)
   const rawStat = (sc.stat || '90%').trim().toUpperCase();
   const numMatch = rawStat.match(/^(-?)(\d+(?:[.,]\d+)?)(.*)$/);
   let displayStat = rawStat;
-  if (numMatch && state.isPlaying && p < 0.25) {
+  if (numMatch && state.isPlaying && p < 0.14) {
     const sign = numMatch[1];
     const targetVal = parseFloat(numMatch[2].replace(',', '.'));
     const suffix = numMatch[3];
-    const curVal = targetVal * easeOutCubic(clamp01(p / 0.25));
+    const curVal = targetVal * easeOutCubic(clamp01(p / 0.14));
     const formatted = Number.isInteger(targetVal) ? Math.round(curVal) : curVal.toFixed(1);
     displayStat = `${sign}${formatted}${suffix}`;
   }
 
-  let fSize = 196;
+  let fSize = 178;
   g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
-  while (g.measureText(displayStat).width > SAFE.width - 90 && fSize > 84) {
-    fSize -= 8;
+  while (g.measureText(displayStat).width > ringR * 1.65 && fSize > 72) {
+    fSize -= 6;
     g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
   }
-  const numGrad = g.createLinearGradient(0, -170, 0, 90);
+  const numGrad = g.createLinearGradient(0, ringCy - 110, 0, ringCy + 110);
   numGrad.addColorStop(0, '#ffffff');
   numGrad.addColorStop(0.55, th.bright);
   numGrad.addColorStop(1, th.primary);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.shadowColor = th.primary; g.shadowBlur = 36;
+  g.shadowColor = th.primary; g.shadowBlur = 32;
   g.fillStyle = numGrad;
-  g.fillText(displayStat, 0, -40);
+  g.fillText(displayStat, 0, ringCy + 4);
   g.shadowBlur = 0;
 
-  // Separator bar
+  // Clean separator bar safely BELOW the ring
   g.fillStyle = th.primary;
-  drawRoundRect(g, -80, 126, 160, 7, 4); g.fill();
+  drawRoundRect(g, -72, 168, 144, 6, 3); g.fill();
 
-  // Explanation line (reveals snappily across 12%..62% so it finishes clearly while voice is speaking!)
+  // Show full concise note immediately in one crisp balanced block (no slow word-by-word lag!)
   const fullNote = (sc.note || sc.title || '').trim();
-  const shownNote = revealWordsByProgress(fullNote, 0.04, 0.28, p);
-  if (shownNote) {
-    const fitted = fitLinesToBox(g, fullNote, SAFE.width - 72, 2, 44, 30, 800);
+  if (fullNote) {
+    const noteIn = easeOutQuart(clamp01(p * 6.0));
+    const fitted = fitLinesToBox(g, fullNote, SAFE.width - 76, 2, 44, 28, 800, '"Be Vietnam Pro", sans-serif', true);
+    g.save();
+    g.globalAlpha = 0.2 + noteIn * 0.8;
+    g.translate(0, (1 - noteIn) * 18);
     g.font = `800 ${fitted.size}px "Be Vietnam Pro", sans-serif`;
-    const lines = wrapLines(g, shownNote, SAFE.width - 72).slice(0, 2);
     g.fillStyle = '#ffffff';
     g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 14;
-    lines.forEach((ln, i) => g.fillText(ln, 0, 206 + i * (fitted.size + 14)));
-    g.shadowBlur = 0;
+    fitted.lines.forEach((ln, i) => g.fillText(ln, 0, 236 + i * (fitted.size + 14)));
+    g.restore();
   }
   g.restore();
 }
@@ -1745,7 +1778,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
   g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(badgeTxt, bx + boxW - tw / 2 - 28, by + 50);
 
-  const padX = 68, padTop = 112, padBot = 98;
+  const padX = 96, padTop = 112, padBot = 104;
   const plotX = bx + padX, plotY = by + padTop;
   const plotW = boxW - padX * 2, plotH = boxH - padTop - padBot;
   const vals = data.map(d => Number(d.value) || 0);
@@ -1824,10 +1857,12 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
       g.fillText(`${pt.d.value}${pt.d.unit || ''}`, pt.x, pt.y - 20);
     }
 
-    g.font = '700 28px "Be Vietnam Pro", sans-serif';
+    const maxLblW = Math.max(120, plotW / Math.max(1, pts.length - 1) - 10);
+    const lFit = fitLinesToBox(g, pt.d.label || '', maxLblW, 2, 26, 19, 700, '"Be Vietnam Pro", sans-serif', false);
+    g.font = `700 ${lFit.size}px "Be Vietnam Pro", sans-serif`;
     g.fillStyle = reached ? '#ffffff' : '#64748b';
     g.textAlign = 'center'; g.textBaseline = 'top';
-    g.fillText(pt.d.label || '', pt.x, plotY + plotH + 22);
+    lFit.lines.forEach((ln, li) => g.fillText(ln, pt.x, plotY + plotH + 20 + li * (lFit.size + 4)));
   });
 }
 
@@ -1839,12 +1874,16 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
     { title: 'Nhánh 3', sub: 'Định dạng đầu ra' }
   ]).slice(0, 4);
 
-  const availH = SAFE.bottom - contentTop - 36;
-  const rootW = 430, rootH = 88;
+  const rootTxt = (sc.rootLabel || 'GỐC HỆ THỐNG').toUpperCase().trim();
+  const maxRootW = SAFE.width - 40;
+  const rFit = fitLinesToBox(g, rootTxt, maxRootW - 72, 1, 32, 22, 900, '"Be Vietnam Pro", sans-serif', false);
+  g.font = `900 ${rFit.size}px "Be Vietnam Pro", sans-serif`;
+  const rootW = Math.min(maxRootW, Math.max(380, Math.ceil(g.measureText(rFit.lines[0] || rootTxt).width) + 76));
+  const rootH = 82;
   const rootX = SAFE.cx - rootW / 2 + px;
-  const rootY = contentTop + 26 + py;
+  const rootY = contentTop + 22 + py;
 
-  // Root Node (appears immediately!)
+  // Root Node (auto-sized pill — text NEVER overflows!)
   const rootIn = easeOutBack(clamp01(p * 6.5));
   g.save();
   g.translate(rootX + rootW / 2, rootY + rootH / 2);
@@ -1852,9 +1891,9 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
   const rGrad = g.createLinearGradient(-rootW / 2, 0, rootW / 2, 0);
   rGrad.addColorStop(0, th.deep); rGrad.addColorStop(1, th.primary);
   drawGlassCard(g, -rootW / 2, -rootH / 2, rootW, rootH, 24, rGrad, '#ffffff', 3, th.primary);
-  g.font = '900 34px "Be Vietnam Pro", sans-serif';
+  g.font = `900 ${rFit.size}px "Be Vietnam Pro", sans-serif`;
   g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText((sc.rootLabel || 'GỐC HỆ THỐNG').toUpperCase(), 0, 2);
+  g.fillText(rFit.lines[0] || rootTxt, 0, 2);
   g.restore();
 
   // Trunk stem + curved Bezier branches to child cards
@@ -1925,16 +1964,23 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
       g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(`${idx + 1}`, -cardW / 2 + 52, 2);
 
-      // Branch Title + Subtitle
-      g.textAlign = 'left';
-      g.font = '800 36px "Be Vietnam Pro", sans-serif';
+      // Branch Title (strip duplicate leading "1. ") + Subtitle — BOTH auto-fitted cleanly!
+      const cleanBrTitle = String(br.title || `Nhánh ${idx + 1}`).replace(/^\d+[\.)]\s*/, '').trim();
+      const textX = -cardW / 2 + 100;
+      const textMaxW = cardW - 126;
+      const tFit = fitLinesToBox(g, cleanBrTitle, textMaxW, 1, 34, 22, 800, '"Be Vietnam Pro", sans-serif', false);
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.font = `800 ${tFit.size}px "Be Vietnam Pro", sans-serif`;
       g.fillStyle = '#ffffff';
-      g.fillText(br.title || `Nhánh ${idx + 1}`, -cardW / 2 + 102, br.sub ? -18 : 2);
       if (br.sub) {
-        g.font = '600 28px "Be Vietnam Pro", sans-serif';
+        const sFit = fitLinesToBox(g, br.sub, textMaxW, 2, 25, 19, 600, '"Be Vietnam Pro", sans-serif', false);
+        const titleY = sFit.lines.length > 1 ? -28 : -20;
+        g.fillText(tFit.lines[0] || cleanBrTitle, textX, titleY);
+        g.font = `600 ${sFit.size}px "Be Vietnam Pro", sans-serif`;
         g.fillStyle = th.bright;
-        const subLine = wrapLines(g, br.sub, cardW - 130)[0] || br.sub;
-        g.fillText(subLine, -cardW / 2 + 102, 26);
+        sFit.lines.forEach((ln, li) => g.fillText(ln, textX, (sFit.lines.length > 1 ? 10 : 22) + li * (sFit.size + 5)));
+      } else {
+        g.fillText(tFit.lines[0] || cleanBrTitle, textX, 2);
       }
       g.restore();
     }
@@ -1964,12 +2010,15 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
   g.fillStyle = th.mutedLabel; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(bLbl, -cardW / 2 + 52, -cardH / 2 + 50);
 
-  const shownBefore = revealWordsByProgress(sc.beforeText || '', 0.02, 0.22, p);
-  g.font = '700 40px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#e2e8f0';
-  wrapLines(g, shownBefore, cardW - 68).slice(0, 2).forEach((ln, i) => g.fillText(ln, -cardW / 2 + 34, -8 + i * 56));
+  // Full BEFORE text pops in immediately with balanced auto-fit (zero slow dribbling!)
+  const bFit = fitLinesToBox(g, sc.beforeText || '', cardW - 72, 2, 38, 26, 700, '"Be Vietnam Pro", sans-serif', true);
+  g.font = `700 ${bFit.size}px "Be Vietnam Pro", sans-serif`; g.fillStyle = '#e2e8f0';
+  const bStep = bFit.size + 14;
+  const bStartY = bFit.lines.length === 1 ? 26 : (26 - bStep * 0.45);
+  bFit.lines.forEach((ln, i) => g.fillText(ln, -cardW / 2 + 36, bStartY + i * bStep));
   g.restore();
 
-  // Transition Arrow
+  // Transition Arrow + AFTER card (pops in cleanly as a complete block!)
   if (botIn > 0.02) {
     if (state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
     const ay = topY + cardH + 34;
@@ -1992,9 +2041,11 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
     g.fillStyle = '#030712'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(aLbl, -cardW / 2 + 54, -cardH / 2 + 50);
 
-    const shownAfter = revealWordsByProgress(sc.afterText || '', 0.32, 0.56, p);
-    g.font = '800 40px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff';
-    wrapLines(g, shownAfter, cardW - 68).slice(0, 2).forEach((ln, i) => g.fillText(ln, -cardW / 2 + 34, -8 + i * 56));
+    const aFit = fitLinesToBox(g, sc.afterText || '', cardW - 72, 2, 38, 26, 800, '"Be Vietnam Pro", sans-serif', true);
+    g.font = `800 ${aFit.size}px "Be Vietnam Pro", sans-serif`; g.fillStyle = '#ffffff';
+    const aStep = aFit.size + 14;
+    const aStartY = aFit.lines.length === 1 ? 26 : (26 - aStep * 0.45);
+    aFit.lines.forEach((ln, i) => g.fillText(ln, -cardW / 2 + 36, aStartY + i * aStep));
     g.restore();
   }
 }
@@ -2031,13 +2082,23 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) 
   g.strokeStyle = th.cardBorder; g.lineWidth = 2; g.stroke();
 
   const fullPrompt = (sc.prompt || sc.voice || '').trim();
-  const shown = revealWordsByProgress(fullPrompt, 0.02, 0.38, p);
-  const caret = p < 0.40 && Math.floor(elapsedSec * 3.5) % 2 === 0 ? ' ▌' : '';
+  const pFit = fitLinesToBox(g, fullPrompt, boxW - 112, 6, 35, 24, 700, '"Be Vietnam Pro", sans-serif', false);
+  const allLines = pFit.lines;
+  const lineStep = pFit.size + 20;
+  // Reveal line-by-line (each complete clause pops in smoothly across first 42% of scene!)
+  const visibleCount = (!state.isPlaying && p >= 0.2)
+    ? allLines.length
+    : Math.max(1, Math.min(allLines.length, Math.ceil(clamp01((p - 0.01) / 0.42) * allLines.length)));
+  if (state.isPlaying && visibleCount > state.lastPopStep + 1) {
+    state.lastPopStep = visibleCount - 1;
+    playSfx('pop');
+  }
+  const blockH = allLines.length * lineStep;
+  const startLy = 102 + Math.max(54, (376 - blockH) / 2 + pFit.size * 0.85);
 
-  g.font = '700 36px "Be Vietnam Pro", sans-serif'; g.textBaseline = 'alphabetic';
-  const lines = wrapLines(g, shown + caret, boxW - 112).slice(0, 5);
-  lines.forEach((ln, i) => {
-    const ly = 166 + i * 58;
+  g.font = `700 ${pFit.size}px "Be Vietnam Pro", sans-serif`; g.textBaseline = 'alphabetic';
+  allLines.slice(0, visibleCount).forEach((ln, i) => {
+    const ly = startLy + i * lineStep;
     const parts = ln.split(/(\[[^\]]+\])/g);
     let cx = 56;
     g.textAlign = 'left';
@@ -2057,7 +2118,6 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) 
   g.fillStyle = th.primary; g.beginPath(); g.arc(boxW - 68, 531, 24, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#030712'; g.beginPath(); g.moveTo(boxW - 75, 522); g.lineTo(boxW - 57, 531); g.lineTo(boxW - 75, 540); g.closePath(); g.fill();
 
-  if (p >= 0.45 && state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('pop'); }
   g.restore();
 }
 
@@ -2131,16 +2191,18 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
 function drawClosingQuoteForeground(g, sc, th, p, px, py) {
   const cx = SAFE.cx + px;
   const fullQuote = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
-  const quoteStr = revealWordsByProgress(fullQuote, 0.0, 0.22, p) || fullQuote.split(/\s+/)[0];
   const accent = (sc.accent || '').trim();
 
-  // Quote appears IMMEDIATELY & auto-fits strictly inside safe zone!
+  // Full quote pops in IMMEDIATELY in one balanced block (no slow word-by-word lag!)
   g.save();
-  const qFit = fitLinesToBox(g, fullQuote, SAFE.width - 56, 3, 62, 38, 900);
+  const qIn = easeOutQuart(clamp01(p * 6.5));
+  const qFit = fitLinesToBox(g, fullQuote, SAFE.width - 56, 3, 60, 36, 900, '"Be Vietnam Pro", sans-serif', true);
+  g.globalAlpha = 0.25 + qIn * 0.75;
+  g.translate(0, (1 - qIn) * 16);
   g.font = `900 ${qFit.size}px "Be Vietnam Pro", sans-serif`;
   g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 22;
   g.textBaseline = 'alphabetic';
-  const qLines = wrapLines(g, quoteStr, SAFE.width - 56).slice(0, 3);
+  const qLines = qFit.lines;
   const lineStep = qFit.size + 18;
   const startY = 760 - (qLines.length - 1) * (lineStep * 0.42) + py;
 
@@ -2758,7 +2820,7 @@ function animationLoop(ts) {
 
     if (state.currentTime >= state.totalDuration) {
       if (state.isExporting) stopPlayback();
-      else { startPlayback(); return requestAnimationFrame(animationLoop); }
+      else { startPlayback(null, true); return requestAnimationFrame(animationLoop); }
     }
 
     if (state.isPlaying) {
@@ -2777,19 +2839,32 @@ function animationLoop(ts) {
   state.rafId = requestAnimationFrame(animationLoop);
 }
 
-function startPlayback(customAudioDest) {
+function startPlayback(customAudioDest, fromStart = false) {
   if (!state.scenes.length) return showToast('Chưa có kịch bản để phát!');
   const ac = ensureAudioCtx();
   state.playbackRate = getSelectedSpeed();
   state.exportAudioDest = customAudioDest || null;
   state.isPlaying = true;
-  state.currentTime = 0; state.activeSceneIdx = 0; state.sceneProgress = 0;
-  state.lastTriggeredScene = -1; state.lastPopStep = -1;
-  state.playStartWallMs = performance.now();
-  state.audioCtxStartedRunning = Boolean(ac && ac.state === 'running');
-  state.audioStartCtxTime = ac ? ac.currentTime : 0;
 
-  state.scenes.forEach(s => { if (s.videoEl) { try { s.videoEl.currentTime = 0; } catch (e) {} } });
+  // Resume from currentTime unless explicitly restarting from 0 (Export / Loop / End of video)
+  const shouldRestart = Boolean(fromStart || customAudioDest || state.currentTime <= 0.05 || state.currentTime >= state.totalDuration - 0.15);
+  const startAt = shouldRestart ? 0 : state.currentTime;
+
+  if (shouldRestart) {
+    state.currentTime = 0; state.activeSceneIdx = 0; state.sceneProgress = 0;
+    state.lastTriggeredScene = -1; state.lastPopStep = -1;
+    state.scenes.forEach(s => { if (s.videoEl) { try { s.videoEl.currentTime = 0; } catch (e) {} } });
+  } else {
+    seekToTime(startAt);
+    // Prevent re-firing scene entry whoosh mid-scene when resuming
+    state.lastTriggeredScene = state.activeSceneIdx;
+    state.lastPopStep = 99;
+  }
+
+  state.playStartWallMs = performance.now() - startAt * 1000;
+  state.audioCtxStartedRunning = Boolean(ac && ac.state === 'running');
+  state.audioStartCtxTime = ac ? (ac.currentTime - startAt) : 0;
+
   if (customAudioDest && ac) startSilentKeepAlive(ac, customAudioDest);
 
   const btnPlay = document.getElementById('btnPlayPause');
@@ -2797,16 +2872,19 @@ function startPlayback(customAudioDest) {
 
   if (state.audioBuffer && ac) {
     try {
-      if (state.voiceSource) { try { state.voiceSource.stop(); } catch (e) {} }
-      const src = ac.createBufferSource();
-      src.buffer = state.audioBuffer;
-      src.playbackRate.value = state.playbackRate;
-      if (customAudioDest) src.connect(customAudioDest);
-      src.connect(ac.destination);
-      src.start(0);
-      state.voiceSource = src;
-      state.audioStartCtxTime = ac.currentTime;
-      state.audioCtxStartedRunning = ac.state === 'running';
+      if (state.voiceSource) { try { state.voiceSource.stop(); } catch (e) {} state.voiceSource = null; }
+      const audioOffsetSec = startAt * state.playbackRate;
+      if (audioOffsetSec < state.audioBuffer.duration - 0.05) {
+        const src = ac.createBufferSource();
+        src.buffer = state.audioBuffer;
+        src.playbackRate.value = state.playbackRate;
+        if (customAudioDest) src.connect(customAudioDest);
+        src.connect(ac.destination);
+        src.start(0, Math.max(0, audioOffsetSec));
+        state.voiceSource = src;
+        state.audioStartCtxTime = ac.currentTime - startAt;
+        state.audioCtxStartedRunning = ac.state === 'running';
+      }
     } catch (e) {}
   }
 }
@@ -2817,7 +2895,7 @@ function stopPlayback() {
   stopSilentKeepAlive();
   state.scenes.forEach(s => { if (s.videoEl && !s.videoEl.paused) s.videoEl.pause(); });
   const btnPlay = document.getElementById('btnPlayPause');
-  if (btnPlay) btnPlay.textContent = '▶ Phát thử';
+  if (btnPlay) btnPlay.textContent = (state.currentTime > 0.1 && state.currentTime < state.totalDuration - 0.15) ? '▶ Tiếp tục' : '▶ Phát thử';
   if (state.voiceSource) { try { state.voiceSource.stop(); } catch (e) {} state.voiceSource = null; }
 }
 
@@ -2825,6 +2903,8 @@ function resetPlaybackView() {
   stopPlayback();
   state.currentTime = 0; state.activeSceneIdx = 0; state.sceneProgress = 0.55;
   state.lastTriggeredScene = -1; state.lastPopStep = -1;
+  const btnPlay = document.getElementById('btnPlayPause');
+  if (btnPlay) btnPlay.textContent = '▶ Phát thử';
 }
 
 function triggerBlobDownload(blob, filename) {
@@ -2913,7 +2993,7 @@ async function exportVideo1080p(forceOverride = false) {
 
     state.isExporting = true;
     recorder.start();
-    startPlayback(dest);
+    startPlayback(dest, true);
 
     timer = setInterval(() => {
       if (!state.isPlaying || !state.isExporting) {
@@ -3351,6 +3431,8 @@ function bootApp() {
     scrub.addEventListener('input', e => {
       if (state.isPlaying) stopPlayback();
       seekToTime((Number(e.target.value) / 1000) * state.totalDuration);
+      const bp = document.getElementById('btnPlayPause');
+      if (bp) bp.textContent = state.currentTime > 0.1 ? '▶ Tiếp tục' : '▶ Phát thử';
     });
   }
 
