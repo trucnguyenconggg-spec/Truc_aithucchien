@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v9.3 — Safe-Zone Auto-Fit & Flexible CTA
+   REELS STUDIO 3D v9.4 — Safe-Zone Auto-Fit & Flexible CTA
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -527,6 +527,11 @@ function getSelectedSpeed() {
   const v = sel ? parseFloat(sel.value) : 1.0;
   return Number.isFinite(v) && v >= 0.7 && v <= 1.6 ? v : 1.0;
 }
+function getGraphicPace() {
+  const sel = document.getElementById('graphicPace');
+  const v = sel ? parseFloat(sel.value) : 1.0;
+  return Number.isFinite(v) && v >= 0.5 && v <= 1.6 ? v : 1.0;
+}
 function setExportStatus(msg) {
   const el = document.getElementById('exportStatus');
   if (el) el.textContent = msg;
@@ -545,10 +550,10 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v9.3 Sẵn sàng';
+    el.textContent = '3D Smooth v9.4 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = '2D Smooth Mode';
+    el.textContent = '3D Perspective v9.4';
   }
 }
 function showToast(msg) {
@@ -1288,7 +1293,7 @@ function initThreeStage() {
     webglCanvas.addEventListener('webglcontextrestored', () => { state.webglLost = false; updateLibStatusBadge(); }, false);
 
     // 540x960 internal resolution = 4x fewer pixels -> silky smooth 30fps on mobile!
-    renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'default' });
     renderer.setPixelRatio(1);
     renderer.setSize(540, 960, false);
 
@@ -1699,8 +1704,9 @@ function drawBarChartForeground(g, sc, th, p, contentTop, px, py) {
   const barW = Math.min(138, slotW * 0.56);
 
   data.forEach((d, idx) => {
-    const startAt = 0.03 + idx * (0.40 / count);
-    const grow = easeOutQuart(clamp01((p - startAt) * 4.6));
+    const pace = getGraphicPace();
+    const startAt = Math.min(0.82, (0.06 + idx * (0.58 / count)) * pace);
+    const grow = easeOutQuart(clamp01((p - startAt) * 4.2));
     const val = Math.abs(Number(d.value) || 0);
     const targetH = Math.max(24, (val / maxVal) * (plotH - 28));
     const curH = targetH * grow;
@@ -1799,7 +1805,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
   }));
 
   // Progressive line draw across 6%..76% of scene!
-  const drawFrac = easeOutCubic(clamp01((p - 0.03) / 0.49));
+  const drawFrac = easeOutCubic(clamp01((p - 0.05) / Math.min(0.86, 0.68 * getGraphicPace())));
   const totalSegs = pts.length - 1;
   const segFloat = drawFrac * totalSegs;
   const fullSegs = Math.floor(segFloat);
@@ -1923,10 +1929,11 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
     g.restore();
   }
 
-  const stepSpan = 0.50 / Math.max(1, count);
+  const pace = getGraphicPace();
+  const stepSpan = Math.min(0.76, 0.64 * pace) / Math.max(1, count);
   branches.forEach((br, idx) => {
-    const startAt = 0.04 + idx * stepSpan;
-    const prog = clamp01((p - startAt) * 6.0);
+    const startAt = Math.min(0.82, 0.08 * pace + idx * stepSpan);
+    const prog = clamp01((p - startAt) * 5.2);
     const enter = easeOutBack(prog);
     const cy = startNodeY + idx * (cardH + cardGap) + cardH / 2;
     const topStemY = rootY + rootH + 26;
@@ -1996,7 +2003,8 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
   const botY = topY + cardH + 68;
 
   const topIn = easeOutQuart(clamp01(p * 6.0));
-  const botIn = easeOutBack(clamp01((p - 0.30) * 6.0));
+  const botStart = Math.min(0.68, 0.48 * getGraphicPace());
+  const botIn = easeOutBack(clamp01((p - botStart) * 5.5));
 
   // BEFORE card
   g.save();
@@ -2086,9 +2094,10 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) 
   const allLines = pFit.lines;
   const lineStep = pFit.size + 20;
   // Reveal line-by-line (each complete clause pops in smoothly across first 42% of scene!)
+  const chatSpan = Math.min(0.82, 0.64 * getGraphicPace());
   const visibleCount = (!state.isPlaying && p >= 0.2)
     ? allLines.length
-    : Math.max(1, Math.min(allLines.length, Math.ceil(clamp01((p - 0.01) / 0.42) * allLines.length)));
+    : Math.max(1, Math.min(allLines.length, Math.ceil(clamp01((p - 0.03) / chatSpan) * allLines.length)));
   if (state.isPlaying && visibleCount > state.lastPopStep + 1) {
     state.lastPopStep = visibleCount - 1;
     playSfx('pop');
@@ -2130,12 +2139,13 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
   const gap = count >= 4 ? 22 : 28;
   const totalH = count * rowH + (count - 1) * gap;
   const startY = contentTop + (SAFE.bottom - contentTop - totalH) / 2 + py;
-  const stepSpan = 0.52 / Math.max(1, count);
+  const pace = getGraphicPace();
+  const stepSpan = Math.min(0.76, 0.66 * pace) / Math.max(1, count);
 
   items.forEach((rawTxt, idx) => {
     const txt = String(rawTxt).replace(/^\d+[\.)]\s*/, '');
-    const appearAt = 0.02 + idx * stepSpan;
-    const tickAt = appearAt + stepSpan * 0.34;
+    const appearAt = Math.min(0.80, 0.06 * pace + idx * stepSpan);
+    const tickAt = Math.min(0.88, appearAt + stepSpan * 0.42);
     const enter = easeOutBack(clamp01((p - appearAt) * 5.8));
     const tickProg = clamp01((p - tickAt) * 5.5);
 
@@ -2223,7 +2233,8 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py) {
   g.restore();
 
   // Flexible CTA Card (Comment / Follow / Save — fully customizable, auto-fits cleanly!)
-  const ctaIn = easeOutBack(clamp01((p - 0.34) * 6.0));
+  const ctaStart = Math.min(0.72, 0.54 * getGraphicPace());
+  const ctaIn = easeOutBack(clamp01((p - ctaStart) * 5.5));
   const ctaBody = (state.nextTopic || '').trim();
   const ctaHdr = (state.ctaLabel || '').trim().toUpperCase();
   if (ctaIn > 0.01 && (ctaBody || ctaHdr)) {
@@ -2282,15 +2293,133 @@ function drawSafeZoneGuide(g) {
   g.restore();
 }
 
-function draw2DFallbackBg(g, th, dt) {
-  const grad = g.createRadialGradient(540, 900, 40, 540, 900, 1080);
-  grad.addColorStop(0, th.bgCenter); grad.addColorStop(0.55, th.bgMid); grad.addColorStop(1, th.bgOuter);
-  g.fillStyle = grad; g.fillRect(0, 0, 1080, 1920);
+let fallbackGridScroll = 0;
+function draw2DFallbackBg(g, th, dt, elapsedSec = 0, camX = 0, camY = 0, gridSpd = 0.5) {
+  const W = 1080, H = 1920;
+  const vx = W * 0.5 - camX * 70;
+  const vy = H * 0.48 + camY * 55;
+
+  // 1. Deep radial atmosphere
+  const grad = g.createRadialGradient(vx, vy, 30, W * 0.5, H * 0.5, 1180);
+  grad.addColorStop(0, th.bgCenter);
+  grad.addColorStop(0.52, th.bgMid);
+  grad.addColorStop(1, th.bgOuter);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+
+  // 2. Sweeping diagonal volumetric light beams
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) {
+    const bx = W * (i === 0 ? 0.25 : 0.75) + Math.sin(elapsedSec * 0.35 + i * 2.5) * 180;
+    const bGrad = g.createLinearGradient(bx - 180, 0, bx + 260, H);
+    bGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    bGrad.addColorStop(0.45, th.beamColor);
+    bGrad.addColorStop(0.55, th.beamColor);
+    bGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = bGrad;
+    g.fillRect(0, 0, W, H);
+  }
+  g.restore();
+
+  // 3. True 3D perspective Floor & Ceiling Corridor Grids!
+  fallbackGridScroll = (fallbackGridScroll + dt * gridSpd * 0.75) % 1;
+  const drawPerspectiveGrid = (isCeiling) => {
+    const horizonY = isCeiling ? vy - 260 : vy + 260;
+    const edgeY = isCeiling ? -40 : H + 40;
+    const baseAlpha = isCeiling ? 0.22 : 0.44;
+    g.save();
+    g.strokeStyle = th.primary;
+    g.lineWidth = isCeiling ? 1.8 : 2.4;
+
+    // Converging depth lines (perspective rays from vanishing point)
+    for (let i = -7; i <= 7; i++) {
+      const endX = vx + i * 230;
+      const rayGrad = g.createLinearGradient(vx, horizonY, endX, edgeY);
+      rayGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      rayGrad.addColorStop(0.35, th.primary + (isCeiling ? '26' : '55'));
+      rayGrad.addColorStop(1, th.primary + (isCeiling ? '44' : '88'));
+      g.strokeStyle = rayGrad;
+      g.beginPath();
+      g.moveTo(vx + i * 16, horizonY);
+      g.lineTo(endX, edgeY);
+      g.stroke();
+    }
+
+    // Receding horizontal depth rungs (exponential spacing for true 3D depth!)
+    const rungs = 12;
+    for (let r = 0; r < rungs; r++) {
+      const tLinear = (r + fallbackGridScroll) / rungs;
+      const tDepth = Math.pow(tLinear, 2.15);
+      const y = horizonY + (edgeY - horizonY) * tDepth;
+      g.globalAlpha = baseAlpha * Math.min(1, tDepth * 1.6);
+      g.strokeStyle = th.primary;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(W, y);
+      g.stroke();
+    }
+    g.restore();
+  };
+  drawPerspectiveGrid(false);
+  drawPerspectiveGrid(true);
+
+  // 4. 4 Floating 3D Architectural Glass Monoliths with parallax
+  const pillars = [
+    { x: 96, y: 680, w: 92, h: 620, depth: 0.9, side: 1 },
+    { x: 892, y: 740, w: 98, h: 660, depth: 0.85, side: -1 },
+    { x: 24, y: 920, w: 72, h: 520, depth: 0.45, side: 1 },
+    { x: 984, y: 620, w: 72, h: 540, depth: 0.45, side: -1 }
+  ];
+  pillars.forEach((pl, idx) => {
+    const px = pl.x - camX * 42 * pl.depth;
+    const py = pl.y + Math.sin(elapsedSec * 0.55 + idx * 1.6) * 26 + camY * 24 * pl.depth;
+    g.save();
+    g.globalAlpha = 0.24 + pl.depth * 0.14;
+    const pGrad = g.createLinearGradient(px, py, px + pl.w, py + pl.h);
+    pGrad.addColorStop(0, th.cardBgTop);
+    pGrad.addColorStop(1, th.bgOuter);
+    g.fillStyle = pGrad;
+    g.fillRect(px, py, pl.w, pl.h);
+    // Side 3D bevel face
+    g.fillStyle = th.primary + '22';
+    g.fillRect(pl.side > 0 ? px + pl.w - 18 : px, py, 18, pl.h);
+    // Glowing wireframe edges
+    g.strokeStyle = th.primary + '77';
+    g.lineWidth = 2;
+    g.strokeRect(px, py, pl.w, pl.h);
+    g.restore();
+  });
+
+  // 5. Expanding Hook shockwave ring
+  if (state.shockwave.active) {
+    const age = elapsedSec - state.shockwave.startSec;
+    if (age >= 0 && age < 1.0) {
+      const sp = easeOutCubic(age);
+      g.save();
+      g.strokeStyle = th.primary;
+      g.globalAlpha = (1 - sp) * 0.55;
+      g.lineWidth = 6;
+      g.beginPath();
+      g.arc(vx, vy, 120 + sp * 520, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    } else {
+      state.shockwave.active = false;
+    }
+  }
+
+  // 6. Floating depth bokeh particles
   g.fillStyle = th.primary;
   state.fallbackParticles.forEach(pt => {
-    pt.y -= pt.vy * dt;
+    pt.y -= pt.vy * dt * (state.isPlaying ? 1.5 : 0.4);
     if (pt.y < -20) { pt.y = 1940; pt.x = Math.random() * 1080; }
-    g.save(); g.globalAlpha = pt.alpha; g.beginPath(); g.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); g.fill(); g.restore();
+    g.save();
+    g.globalAlpha = pt.alpha;
+    g.beginPath();
+    g.arc(pt.x - camX * pt.r * 1.5, pt.y, pt.r, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
   });
 }
 
@@ -2390,10 +2519,10 @@ function renderCompositeFrame(nowTs, dt) {
     } catch (e) {
       state.webglLost = true;
       updateLibStatusBadge();
-      draw2DFallbackBg(ctx, th, dt);
+      draw2DFallbackBg(ctx, th, dt, elapsedSec, camX, camY, state.isPlaying ? (inHook ? 1.1 : (0.55 + midShift * 0.35)) : 0.14);
     }
   } else {
-    draw2DFallbackBg(ctx, th, dt);
+    draw2DFallbackBg(ctx, th, dt, elapsedSec, camX, camY, state.isPlaying ? (inHook ? 1.1 : (0.55 + midShift * 0.35)) : 0.14);
   }
 
   // 2. Render crisp 1080x1920 foreground motion graphics with gentle camera-linked parallax

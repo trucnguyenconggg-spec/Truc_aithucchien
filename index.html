@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#030712" />
-  <title>Reels Studio 3D v9.3 — Safe-Zone &amp; Flexible CTA</title>
+  <title>Reels Studio 3D v9.4 — Safe-Zone &amp; Flexible CTA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9.3" />
+  <link rel="stylesheet" href="style.css?v=9.4" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -19,7 +19,7 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v9.3</span></h1>
+          <h1>REELS STUDIO <span>3D v9.4</span></h1>
           <p>Biểu đồ • Tăng trưởng • Nhánh cây • Không giới hạn cảnh • MP4 Chuẩn</p>
         </div>
       </div>
@@ -184,6 +184,14 @@
                   <option value="1.2">1.2x</option>
                 </select>
               </label>
+              <label class="channel-box" for="graphicPace">
+                <span>Nhịp bật đồ họa:</span>
+                <select id="graphicPace" class="select-input speed-select">
+                  <option value="0.72">Nhanh</option>
+                  <option value="1.0" selected>Khớp thoại (Chuẩn)</option>
+                  <option value="1.22">Chậm hơn</option>
+                </select>
+              </label>
               <button id="btnResyncSilence" class="btn btn-xs btn-ghost" type="button">🎯 Khớp lại theo khoảng lặng</button>
             </div>
             <div id="audioStatusBox" class="status-box">Chưa nạp giọng — đang dùng nhịp tự tính theo số từ lời thoại + SFX.</div>
@@ -249,6 +257,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=9.3"></script>
+  <script src="app.js?v=9.4"></script>
 </body>
 </html>
