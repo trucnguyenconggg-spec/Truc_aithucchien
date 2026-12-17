@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#030712" />
-  <title>Reels Studio 3D v8.3 Final — Standard MP4 Shorts/Reels</title>
+  <title>Reels Studio 3D v9 — Smooth Motion &amp; Visual Graphics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -19,8 +19,8 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v8.3</span></h1>
-          <p>Xuất MP4 Chuẩn Shorts/Reels • Auto-Save • Kiểm Lỗi • Clean MP4</p>
+          <h1>REELS STUDIO <span>3D v9</span></h1>
+          <p>Biểu đồ • Tăng trưởng • Nhánh cây • Không giới hạn cảnh • MP4 Chuẩn</p>
         </div>
       </div>
       <div class="status-pills">
@@ -31,19 +31,19 @@
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <!-- Left / Top: 9:16 Live 3D Stage -->
+      <!-- Left / Top: 9:16 Live Stage -->
       <section class="stage-panel">
         <div class="canvas-frame">
           <canvas id="compositeCanvas" width="1080" height="1920"></canvas>
-          <div id="sceneOverlayBadge" class="floating-time">00:00 / 00:25</div>
+          <div id="sceneOverlayBadge" class="floating-time">00:00 / 00:00</div>
         </div>
 
         <!-- Preview Scrubber (not rendered in export) -->
         <div class="scrub-wrap">
           <input type="range" id="timelineScrub" min="0" max="1000" value="0" aria-label="Tua xem trước" />
           <div class="scrub-meta">
-            <span id="scrubSceneLabel">Cảnh 1/5</span>
-            <span id="scrubClockLabel">0.0s / 25.0s</span>
+            <span id="scrubSceneLabel">Cảnh 1</span>
+            <span id="scrubClockLabel">0.0s / 0.0s</span>
           </div>
         </div>
 
@@ -54,7 +54,7 @@
           <button id="btnTestSfx" class="btn btn-ghost" type="button">🔊 SFX</button>
         </div>
 
-        <!-- Unified Theme Picker (Strict Monochromatic / Analogous Harmony) -->
+        <!-- Unified Theme Picker -->
         <div class="quick-options">
           <div class="theme-group" role="group" aria-label="Bảng màu đồng bộ">
             <button class="theme-btn active" data-theme="cyan" type="button">Obsidian Cyan</button>
@@ -65,17 +65,8 @@
           <div class="toggle-row">
             <label class="toggle-chip">
               <input type="checkbox" id="chkSafeZone" />
-              <span>Hiện khung an toàn</span>
+              <span>Hiện khung an toàn (4 cạnh)</span>
             </label>
-            <label class="toggle-chip">
-              <input type="checkbox" id="chkKeywords" checked />
-              <span>Từ khóa nhấn</span>
-            </label>
-            <select id="keywordColorMode" class="select-input kw-color-select" aria-label="Màu chữ từ khóa">
-              <option value="white" selected>Chữ trắng đồng bộ</option>
-              <option value="theme">Chữ màu chủ đạo</option>
-              <option value="split">Trắng + Màu nhấn</option>
-            </select>
           </div>
         </div>
       </section>
@@ -83,37 +74,37 @@
       <!-- Right / Bottom: 3-Tab Studio Controls -->
       <section class="control-panel">
         <nav class="tab-nav">
-          <button class="tab-btn active" data-tab="tab-script" type="button">1. Kịch bản &amp; Hook</button>
-          <button class="tab-btn" data-tab="tab-scenes" type="button">2. Cảnh &amp; Quay MH</button>
-          <button class="tab-btn" data-tab="tab-export" type="button">3. Giọng &amp; Xuất Sạch</button>
+          <button class="tab-btn active" data-tab="tab-script" type="button">1. Kịch bản &amp; Mẫu</button>
+          <button class="tab-btn" data-tab="tab-scenes" type="button">2. Cảnh &amp; Đồ họa</button>
+          <button class="tab-btn" data-tab="tab-export" type="button">3. Giọng &amp; Xuất MP4</button>
         </nav>
 
         <!-- TAB 1: SCRIPT, SERIES & HOOK VARIANTS -->
         <div id="tab-script" class="tab-pane active">
           <div class="card">
             <div class="card-head">
-              <h2>Mẫu chuẩn 20–30s (1 ý chính • Có thứ dùng ngay)</h2>
+              <h2>Mẫu đồ họa trực quan (Biểu đồ • Tăng trưởng • Nhánh cây)</h2>
               <button id="btnCopyPrompt" class="btn btn-xs btn-accent" type="button">📋 Copy Prompt JSON</button>
             </div>
             <div class="preset-grid">
-              <button class="preset-btn" data-preset="prompt_formula" type="button">💬 Mẹo AI #12: Prompt 3 Dòng</button>
-              <button class="preset-btn" data-preset="workslop_fix" type="button">⚡ Mẹo AI #13: Dọn Rác AI</button>
-              <button class="preset-btn" data-preset="excel_ai" type="button">📊 Mẹo AI #14: Lọc Dữ Liệu</button>
+              <button class="preset-btn" data-preset="ai_growth_demo" type="button">📈 Mẹo AI #1: Tối ưu quy trình (6 cảnh)</button>
+              <button class="preset-btn" data-preset="tree_mindmap_demo" type="button">🌿 Mẹo AI #2: Dạy AI đúng giọng (5 cảnh)</button>
+              <button class="preset-btn" data-preset="long_explainer_2m" type="button">🎬 Mẫu dài ~1.5–2 phút (12 cảnh)</button>
             </div>
           </div>
 
           <div class="card">
             <div class="card-head">
               <h2>Series &amp; CTA cuối video</h2>
-              <span id="durationWarnBadge" class="mini-badge">24.0s • Chuẩn 20–30s</span>
+              <span id="durationWarnBadge" class="mini-badge">0.0s</span>
             </div>
             <div class="series-grid">
               <div>
-                <label class="field-lbl" for="seriesTagInput">Tên Series (vd: Mẹo AI #12)</label>
-                <input type="text" id="seriesTagInput" value="Mẹo AI #12" maxlength="28" />
+                <label class="field-lbl" for="seriesTagInput">Tên Series (để trống nếu không cần)</label>
+                <input type="text" id="seriesTagInput" value="Mẹo AI #1" maxlength="28" />
               </div>
               <div>
-                <label class="field-lbl" for="nextTopicInput">Phần 2 tiếp theo (CTA cụ thể)</label>
+                <label class="field-lbl" for="nextTopicInput">Phần tiếp theo (CTA cảnh cuối)</label>
                 <input type="text" id="nextTopicInput" value="Cách ép AI không bịa số liệu" maxlength="55" />
               </div>
             </div>
@@ -121,62 +112,61 @@
 
           <div class="card">
             <div class="card-head">
-              <h2>Biến thể Hook 2s đầu (A/B Test 3–5 bản)</h2>
+              <h2>Biến thể Hook mở đầu (A/B Test)</h2>
               <button id="btnGenHooks" class="btn btn-xs btn-primary" type="button">⚡ Tự sinh 4 Hook</button>
             </div>
-            <p class="hint">Bấm chọn từng biến thể để đổi ngay Cảnh 1 (giữ nguyên phần thân &amp; CTA), rồi xuất từng bản đăng thử tìm bản giữ chân tốt nhất.</p>
             <div id="hookVariantList" class="hook-list"></div>
           </div>
 
           <div class="card card-compact">
             <div class="card-head">
-              <h2>JSON / Kịch bản thô (3–4 mục, 20–30s)</h2>
+              <h2>JSON / Kịch bản (không giới hạn số cảnh, hỗ trợ 20s–3 phút)</h2>
               <div class="head-actions">
                 <button id="btnCopyVoiceover" class="btn btn-xs btn-ghost" type="button">🗣️ Copy thoại (ElevenLabs)</button>
-                <span id="sceneCountBadge" class="mini-badge">5 cảnh</span>
+                <span id="sceneCountBadge" class="mini-badge">0 cảnh</span>
               </div>
             </div>
-            <textarea id="scriptInput" rows="7" placeholder="Dán mảng JSON hoặc gõ 4-5 dòng ngắn — App tự chia 5 layout xoay vòng, không lặp 2 cảnh liền kề."></textarea>
+            <textarea id="scriptInput" rows="7" placeholder="Dán mảng JSON (bao nhiêu cảnh tùy thích: 5 cảnh cho Shorts 25s, hoặc 15-25 cảnh cho video 2 phút)."></textarea>
             <div class="row-actions">
               <button id="btnParseScript" class="btn btn-primary" type="button" style="flex:1;">⚡ Nạp Vào Sân Khấu 3D</button>
             </div>
           </div>
         </div>
 
-        <!-- TAB 2: SCENE EDITOR & REAL SCREEN RECORDING -->
+        <!-- TAB 2: SCENE EDITOR (8 VISUAL LAYOUTS + UNLIMITED SCENES) -->
         <div id="tab-scenes" class="tab-pane">
           <div class="card card-compact">
             <div class="card-head">
-              <h2>5 Layout xoay vòng &amp; Chèn quay màn hình thật</h2>
+              <h2>8 Kiểu đồ họa trực quan (không giới hạn cảnh)</h2>
               <div class="head-actions">
-                <button id="btnRotateLayouts" class="btn btn-xs btn-accent" type="button">🔀 Xoay layout</button>
-                <button id="btnAddScene" class="btn btn-xs btn-primary" type="button">+ Thêm</button>
-                <button id="btnFit25s" class="btn btn-xs btn-ghost" type="button">⏱ Chuẩn 25s</button>
+                <button id="btnRotateLayouts" class="btn btn-xs btn-accent" type="button">🔀 Đổi bố cục</button>
+                <button id="btnAddScene" class="btn btn-xs btn-primary" type="button">+ Thêm cảnh</button>
+                <button id="btnAutoSpeechTime" class="btn btn-xs btn-ghost" type="button">⏱ Tính theo thoại</button>
               </div>
             </div>
-            <p class="hint">Quy chuẩn chữ: Tiêu đề <b>≤ 40 ký tự</b>, nội dung thẻ <b>≤ 60 ký tự</b>. Bấm <b>🎬 Video/Ảnh</b> ở bất kỳ cảnh nào để chèn clip quay màn hình thật (`.mp4`/`.webm`) hoặc ảnh chụp.</p>
+            <p class="hint">Mọi chữ và thẻ tự khóa gọn trong <b>khung an toàn 4 cạnh</b> (trên 18%, dưới 20%, trái 7%, phải 12% chừa nút TikTok/Shorts). Đã bỏ hoàn toàn chữ lệch tông dưới đáy.</p>
             <div id="sceneList" class="scene-list"></div>
           </div>
         </div>
 
-        <!-- TAB 3: REAL VOICE & CLEAN EXPORT -->
+        <!-- TAB 3: REAL VOICE + SILENCE AUTO-SYNC & STANDARD MP4 EXPORT -->
         <div id="tab-export" class="tab-pane">
           <div class="card">
             <div class="card-head">
-              <h2>Giọng đọc người thật / File âm thanh</h2>
+              <h2>Giọng đọc &amp; Tự khớp nhịp theo khoảng nghỉ thoại</h2>
               <div class="head-actions">
-                <button id="btnRecordMic" class="btn btn-xs btn-primary" type="button">🎙️ Thu giọng thật</button>
+                <button id="btnRecordMic" class="btn btn-xs btn-primary" type="button">🎙️ Thu giọng</button>
                 <label class="btn btn-xs btn-accent" style="cursor:pointer;">
-                  🎵 Nạp file Audio
+                  🎵 Nạp Audio
                   <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" style="display:none;" />
                 </label>
                 <button id="btnClearAudio" class="btn btn-xs btn-danger-ghost" type="button">✕ Gỡ</button>
               </div>
             </div>
-            <p class="hint">Thu âm trực tiếp giọng thật bằng micro hoặc nạp file `.mp3`/`.wav` (ElevenLabs, Vbee, ghi âm điện thoại). App tự căn thời lượng cảnh khớp giọng và trộn sẵn SFX khi xuất.</p>
+            <p class="hint">Khi nạp file giọng đọc (ElevenLabs, ghi âm...), app tự dò <b>khoảng lặng giữa các câu</b> trong sóng âm để chia mốc chuyển cảnh khớp lời nói hơn (hoặc chỉnh tay thời lượng từng cảnh ở Tab 2).</p>
             <div class="row-actions" style="margin-top:0;">
               <label class="channel-box" for="voiceSpeed">
-                <span>Tốc độ phát giọng:</span>
+                <span>Tốc độ giọng:</span>
                 <select id="voiceSpeed" class="select-input speed-select">
                   <option value="0.95">0.95x</option>
                   <option value="1.0" selected>1.0x</option>
@@ -185,18 +175,19 @@
                   <option value="1.2">1.2x</option>
                 </select>
               </label>
+              <button id="btnResyncSilence" class="btn btn-xs btn-ghost" type="button">🎯 Khớp lại theo khoảng lặng</button>
             </div>
-            <div id="audioStatusBox" class="status-box">Chưa nạp giọng — đang dùng nhịp chuẩn 20–30s + SFX.</div>
+            <div id="audioStatusBox" class="status-box">Chưa nạp giọng — đang dùng nhịp tự tính theo số từ lời thoại + SFX.</div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <h2>Xuất bản sạch 1080×1920 (Không watermark)</h2>
+              <h2>Xuất MP4 Chuẩn Nguyên Khối 1080×1920 (Mượt, không lag)</h2>
             </div>
             <div class="clean-export-opts">
               <label class="toggle-chip">
                 <input type="checkbox" id="chkCleanNoWatermark" checked />
-                <span><b>Xuất bản sạch (không watermark)</b> — tự gắn tên kênh riêng trên TikTok/Reels/Shorts</span>
+                <span><b>Xuất bản sạch (không watermark)</b> — tự gắn tên kênh trên TikTok/Reels/Shorts</span>
               </label>
               <div id="optionalWatermarkRow" class="channel-box hidden" style="margin-top:8px;">
                 <label for="channelName">Watermark tuỳ chọn:</label>
@@ -218,14 +209,14 @@
             </div>
 
             <div class="export-btn-row">
-              <button id="btnExportVideo" class="btn btn-export" type="button">🎬 Kiểm Tra &amp; Kết Xuất Bản Sạch (.MP4)</button>
+              <button id="btnExportVideo" class="btn btn-export" type="button">🎬 Kiểm Tra &amp; Kết Xuất MP4 Chuẩn (.MP4)</button>
               <button id="btnForceExport" class="btn btn-xs btn-danger-ghost hidden" type="button">⚠️ Vẫn xuất dù có lỗi</button>
             </div>
             <div id="exportProgressWrap" class="progress-wrap hidden">
               <div class="progress-bar"><div id="exportProgressFill" class="progress-fill"></div></div>
               <span id="exportProgressText">Đang kết xuất... 0%</span>
             </div>
-            <div id="exportStatus" class="status-box">Sẵn sàng kết xuất MP4 chuẩn nguyên khối (tương thích YouTube Shorts / TikTok / Reels).</div>
+            <div id="exportStatus" class="status-box">Sẵn sàng kết xuất MP4 chuẩn nguyên khối (Fast-Start, tương thích Shorts/TikTok/Reels).</div>
           </div>
 
           <div class="card card-compact">
@@ -236,16 +227,16 @@
                 <input type="file" id="fixOldMp4Input" accept="video/mp4,.mp4" style="display:none;" />
               </label>
             </div>
-            <p class="hint" style="margin-bottom:0;">Gộp fMP4 thành <b>MP4 nguyên khối (Fast-Start)</b> ngay trên máy để app YouTube Shorts, TikTok, Reels nhận trực tiếp.</p>
+            <p class="hint" style="margin-bottom:0;">Gộp fMP4 thành <b>MP4 nguyên khối (Fast-Start)</b> ngay trên máy.</p>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- Hidden Offscreen 3D Renderer -->
+  <!-- Hidden Offscreen 3D Background Renderer (540x960 = 4x faster on mobile!) -->
   <div id="offscreenContainer" aria-hidden="true">
-    <canvas id="webglCanvas" width="1080" height="1920"></canvas>
+    <canvas id="webglCanvas" width="540" height="960"></canvas>
   </div>
 
   <div id="toast" class="toast"></div>

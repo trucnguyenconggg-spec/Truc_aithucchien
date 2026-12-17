@@ -1,16 +1,16 @@
 /* ==========================================================================
-   REELS STUDIO 3D v8.3 Final — Audio-Synced Kinetic Engine + Pre-Export Audit
-   - Deep multi-layer Three.js 3D space (dual floor+ceiling perspective grids,
-     drifting volumetric light beams, 3D glass monoliths, expanding shockwave,
-     foreground+background bokeh parallax, 2s hook punch & mid-video zoom)
-   - Strictly 5 rotated non-slide kinetic layouts (big_stat, before_after,
-     chat_prompt, checklist, closing_quote) — never repeating back-to-back
-   - Strict unified theme color harmony (zero off-tone pink/red clashes)
-   - Strict 18% top / 20% bottom platform safe zones (preview guide toggle)
-   - Full contrast held to the very last frame of each scene (no fade-outs)
-   - Real screen-recording video (.mp4/.webm) & image support per scene
-   - Real human voice (in-browser mic recording OR audio file import)
-   - Clean watermark-free export + 3–5 A/B Hook variants + fMP4 duration fix
+   REELS STUDIO 3D v9 — Smooth Motion & Visual Graphics Engine
+   - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
+     (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
+     graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
+   - 8 visual non-slide layouts: big_stat, bar_chart, growth_line,
+     tree_branch, before_after, chat_prompt, checklist, closing_quote
+   - Unlimited scenes & duration (supports 20s Shorts to 2-3+ minute videos)
+   - Strict 4-side platform safe zone (18% top, 20% bottom, 7% left, 12% right)
+   - NO bottom keywords (removed completely as requested)
+   - Automatic audio waveform silence detection to snap scene cuts to pauses
+   - Standard Progressive MP4 (Fast-Start) remuxer for YouTube Shorts/Reels
+   - Pre-export audit for truncated text & number mismatches + Auto-save
    ========================================================================== */
 
 const THEMES = {
@@ -26,14 +26,14 @@ const THEMES = {
     deep: '#0284c7',
     deepHex: 0x0284c7,
     slabHex: 0x08224a,
-    cardBg: '#071329',
-    cardBgTop: '#0d2244',
-    cardBorder: 'rgba(56, 189, 248, 0.52)',
-    mutedBg: '#0c1526',
+    cardBg: 'rgba(7, 19, 41, 0.90)',
+    cardBgTop: 'rgba(13, 34, 68, 0.94)',
+    cardBorder: 'rgba(56, 189, 248, 0.50)',
+    mutedBg: 'rgba(12, 21, 38, 0.88)',
     mutedBorder: 'rgba(148, 163, 184, 0.34)',
     mutedLabel: '#94a3b8',
-    gridColor: 'rgba(56, 189, 248, 0.34)',
-    beamColor: 'rgba(56, 189, 248, 0.14)'
+    gridColor: 'rgba(56, 189, 248, 0.32)',
+    beamColor: 'rgba(56, 189, 248, 0.16)'
   },
   emerald: {
     name: 'Emerald Slate',
@@ -47,14 +47,14 @@ const THEMES = {
     deep: '#059669',
     deepHex: 0x059669,
     slabHex: 0x083528,
-    cardBg: '#051a14',
-    cardBgTop: '#0a2d23',
-    cardBorder: 'rgba(16, 185, 129, 0.54)',
-    mutedBg: '#0d1916',
+    cardBg: 'rgba(5, 26, 20, 0.90)',
+    cardBgTop: 'rgba(10, 45, 35, 0.94)',
+    cardBorder: 'rgba(16, 185, 129, 0.52)',
+    mutedBg: 'rgba(13, 25, 22, 0.88)',
     mutedBorder: 'rgba(148, 163, 184, 0.34)',
     mutedLabel: '#94a3b8',
-    gridColor: 'rgba(16, 185, 129, 0.34)',
-    beamColor: 'rgba(16, 185, 129, 0.14)'
+    gridColor: 'rgba(16, 185, 129, 0.32)',
+    beamColor: 'rgba(16, 185, 129, 0.16)'
   },
   amber: {
     name: 'Amber Gold',
@@ -68,14 +68,14 @@ const THEMES = {
     deep: '#d97706',
     deepHex: 0xd97706,
     slabHex: 0x3b2507,
-    cardBg: '#171006',
-    cardBgTop: '#261a09',
-    cardBorder: 'rgba(245, 158, 11, 0.54)',
-    mutedBg: '#191613',
+    cardBg: 'rgba(23, 16, 6, 0.90)',
+    cardBgTop: 'rgba(38, 26, 9, 0.94)',
+    cardBorder: 'rgba(245, 158, 11, 0.52)',
+    mutedBg: 'rgba(25, 22, 19, 0.88)',
     mutedBorder: 'rgba(168, 162, 158, 0.34)',
     mutedLabel: '#a8a29e',
-    gridColor: 'rgba(245, 158, 11, 0.30)',
-    beamColor: 'rgba(245, 158, 11, 0.13)'
+    gridColor: 'rgba(245, 158, 11, 0.28)',
+    beamColor: 'rgba(245, 158, 11, 0.15)'
   },
   cobalt: {
     name: 'Cobalt Indigo',
@@ -89,327 +89,260 @@ const THEMES = {
     deep: '#4f46e5',
     deepHex: 0x4f46e5,
     slabHex: 0x1e205e,
-    cardBg: '#0b0d26',
-    cardBgTop: '#141742',
-    cardBorder: 'rgba(129, 140, 248, 0.54)',
-    mutedBg: '#121528',
+    cardBg: 'rgba(11, 13, 38, 0.90)',
+    cardBgTop: 'rgba(20, 23, 66, 0.94)',
+    cardBorder: 'rgba(129, 140, 248, 0.52)',
+    mutedBg: 'rgba(18, 21, 40, 0.88)',
     mutedBorder: 'rgba(148, 163, 184, 0.34)',
     mutedLabel: '#94a3b8',
-    gridColor: 'rgba(129, 140, 248, 0.34)',
-    beamColor: 'rgba(129, 140, 248, 0.14)'
+    gridColor: 'rgba(129, 140, 248, 0.32)',
+    beamColor: 'rgba(129, 140, 248, 0.16)'
   }
 };
 
 /* ==========================================================================
-   5 STRICT LAYOUTS & PRESETS (20–30s • 1 Core Idea • Immediately Usable)
+   8 VISUAL MOTION-GRAPHICS LAYOUTS (NON-SLIDE, UNLIMITED SCENES)
    ========================================================================== */
-const LAYOUT_ORDER = ['big_stat', 'before_after', 'chat_prompt', 'checklist', 'closing_quote'];
+const LAYOUT_ORDER = [
+  'big_stat',
+  'bar_chart',
+  'growth_line',
+  'tree_branch',
+  'before_after',
+  'chat_prompt',
+  'checklist',
+  'closing_quote'
+];
 
 const LAYOUT_LABELS = {
-  big_stat: '1. Số lớn (nửa khung)',
-  before_after: '2. Trước / Sau',
-  chat_prompt: '3. Prompt thật (ô chat)',
-  checklist: '4. Checklist tick từng mục',
-  closing_quote: '5. Câu chốt & CTA Series'
+  big_stat: '1. Số lớn đếm tăng (Hook)',
+  bar_chart: '2. Biểu đồ cột (So sánh)',
+  growth_line: '3. Biểu đồ đường tăng trưởng',
+  tree_branch: '4. Sơ đồ nhánh cây (Mindmap)',
+  before_after: '5. Trước / Sau',
+  chat_prompt: '6. Prompt thật (ô chat)',
+  checklist: '7. Checklist tick từng mục',
+  closing_quote: '8. Câu chốt & CTA Series'
+};
+
+// Strict 4-side Safe Zone on 1080x1920 (clears top UI, bottom captions, AND right-side TikTok/Shorts buttons!)
+const SAFE = {
+  left: 72,       // ~6.7%
+  right: 948,     // ~12.2% reserved on right for Like/Comment/Share icons
+  top: 346,       // 18% top clear
+  bottom: 1536,   // 20% bottom clear
+  get width() { return this.right - this.left; },   // 876px
+  get cx() { return (this.left + this.right) / 2; } // 510px
 };
 
 const PRESETS = {
-  prompt_formula: {
-    series: 'Mẹo AI #12',
+  ai_growth_demo: {
+    series: 'Mẹo AI #1',
     nextTopic: 'Cách ép AI không bịa số liệu',
     theme: 'cyan',
     hookVariants: [
       {
-        label: 'Số lớn (Mặc định)',
+        label: 'Hook #1 • Số lớn',
         layout: 'big_stat',
-        stat: '80%',
-        title: '80% viết sai prompt ngay dòng đầu',
-        accent: 'sai prompt',
-        note: 'Hỏi chung chung nên AI trả lời sáo rỗng',
-        keywords: ['SAI DÒNG ĐẦU', 'QUÁ CHUNG'],
-        voice: 'Tám mươi phần trăm viết sai prompt ngay từ dòng đầu tiên.'
+        stat: '3X',
+        title: 'Tăng 3 lần tốc độ xử lý việc',
+        accent: '3 lần',
+        note: 'Không cần học code, chỉ đổi đúng quy trình hỏi AI',
+        voice: 'Tăng gấp ba lần tốc độ xử lý công việc mà không cần biết lập trình.'
       },
       {
-        label: 'Câu hỏi chạm nỗi đau',
+        label: 'Hook #2 • Câu hỏi trực diện',
         layout: 'big_stat',
-        stat: '3X?',
-        title: 'Hỏi AI mãi vẫn phải tự sửa lại?',
-        accent: 'tự sửa lại?',
-        note: 'Thiếu đúng 3 dòng khóa ngữ cảnh này',
-        keywords: ['HỎI CHUNG', 'SỬA MỆT'],
-        voice: 'Sao hỏi AI mãi mà kết quả vẫn chung chung phải tự viết lại?'
+        stat: '90%?',
+        title: 'Dùng AI mà vẫn làm chậm?',
+        accent: 'làm chậm?',
+        note: 'Vì 90% bỏ qua bước tách nhánh và phản biện',
+        voice: 'Sao dùng AI mỗi ngày mà việc vẫn không nhanh hơn mấy?'
       },
       {
-        label: 'Phản trực giác',
+        label: 'Hook #3 • Tiết kiệm thời gian',
         layout: 'big_stat',
-        stat: '3 DÒNG',
-        title: 'Đừng viết prompt dài cả trang!',
-        accent: 'dài cả trang!',
-        note: 'Chỉ cần đúng 3 dòng khóa là đủ sắc bén',
-        keywords: ['NGẮN GỌN', 'ĐÚNG TRỌNG TÂM'],
-        voice: 'Đừng viết prompt dài lê thê, chỉ cần đúng ba dòng khóa này.'
-      },
-      {
-        label: 'Lợi ích trực diện',
-        layout: 'big_stat',
-        stat: '15 GIÂY',
-        title: 'Chốt prompt chuẩn trong 15 giây',
-        accent: '15 giây',
-        note: 'Áp dụng được ngay cho mọi công cụ AI',
-        keywords: ['15 GIÂY', 'DÙNG NGAY'],
-        voice: 'Mười lăm giây để viết ra một câu prompt dùng được ngay.'
+        stat: '-75%',
+        title: 'Cắt 75% thời gian sửa bản nháp',
+        accent: '75% thời gian',
+        note: 'Áp dụng quy trình 3 nhánh chuẩn ngay hôm nay',
+        voice: 'Cắt bảy mươi lăm phần trăm thời gian ngồi sửa lại bài của AI.'
       }
     ],
     scenes: [
       {
         layout: 'big_stat',
-        stat: '80%',
-        title: '80% viết sai prompt ngay dòng đầu',
-        accent: 'sai prompt',
-        note: 'Hỏi chung chung nên AI trả lời sáo rỗng',
-        keywords: ['SAI DÒNG ĐẦU', 'QUÁ CHUNG'],
+        stat: '3X',
+        title: 'Tăng 3 lần tốc độ xử lý việc',
+        accent: '3 lần',
+        note: 'Không cần học code, chỉ đổi đúng quy trình hỏi AI',
         duration: 4.5,
-        voice: 'Tám mươi phần trăm viết sai prompt ngay từ dòng đầu tiên.'
+        voice: 'Tăng gấp ba lần tốc độ xử lý công việc mà không cần biết lập trình.'
       },
       {
-        layout: 'before_after',
-        title: 'Đổi cách hỏi, khác hoàn toàn',
-        accent: 'khác hoàn toàn',
-        beforeLabel: 'PROMPT DỞ',
-        beforeText: 'Viết bài quảng cáo giày nam thật hay cho tôi',
-        afterLabel: 'PROMPT CHUẨN',
-        afterText: 'Đóng vai copywriter, viết 3 hook cho nam 25–35 tuổi',
-        keywords: ['PROMPT DỞ', 'PROMPT CHUẨN'],
+        layout: 'bar_chart',
+        title: 'Thời gian hoàn thành 1 báo cáo',
+        accent: '1 báo cáo',
+        chartData: [
+          { label: 'Làm tay', value: 120, unit: 'p' },
+          { label: 'Hỏi chung', value: 65, unit: 'p' },
+          { label: 'Đúng khung', value: 20, unit: 'p' }
+        ],
         duration: 5.5,
-        voice: 'Hỏi chung thì AI viết văn mẫu, khóa rõ vai trò và tệp khách mới ra việc.'
+        voice: 'Làm tay mất trăm hai mươi phút, hỏi chung còn sáu lăm phút, dùng đúng khung chỉ mất hai mươi phút.'
+      },
+      {
+        layout: 'tree_branch',
+        title: 'Cấu trúc nhánh của 1 lệnh chuẩn',
+        accent: 'nhánh',
+        rootLabel: 'LỆNH AI CHUẨN',
+        branches: [
+          { title: 'Vai trò', sub: 'Chuyên gia lĩnh vực nào' },
+          { title: 'Dữ liệu gốc', sub: 'Số liệu & bối cảnh thật' },
+          { title: 'Định dạng', sub: 'Bảng, 3 ý, cấm sáo rỗng' }
+        ],
+        duration: 6.0,
+        voice: 'Một câu lệnh chuẩn luôn tách làm ba nhánh: vai trò rõ, dữ liệu gốc thật và định dạng đầu ra cụ thể.'
+      },
+      {
+        layout: 'growth_line',
+        title: 'Độ chuẩn tăng rõ sau mỗi vòng lặp',
+        accent: 'tăng rõ',
+        trendBadge: '+115% ĐỘ SẮC',
+        chartData: [
+          { label: 'Bản 1', value: 42, unit: '%' },
+          { label: 'Soi lỗi', value: 68, unit: '%' },
+          { label: 'Gọt ý', value: 84, unit: '%' },
+          { label: 'Chốt', value: 96, unit: '%' }
+        ],
+        duration: 5.5,
+        voice: 'Đừng lấy bản đầu tiên. Qua mỗi vòng soi lỗi và gọt ý, độ chuẩn tăng vọt từ bốn hai lên chín sáu phần trăm.'
       },
       {
         layout: 'chat_prompt',
-        title: 'Copy ngay khung prompt 3 dòng',
-        accent: 'prompt 3 dòng',
-        chatHeader: 'PROMPT DÙNG NGAY',
-        prompt: 'Vai trò: [Chuyên gia X]\nMục tiêu: [Viết gì, cho ai]\nĐịnh dạng: [Bảng / 3 ý ngắn, cấm sáo rỗng]',
-        keywords: ['CHỤP MÀN HÌNH', 'DÙNG NGAY'],
-        duration: 6.5,
-        voice: 'Lưu ngay mẫu ba dòng này: vai trò, mục tiêu và định dạng đầu ra.'
-      },
-      {
-        layout: 'checklist',
-        title: '3 bước rà lại trước khi gửi',
-        accent: 'trước khi gửi',
-        items: [
-          'Nêu rõ đối tượng người đọc',
-          'Chốt độ dài hoặc dạng bảng',
-          'Cấm dùng từ ngữ sáo rỗng'
-        ],
-        keywords: ['RÕ TỆP', 'CHỐT ĐỊNH DẠNG'],
-        duration: 5.0,
-        voice: 'Kiểm tra đủ ba mục: rõ người đọc, rõ định dạng và cấm viết sáo rỗng.'
+        title: 'Copy ngay lệnh tự phản biện',
+        accent: 'tự phản biện',
+        chatHeader: 'PROMPT NÂNG CẤP BẢN NHÁP',
+        prompt: 'Chấm bản nháp trên mấy điểm/10.\nChỉ ra [3 điểm yếu nhất].\nViết lại bản mới [gọn, sắc, cấm văn mẫu].',
+        duration: 5.5,
+        voice: 'Chụp ngay lệnh này để ép AI tự chấm điểm, chỉ ra ba lỗi yếu nhất rồi viết lại gọn và sắc hơn.'
       },
       {
         layout: 'closing_quote',
-        title: 'Prompt rõ, kết quả sắc.',
-        accent: 'kết quả sắc.',
-        keywords: ['PHẦN 2'],
+        title: 'Đổi quy trình, nhân tốc độ.',
+        accent: 'nhân tốc độ.',
         duration: 4.0,
-        voice: 'Prompt càng rõ, đầu ra càng sắc. Theo dõi để xem phần hai cách ép AI không bịa số liệu.'
+        voice: 'Đổi quy trình, nhân tốc độ. Theo dõi để xem phần hai: cách ép AI không bịa số liệu.'
       }
     ]
   },
 
-  workslop_fix: {
-    series: 'Mẹo AI #13',
-    nextTopic: '3 lệnh biến AI thành biên tập viên',
-    theme: 'amber',
-    hookVariants: [
-      {
-        label: 'Số lớn (Mặc định)',
-        layout: 'big_stat',
-        stat: '3 GIỜ',
-        title: 'Mất 3 giờ/tuần chỉ để sửa lỗi AI?',
-        accent: 'sửa lỗi AI?',
-        note: 'Bẫy rác AI đẹp mã nhưng rỗng ruột',
-        keywords: ['RÁC AI', 'MẤT 3 GIỜ'],
-        voice: 'Dùng AI cho nhanh nhưng nhiều người lại mất ba tiếng mỗi tuần để sửa.'
-      },
-      {
-        label: 'Cảnh báo trực diện',
-        layout: 'big_stat',
-        stat: '48%',
-        title: 'Gần nửa văn phòng dính bẫy AI',
-        accent: 'bẫy AI',
-        note: 'Chép nguyên bản AI khiến báo cáo mất uy tín',
-        keywords: ['48% DÍNH BẪY', 'MẤT UY TÍN'],
-        voice: 'Gần một nửa dân văn phòng đang mất thêm giờ vì chép nguyên bản AI.'
-      },
-      {
-        label: 'Câu hỏi gây tò mò',
-        layout: 'big_stat',
-        stat: '2X?',
-        title: 'Email gửi sếp đang lộ mùi máy?',
-        accent: 'lộ mùi máy?',
-        note: 'Độ tin cậy tụt một nửa khi giao AI viết hết',
-        keywords: ['MÙI MÁY', 'MẤT THIỆN CẢM'],
-        voice: 'Email bạn gửi đi có đang bị sếp và khách nhận ra mùi AI không?'
-      },
-      {
-        label: 'Giải pháp nhanh',
-        layout: 'big_stat',
-        stat: '3 BƯỚC',
-        title: 'Dọn sạch rác AI trong 60 giây',
-        accent: '60 giây',
-        note: 'Giữ chất riêng mà vẫn tận dụng tốc độ AI',
-        keywords: ['DỌN SẠCH', '60 GIÂY'],
-        voice: 'Ba bước lọc nhanh giúp bản nháp AI sạch lỗi và tự nhiên hơn hẳn.'
-      }
-    ],
-    scenes: [
-      {
-        layout: 'big_stat',
-        stat: '3 GIỜ',
-        title: 'Mất 3 giờ/tuần chỉ để sửa lỗi AI?',
-        accent: 'sửa lỗi AI?',
-        note: 'Bẫy rác AI đẹp mã nhưng rỗng ruột',
-        keywords: ['RÁC AI', 'MẤT 3 GIỜ'],
-        duration: 4.5,
-        voice: 'Dùng AI cho nhanh nhưng nhiều người lại mất ba tiếng mỗi tuần để sửa.'
-      },
-      {
-        layout: 'before_after',
-        title: 'Giao hết vs Chỉ nhờ sửa nháp',
-        accent: 'sửa nháp',
-        beforeLabel: 'GIAO AI VIẾT 100%',
-        beforeText: 'Khô khan, sáo rỗng, dễ bịa số liệu',
-        afterLabel: 'TỰ GẠCH Ý, AI BIÊN TẬP',
-        afterText: 'Giữ ý thật, tự nhiên và đáng tin gấp đôi',
-        keywords: ['VIẾT HẾT', 'TỰ CHỐT Ý'],
-        duration: 5.5,
-        voice: 'Để AI viết từ đầu rất dễ giả, tự gạch ý rồi nhờ AI gọt mới giữ chất thật.'
-      },
-      {
-        layout: 'chat_prompt',
-        title: 'Lệnh chống bịa số liệu dùng ngay',
-        accent: 'chống bịa',
-        chatHeader: 'LỆNH LỌC RÁC AI',
-        prompt: 'Chỉ dùng [dữ liệu tôi dán bên dưới].\nThiếu thông tin thì ghi rõ "Chưa có".\nTuyệt đối không tự suy diễn số liệu.',
-        keywords: ['CẤM BỊA', 'DỮ LIỆU THẬT'],
-        duration: 6.5,
-        voice: 'Dán thêm ba dòng này vào cuối lệnh để khóa chặt không cho AI tự bịa.'
-      },
-      {
-        layout: 'checklist',
-        title: 'Checklist 3 bước trước khi gửi',
-        accent: '3 bước',
-        items: [
-          'Đưa dữ liệu gốc của bạn vào trước',
-          'Soi lại toàn bộ con số & tên riêng',
-          'Đọc thành tiếng sửa câu nghe gượng'
-        ],
-        keywords: ['SOI SỐ LIỆU', 'ĐỌC LẠI'],
-        duration: 5.0,
-        voice: 'Nhớ kiểm đủ ba mục: đưa dữ liệu gốc, soi số liệu và đọc lại thành tiếng.'
-      },
-      {
-        layout: 'closing_quote',
-        title: 'AI làm nháp, bạn chốt ý.',
-        accent: 'bạn chốt ý.',
-        keywords: ['PHẦN 2'],
-        duration: 4.0,
-        voice: 'AI làm nháp, bạn là người chốt ý. Theo dõi để xem phần hai ba lệnh biến AI thành biên tập viên.'
-      }
-    ]
-  },
-
-  excel_ai: {
-    series: 'Mẹo AI #14',
-    nextTopic: 'Tự động hóa báo cáo tuần bằng Sheets',
+  tree_mindmap_demo: {
+    series: 'Mẹo AI #2',
+    nextTopic: 'Tự động hóa bảng tính bằng AI',
     theme: 'emerald',
     hookVariants: [
       {
-        label: 'Số lớn (Mặc định)',
+        label: 'Hook #1 • 3 Bước',
         layout: 'big_stat',
-        stat: '-90%',
-        title: 'Cắt 90% thời gian tổng hợp bảng',
-        accent: '90% thời gian',
-        note: 'Từ 2 tiếng lọc tay xuống còn 10 phút',
-        keywords: ['CẮT 90%', '10 PHÚT'],
-        voice: 'Rút chín mươi phần trăm thời gian tổng hợp bảng tính chỉ bằng một quy trình gọn.'
+        stat: '3 BƯỚC',
+        title: '3 bước dạy AI viết đúng giọng bạn',
+        accent: 'đúng giọng bạn',
+        note: 'Bỏ ngay kiểu văn mẫu ai đọc cũng biết là máy',
+        voice: 'Chỉ cần ba bước này để dạy AI viết đúng giọng văn của bạn.'
       },
       {
-        label: 'Câu hỏi thực tế',
+        label: 'Hook #2 • Tỷ lệ tin cậy',
         layout: 'big_stat',
-        stat: '120p?',
-        title: 'Vẫn lọc tay hàng trăm dòng Excel?',
-        accent: 'hàng trăm dòng',
-        note: 'Chỉ cần chuẩn hóa tiêu đề rồi thả vào AI',
-        keywords: ['LỌC TAY', 'QUÁ LÂU'],
-        voice: 'Chiều thứ sáu nào bạn cũng mất hai tiếng lọc tay từng dòng bảng tính à?'
-      },
-      {
-        label: 'Cảnh báo lỗi',
-        layout: 'big_stat',
-        stat: '1 LỖI',
-        title: '1 ô gộp làm AI đọc sai cả bảng',
-        accent: 'đọc sai cả bảng',
-        note: 'Làm sạch bảng trước khi đưa vào công cụ',
-        keywords: ['BỎ Ô GỘP', 'BẢNG SẠCH'],
-        voice: 'Chỉ một ô gộp tiêu đề cũng đủ làm AI đọc lệch sạch bảng số liệu của bạn.'
+        stat: '83%',
+        title: '83% tin bài viết giữ giọng thật',
+        accent: 'giọng thật',
+        note: 'So với chỉ 40% khi để AI tự viết toàn bộ',
+        voice: 'Tám mươi ba phần trăm người đọc tin tưởng hơn khi bài viết giữ được giọng thật của bạn.'
       }
     ],
     scenes: [
       {
         layout: 'big_stat',
-        stat: '-90%',
-        title: 'Cắt 90% thời gian tổng hợp bảng',
-        accent: '90% thời gian',
-        note: 'Từ 2 tiếng lọc tay xuống còn 10 phút',
-        keywords: ['CẮT 90%', '10 PHÚT'],
+        stat: '3 BƯỚC',
+        title: '3 bước dạy AI viết đúng giọng bạn',
+        accent: 'đúng giọng bạn',
+        note: 'Bỏ ngay kiểu văn mẫu ai đọc cũng biết là máy',
         duration: 4.5,
-        voice: 'Rút chín mươi phần trăm thời gian tổng hợp bảng tính chỉ bằng một quy trình gọn.'
+        voice: 'Chỉ cần ba bước này để dạy AI viết đúng giọng văn của bạn.'
       },
       {
-        layout: 'before_after',
-        title: 'Bảng rối vs Bảng chuẩn cho AI',
-        accent: 'Bảng chuẩn',
-        beforeLabel: 'BẢNG RỐI',
-        beforeText: 'Gộp ô lung tung, trộn chữ và số chung cột',
-        afterLabel: 'BẢNG PHẲNG CHUẨN',
-        afterText: '1 dòng tiêu đề duy nhất, mỗi cột 1 kiểu dữ liệu',
-        keywords: ['BỎ GỘP Ô', 'BẢNG PHẲNG'],
-        duration: 5.5,
-        voice: 'Bỏ hết ô gộp và giữ một dòng tiêu đề duy nhất để AI đọc chuẩn trăm phần trăm.'
+        layout: 'tree_branch',
+        title: '3 thứ cần đưa cho AI học trước',
+        accent: 'học trước',
+        rootLabel: 'BỘ GIỌNG VĂN',
+        branches: [
+          { title: '2 bài mẫu', sub: 'Bài bạn viết ưng ý nhất' },
+          { title: 'Từ hay dùng', sub: 'Cách xưng hô & nhịp câu' },
+          { title: 'Từ cần cấm', sub: 'Bỏ sạch câu sáo rỗng' }
+        ],
+        duration: 6.0,
+        voice: 'Đưa cho AI ba thứ: hai bài mẫu ưng nhất, cách xưng hô quen dùng và danh sách từ sáo rỗng cần cấm.'
       },
       {
         layout: 'chat_prompt',
-        title: 'Prompt lọc bất thường dùng ngay',
-        accent: 'lọc bất thường',
-        chatHeader: 'PROMPT PHÂN TÍCH BẢNG',
-        prompt: 'Đọc bảng [CSV/Sheets] này.\nTìm 3 mục tăng giảm bất thường nhất.\nXuất bảng gồm: [Mục | % Biến động | Hành động].',
-        keywords: ['TÌM LỆCH', 'XUẤT BẢNG'],
-        duration: 6.5,
-        voice: 'Dùng nguyên câu lệnh này để AI tự chỉ ra ba điểm bất thường đáng chú ý nhất.'
+        title: 'Copy lệnh dạy AI học giọng',
+        accent: 'học giọng',
+        chatHeader: 'PROMPT HỌC GIỌNG VĂN',
+        prompt: 'Đọc [2 bài mẫu] bên dưới.\nRút ra nhịp câu và cách xưng hô.\nViết về [chủ đề] theo đúng giọng đó.',
+        duration: 5.5,
+        voice: 'Chụp ngay lệnh này: đưa hai bài mẫu, bảo AI học nhịp câu rồi viết lại theo đúng giọng của bạn.'
       },
       {
         layout: 'checklist',
-        title: '3 bước khóa độ chính xác',
-        accent: 'độ chính xác',
+        title: 'Rà nhanh 30 giây trước khi đăng',
+        accent: '30 giây',
         items: [
-          'Xóa tên khách hàng & thông tin mật',
-          'Yêu cầu AI xuất kèm công thức Excel',
-          'Kiểm tra chéo tổng cuối trên file gốc'
+          'Đọc thành tiếng xem có gượng không',
+          'Cắt gọn câu mở bài dài dòng',
+          'Thêm 1 ví dụ thật từ trải nghiệm'
         ],
-        keywords: ['ẨN DỮ LIỆU MẬT', 'CHÉO TỔNG'],
-        duration: 5.0,
-        voice: 'Luôn ẩn thông tin mật, bắt xuất công thức và kiểm chéo lại tổng cuối.'
+        duration: 5.5,
+        voice: 'Trước khi đăng, rà nhanh ba mươi giây: đọc thành tiếng, cắt câu mở bài dài và thêm một ví dụ thật.'
       },
       {
         layout: 'closing_quote',
-        title: 'Dữ liệu sạch, AI mới giỏi.',
-        accent: 'AI mới giỏi.',
-        keywords: ['PHẦN 2'],
+        title: 'AI viết nhanh, giọng vẫn là bạn.',
+        accent: 'vẫn là bạn.',
         duration: 4.0,
-        voice: 'Dữ liệu sạch thì AI mới giỏi. Theo dõi để xem phần hai tự động hóa báo cáo tuần bằng Sheets.'
+        voice: 'AI viết nhanh, nhưng giọng vẫn là của bạn. Theo dõi để xem phần hai tự động hóa bảng tính bằng AI.'
       }
+    ]
+  },
+
+  long_explainer_2m: {
+    series: 'Hệ Thống AI #01',
+    nextTopic: 'Xây kho prompt cá nhân trên Sheets',
+    theme: 'cobalt',
+    hookVariants: [
+      {
+        label: 'Hook #1 • Video dài phân tích sâu',
+        layout: 'big_stat',
+        stat: '5 TẦNG',
+        title: 'Lộ trình dùng AI bài bản trong 2 phút',
+        accent: '2 phút',
+        note: 'Từ người mới hỏi rời rạc đến xây hệ thống tự chạy',
+        voice: 'Trong gần hai phút này, đây là lộ trình năm tầng giúp bạn dùng AI bài bản từ con số không.'
+      }
+    ],
+    scenes: [
+      { layout: 'big_stat', stat: '5 TẦNG', title: 'Lộ trình dùng AI bài bản', accent: 'bài bản', note: 'Từ hỏi rời rạc đến xây quy trình tự chạy mỗi ngày', duration: 6.0, voice: 'Trong gần hai phút này, đây là lộ trình năm tầng giúp bạn dùng AI bài bản từ con số không.' },
+      { layout: 'bar_chart', title: 'Phân bổ thời gian dân văn phòng', accent: 'thời gian', chartData: [{ label: 'Tìm file', value: 35, unit: '%' }, { label: 'Sửa nháp', value: 40, unit: '%' }, { label: 'Quyết định', value: 25, unit: '%' }], duration: 8.5, voice: 'Phần lớn thời gian mỗi ngày bị nuốt vào việc tìm tài liệu và sửa nháp lặp lại, chỉ còn hai mươi lăm phần trăm cho quyết định thật.' },
+      { layout: 'tree_branch', title: 'Tầng 1: Chuẩn hóa đầu vào', accent: 'đầu vào', rootLabel: 'ĐẦU VÀO SẠCH', branches: [{ title: 'Tài liệu gốc', sub: 'Gom về 1 thư mục chung' }, { title: 'Bảng phẳng', sub: 'Không gộp ô, rõ cột' }, { title: 'Mẫu chuẩn', sub: 'Lưu sẵn 3 ví dụ tốt' }], duration: 9.0, voice: 'Tầng một là chuẩn hóa đầu vào: gom tài liệu gốc về một chỗ, giữ bảng phẳng không gộp ô và lưu sẵn ba ví dụ chuẩn.' },
+      { layout: 'before_after', title: 'Tầng 2: Đổi cách giao việc', accent: 'giao việc', beforeLabel: 'HỎI MỘT CÂU', beforeText: 'Viết báo cáo tuần giúp tôi đi', afterLabel: 'GIAO ĐỦ NGỮ CẢNH', afterText: 'Đóng vai quản lý, lọc 3 rủi ro chính từ bảng số này', duration: 9.0, voice: 'Tầng hai là đổi cách giao việc. Thay vì hỏi một câu chung chung, hãy nêu rõ vai trò, số liệu gốc và mục tiêu cụ thể.' },
+      { layout: 'chat_prompt', title: 'Khung lệnh cốt lõi tầng 2', accent: 'tầng 2', chatHeader: 'KHUNG LỆNH CỐT LÕI', prompt: 'Vai trò: [Chuyên gia]\nĐầu vào: [Dán dữ liệu thật]\nYêu cầu: [3 phát hiện chính]\nRàng buộc: [Cấm tự bịa số]', duration: 10.0, voice: 'Đây là khung bốn dòng cốt lõi bạn có thể lưu lại dùng cho mọi công cụ AI: vai trò, đầu vào, yêu cầu và ràng buộc cấm bịa số.' },
+      { layout: 'checklist', title: 'Tầng 3: Quy tắc tự kiểm lỗi', accent: 'kiểm lỗi', items: ['Bắt AI trích dẫn đúng dòng gốc', 'Kiểm tra chéo mọi con số quan trọng', 'Tự viết lại câu mở đầu và kết luận'], duration: 9.5, voice: 'Tầng ba là khóa chất lượng: luôn bắt AI trích dẫn dòng gốc, kiểm tra chéo các con số và tự gọt lại câu mở đầu.' },
+      { layout: 'growth_line', title: 'Hiệu suất tích lũy theo từng tuần', accent: 'từng tuần', trendBadge: 'X3.2 HIỆU SUẤT', chartData: [{ label: 'Tuần 1', value: 30, unit: '%' }, { label: 'Tuần 2', value: 55, unit: '%' }, { label: 'Tuần 4', value: 78, unit: '%' }, { label: 'Tuần 8', value: 96, unit: '%' }], duration: 9.5, voice: 'Khi áp dụng đều qua tám tuần, hiệu suất không tăng nhảy cóc một ngày mà tích lũy ổn định lên gấp hơn ba lần.' },
+      { layout: 'tree_branch', title: 'Tầng 4: Tự động hóa việc lặp', accent: 'việc lặp', rootLabel: 'TỰ ĐỘNG HÓA', branches: [{ title: 'Google Sheets', sub: 'Kho lưu ý tưởng & prompt' }, { title: 'Mẫu kịch bản', sub: 'Tái sử dụng theo series' }, { title: 'Kiểm định', sub: 'Chặn lỗi trước khi xuất' }], duration: 9.5, voice: 'Tầng bốn là tự động hóa những khâu lặp đi lặp lại bằng bảng tính lưu prompt, mẫu kịch bản theo series và bước kiểm định tự động.' },
+      { layout: 'bar_chart', title: 'So sánh giờ làm việc mỗi tuần', accent: 'mỗi tuần', chartData: [{ label: 'Chưa tối ưu', value: 45, unit: 'h' }, { label: 'Dùng rời rạc', value: 38, unit: 'h' }, { label: 'Có hệ thống', value: 26, unit: 'h' }], duration: 8.5, voice: 'Kết quả rõ nhất là số giờ xử lý việc sự vụ giảm từ bốn mươi lăm giờ xuống còn hai mươi sáu giờ mỗi tuần.' },
+      { layout: 'before_after', title: 'Tầng 5: Chuyển vai người dùng', accent: 'chuyển vai', beforeLabel: 'NGƯỜI GÕ THUÊ', beforeText: 'Mất sức vào việc gõ nháp và sửa lỗi vặt', afterLabel: 'NGƯỜI CHỈ HUY', afterText: 'Tập trung chọn ý tưởng, chiến lược và chốt bản cuối', duration: 9.0, voice: 'Tầng năm là thay đổi vai trò: bạn không còn là người gõ nháp mệt mỏi mà là người chỉ huy chọn hướng đi và chốt chất lượng cuối.' },
+      { layout: 'checklist', title: 'Bắt đầu ngay trong hôm nay', accent: 'hôm nay', items: ['Chọn 1 việc lặp lại tốn giờ nhất', 'Tạo đúng 1 khung prompt cố định', 'Đo lại thời gian sau 7 ngày dùng'], duration: 9.0, voice: 'Để bắt đầu ngay hôm nay, hãy chọn đúng một việc tốn giờ nhất, đóng khung một câu lệnh chuẩn và đo lại sau bảy ngày.' },
+      { layout: 'closing_quote', title: 'Hệ thống nhỏ, lợi thế lớn.', accent: 'lợi thế lớn.', duration: 6.5, voice: 'Một hệ thống nhỏ dùng đều mỗi ngày sẽ tạo ra lợi thế rất lớn. Theo dõi để xem phần tiếp theo: xây kho prompt cá nhân trên Sheets.' }
     ]
   }
 };
@@ -419,7 +352,7 @@ const PRESETS = {
    ========================================================================== */
 const state = {
   theme: 'cyan',
-  seriesTag: 'Mẹo AI #12',
+  seriesTag: 'Mẹo AI #1',
   nextTopic: 'Cách ép AI không bịa số liệu',
   hookVariants: [],
   activeHookIdx: 0,
@@ -428,7 +361,7 @@ const state = {
   sceneProgress: 0.55,
   isPlaying: false,
   isExporting: false,
-  totalDuration: 25.5,
+  totalDuration: 30,
   currentTime: 0,
   playStartWallMs: 0,
   audioStartCtxTime: 0,
@@ -449,7 +382,7 @@ const state = {
   lastTriggeredScene: -1,
   lastPopStep: -1,
   isScrubbing: false,
-  cameraImpulse: { z: 0, x: 0, y: 0, roll: 0 },
+  cameraImpulse: { z: 0, x: 0, y: 0 },
   camOrbitPhase: 0,
   shockwave: { active: false, startSec: 0 },
   webglReady: false,
@@ -462,12 +395,13 @@ let compositeCanvas = null;
 let ctx = null;
 let webglCanvas = null;
 
-// Three.js objects
+// Three.js lightweight 540x960 background engine (ZERO per-frame texture uploads!)
 let renderer = null;
 let scene3d = null;
 let camera = null;
 let backdropMesh = null;
 let backdropCanvas = null;
+let beamMeshes = [];
 let floorGridMesh = null;
 let ceilingGridMesh = null;
 let gridTileCanvas = null;
@@ -476,17 +410,9 @@ let shockRingMesh = null;
 let bgBokehPoints = null;
 let fgBokehPoints = null;
 let bokehTex = null;
-let shadowTex = null;
-let stageRoot = null;
-let activeSceneKey = '';
-let activeController = null;
 
 const CAM_Z = 11.2;
 const CAM_FOV = 46;
-
-// Strict platform safe zones (1080 x 1920)
-const SAFE_TOP_Y = 346;    // Top 18% excluded (0..346)
-const SAFE_BOT_Y = 1536;   // Bottom 20% excluded (1536..1920)
 
 function initDomRefs() {
   compositeCanvas = document.getElementById('compositeCanvas');
@@ -496,19 +422,19 @@ function initDomRefs() {
 
 function initFallbackParticles() {
   state.fallbackParticles = [];
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 42; i++) {
     state.fallbackParticles.push({
       x: Math.random() * 1080,
       y: Math.random() * 1920,
-      r: 4 + Math.random() * 16,
-      vy: 16 + Math.random() * 38,
-      alpha: 0.06 + Math.random() * 0.16
+      r: 4 + Math.random() * 14,
+      vy: 16 + Math.random() * 34,
+      alpha: 0.06 + Math.random() * 0.14
     });
   }
 }
 
 /* ==========================================================================
-   HELPERS
+   HELPERS & SMART TEXT / AUDIO SILENCE DETECTION
    ========================================================================== */
 function escapeAttr(str) {
   return String(str || '')
@@ -586,10 +512,10 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Depth v8.3 Sẵn sàng';
+    el.textContent = '3D Smooth v9 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = 'Chế độ 2D Kinetic';
+    el.textContent = '2D Smooth Mode';
   }
 }
 function showToast(msg) {
@@ -600,19 +526,17 @@ function showToast(msg) {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('show'), 2600);
 }
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
 
-/* ==========================================================================
-   SMART TEXT, WORD-BY-WORD AUDIO SYNC & VIETNAMESE NUMBER PARSER (v8.1)
-   - Zero character-level truncation (never cuts mid-word!)
-   - Recognizes both digits (90%) and Vietnamese spoken numbers (chín mươi phần trăm)
-   ========================================================================== */
 const TRAILING_CONNECTORS = new Set([
   'là', 'của', 'và', 'nhưng', 'để', 'tự', 'cần', 'chỉ', 'với', 'mà', 'thì',
   'cho', 'vào', 'ra', 'bị', 'được', 'đều', 'ngay', 'các', 'những', 'một',
   'từ', 'khi', 'nếu', 'vì', 'nên', 'hay', 'hoặc', 'theo', 'trong', 'trên',
   'dưới', 'về', 'tại', 'qua', 'đến', 'rồi', 'sẽ', 'đã', 'đang', 'vẫn', 'còn'
 ]);
-
 const PLACEHOLDER_DEFAULTS = [
   'cách cũ chưa tối ưu',
   'cách mới sắc gọn hơn',
@@ -621,27 +545,20 @@ const PLACEHOLDER_DEFAULTS = [
   'bước 3: kiểm tra lại'
 ];
 
-// Never cuts mid-word; breaks at natural clause or word boundary and strips dangling connectors
 function smartClauseTrim(text, maxChars) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (!clean || clean.length <= maxChars) return clean;
-
-  // 1. Prefer complete first clause if it fits nicely
   const clauses = clean.split(/(?<=[.?!:;])\s+|,\s+/);
   if (clauses[0] && clauses[0].length <= maxChars && clauses[0].length >= 8) {
     return clauses[0].replace(/[,:;]+$/, '').trim();
   }
-
-  // 2. Otherwise trim strictly on word boundary
   const words = clean.split(/\s+/);
-  let out = [];
-  let len = 0;
+  let out = [], len = 0;
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     const nextLen = len + (out.length ? 1 : 0) + w.length;
     if (nextLen > maxChars && out.length >= 2) break;
-    out.push(w);
-    len = nextLen;
+    out.push(w); len = nextLen;
   }
   while (out.length > 2 && TRAILING_CONNECTORS.has(out[out.length - 1].toLowerCase().replace(/[.,!?:;]+$/, ''))) {
     out.pop();
@@ -649,82 +566,54 @@ function smartClauseTrim(text, maxChars) {
   return out.join(' ').replace(/[,:;]+$/, '').trim();
 }
 
-// Progressive word-by-word reveal synced to audio clock (never splits mid-word!)
 function revealWordsByProgress(text, startP, endP, currentP) {
   const str = String(text || '').trim();
   if (!str) return '';
-  if (!state.isPlaying && currentP >= 0.45) return str;
+  if (!state.isPlaying && currentP >= 0.35) return str;
   const frac = clamp01((currentP - startP) / Math.max(0.05, endP - startP));
   if (frac <= 0) return '';
-  if (frac >= 0.98) return str;
-  // Preserve line breaks while revealing complete words
+  if (frac >= 0.96) return str;
   const tokens = str.match(/\S+|\s+/g) || [];
   const wordIndices = [];
   tokens.forEach((tk, idx) => { if (!/^\s+$/.test(tk)) wordIndices.push(idx); });
   if (!wordIndices.length) return str;
   const showCount = Math.max(1, Math.ceil(wordIndices.length * frac));
-  const lastTokenIdx = wordIndices[Math.min(wordIndices.length - 1, showCount - 1)];
-  return tokens.slice(0, lastTokenIdx + 1).join('').trimEnd();
+  const lastIdx = wordIndices[Math.min(wordIndices.length - 1, showCount - 1)];
+  return tokens.slice(0, lastIdx + 1).join('').trimEnd();
 }
 
-// Parse both numeric digits AND Vietnamese spelled-out numbers (e.g. "chín mươi phần trăm" -> 90%)
 function extractNumbersFromVietnameseText(text) {
   const s = String(text || '').toLowerCase();
   const found = [];
-
-  // 1. Explicit digits (e.g., 90%, -90%, 3X, 3 giờ, 15 giây)
-  const digitRe = /(-?\d+(?:[.,]\d+)?)\s*(%|x|lần|giờ|phút|giây|bước|dòng|mục|điểm)?/gi;
+  const digitRe = /(-?\d+(?:[.,]\d+)?)\s*(%|x|lần|giờ|phút|giây|bước|dòng|mục|điểm|tầng)?/gi;
   let m;
   while ((m = digitRe.exec(s)) !== null) {
     const val = parseFloat(m[1].replace(',', '.'));
     if (!Number.isFinite(val)) continue;
-    const rawUnit = (m[2] || '').toLowerCase();
-    const isPct = rawUnit === '%';
-    found.push({ value: Math.abs(val), isPct, raw: m[0].trim() });
+    found.push({ value: Math.abs(val), isPct: (m[2] || '') === '%', raw: m[0].trim() });
   }
-
-  // 2. Spoken Vietnamese tens + units (e.g., "chín mươi phần trăm", "tám mươi lăm phần trăm", "mười lăm", "ba bước")
-  const tensMap = {
-    'hai mươi': 20, 'ba mươi': 30, 'bốn mươi': 40, 'năm mươi': 50,
-    'sáu mươi': 60, 'bảy mươi': 70, 'tám mươi': 80, 'chín mươi': 90
-  };
-  const unitMap = {
-    'mốt': 1, 'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4,
-    'năm': 5, 'lăm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9
-  };
-
+  const tensMap = { 'hai mươi': 20, 'ba mươi': 30, 'bốn mươi': 40, 'năm mươi': 50, 'sáu mươi': 60, 'bảy mươi': 70, 'tám mươi': 80, 'chín mươi': 90 };
+  const unitMap = { 'mốt': 1, 'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9 };
   Object.keys(tensMap).forEach(tk => {
     const re = new RegExp(`\\b${tk}(?:\\s+(mốt|hai|ba|bốn|tư|lăm|sáu|bảy|tám|chín))?(\\s+phần\\s+trăm)?\\b`, 'gi');
     let tm;
     while ((tm = re.exec(s)) !== null) {
-      const val = tensMap[tk] + (tm[1] ? (unitMap[tm[1].toLowerCase()] || 0) : 0);
-      const isPct = Boolean(tm[2]);
-      found.push({ value: val, isPct, raw: tm[0].trim() });
+      found.push({ value: tensMap[tk] + (tm[1] ? (unitMap[tm[1].toLowerCase()] || 0) : 0), isPct: Boolean(tm[2]), raw: tm[0].trim() });
     }
   });
-
-  // Teens ("mười", "mười lăm", "mười hai"...)
   const teenRe = /\bmười(?:\s+(một|hai|ba|bốn|lăm|sáu|bảy|tám|chín))?(\s+phần\s+trăm)?\b/gi;
   let tn;
   while ((tn = teenRe.exec(s)) !== null) {
-    const val = 10 + (tn[1] ? (unitMap[tn[1].toLowerCase()] || 0) : 0);
-    found.push({ value: val, isPct: Boolean(tn[2]), raw: tn[0].trim() });
+    found.push({ value: 10 + (tn[1] ? (unitMap[tn[1].toLowerCase()] || 0) : 0), isPct: Boolean(tn[2]), raw: tn[0].trim() });
   }
-
-  // Single spoken numbers tied to clear units ("ba bước", "ba điểm", "hai phần", "một trăm phần trăm")
-  if (/\bmột\s+trăm\s+phần\s+trăm\b/i.test(s)) {
-    found.push({ value: 100, isPct: true, raw: 'một trăm phần trăm' });
-  }
-  const smallUnitRe = /\b(một|hai|ba|bốn|năm|sáu|bảy|tám|chín)\s+(bước|điểm|dòng|mục|giờ|tiếng|phút|giây|lần|cách|lỗi|phần)\b/gi;
+  if (/\bmột\s+trăm\s+phần\s+trăm\b/i.test(s)) found.push({ value: 100, isPct: true, raw: 'một trăm phần trăm' });
+  const smallUnitRe = /\b(một|hai|ba|bốn|năm|sáu|bảy|tám|chín)\s+(bước|điểm|dòng|mục|giờ|tiếng|phút|giây|lần|cách|lỗi|phần|tầng)\b/gi;
   let su;
   while ((su = smallUnitRe.exec(s)) !== null) {
     const val = unitMap[su[1].toLowerCase()];
     if (val) found.push({ value: val, isPct: false, raw: su[0].trim() });
   }
-
-  // Deduplicate by (value, isPct)
-  const uniq = [];
-  const seen = new Set();
+  const uniq = [], seen = new Set();
   found.forEach(item => {
     const k = `${item.value}_${item.isPct ? '%' : ''}`;
     if (!seen.has(k)) { seen.add(k); uniq.push(item); }
@@ -738,131 +627,159 @@ function detectTruncatedTextIssue(text) {
   const words = s.split(/\s+/);
   const lastRaw = words[words.length - 1];
   const lastClean = lastRaw.toLowerCase().replace(/[.,!?:;"'()[\]…]+$/g, '');
-
-  // 1. Dangling single-letter or impossible Vietnamese consonant-only fragment (e.g., "b", "ch", "ng", "tr", "nh", "th", "ph")
   if (/^(b|c|d|đ|g|h|k|l|m|n|p|q|r|s|t|v|x|ch|gh|gi|kh|ng|ngh|nh|ph|qu|th|tr)$/i.test(lastClean)) {
     return `Cụt chữ cuối "${lastRaw}"`;
   }
-  // 2. Trailing incomplete tone-vowel cluster common when Vietnamese words are mid-sliced (e.g., "đầ", "tiê", "chuyê", "nguyê")
-  if (/[ăâêôơư][àáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]?$/i.test(lastClean) &&
-      /(đầ|đấ|tiê|chuyê|nguyê|khuyê|hiể|kiể|điể|biể|miễ|nhiề|chiề|thiế|chiế|giớ|mớ|lớ|nướ|bướ|trướ|đượ|lượ|tượ|phươ|thươ|chươ|hướ|sướ|cướ)$/i.test(lastClean)) {
+  if (/(đầ|đấ|tiê|chuyê|nguyê|khuyê|hiể|kiể|điể|biể|miễ|nhiề|chiề|thiế|chiế|giớ|mớ|lớ|nướ|bướ|trướ|đượ|lượ|tượ|phươ|thươ|chươ|hướ|sướ|cướ)$/i.test(lastClean)) {
     return `Từ cuối bị cắt dở "${lastRaw}"`;
   }
-  // 3. Ends on a dangling Vietnamese connector / preposition
   if (words.length >= 3 && !/[.?!…]$/.test(s) && TRAILING_CONNECTORS.has(lastClean)) {
     return `Câu kết thúc lửng ở từ "${lastRaw}"`;
   }
   return null;
 }
 
+// AUTOMATIC AUDIO PAUSE DETECTION: snaps scene boundaries to real spoken pauses!
+function autoSyncScenesBySilence(audioBuffer, rate) {
+  if (!audioBuffer || state.scenes.length < 2) return false;
+  const sr = audioBuffer.sampleRate;
+  const data = audioBuffer.getChannelData(0);
+  const totalSec = audioBuffer.duration;
+  const effTotal = totalSec / Math.max(0.7, rate);
+
+  // Compute RMS energy in 25ms windows
+  const winSec = 0.025;
+  const winSamples = Math.max(1, Math.floor(sr * winSec));
+  const numWins = Math.floor(data.length / winSamples);
+  if (numWins < 20) return false;
+
+  const rms = new Float32Array(numWins);
+  let maxRms = 0;
+  for (let w = 0; w < numWins; w++) {
+    let sum = 0;
+    const base = w * winSamples;
+    for (let j = 0; j < winSamples; j += 4) {
+      const v = data[base + j];
+      sum += v * v;
+    }
+    const r = Math.sqrt(sum / (winSamples / 4));
+    rms[w] = r;
+    if (r > maxRms) maxRms = r;
+  }
+  if (maxRms < 0.005) return false;
+
+  // Find silence runs (energy < 10% of peak for at least 150ms = 6 windows)
+  const thresh = maxRms * 0.10;
+  const silences = [];
+  let inSil = false, silStart = 0;
+  for (let w = 0; w < numWins; w++) {
+    if (rms[w] < thresh) {
+      if (!inSil) { inSil = true; silStart = w; }
+    } else if (inSil) {
+      const durW = w - silStart;
+      if (durW >= 6) {
+        const midSec = ((silStart + w) * 0.5) * winSec;
+        silences.push({ midSec, lenSec: durW * winSec });
+      }
+      inSil = false;
+    }
+  }
+
+  // Expected proportional split points from scene voice lengths
+  const totalChars = state.scenes.reduce((s, sc) => s + Math.max(8, (sc.voice || sc.title || '').length), 0);
+  let accChar = 0;
+  const cuts = [0];
+  for (let i = 0; i < state.scenes.length - 1; i++) {
+    accChar += Math.max(8, (state.scenes[i].voice || state.scenes[i].title || '').length);
+    const expectedSec = (accChar / totalChars) * totalSec;
+    const prevCut = cuts[cuts.length - 1];
+    // Search for the best silence pause within ±2.2s of expected split
+    let bestSec = expectedSec;
+    let bestScore = -1;
+    for (let k = 0; k < silences.length; k++) {
+      const sil = silences[k];
+      if (sil.midSec <= prevCut + 1.2 || sil.midSec >= totalSec - 1.2) continue;
+      const dist = Math.abs(sil.midSec - expectedSec);
+      if (dist <= 2.2) {
+        const score = sil.lenSec * 3.0 - dist * 0.6;
+        if (score > bestScore) { bestScore = score; bestSec = sil.midSec; }
+      }
+    }
+    cuts.push(bestSec);
+  }
+  cuts.push(totalSec);
+
+  for (let i = 0; i < state.scenes.length; i++) {
+    const rawDur = Math.max(1.2, cuts[i + 1] - cuts[i]);
+    state.scenes[i].duration = +(rawDur / Math.max(0.7, rate)).toFixed(2);
+  }
+  recalcTimeline();
+  return silences.length > 0;
+}
+
+function estimateSpeechDuration(voiceText) {
+  const words = String(voiceText || '').trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(2.6, +(words / 3.1 + 0.6).toFixed(1));
+}
+
 function runPreExportAudit() {
   const errors = [];
   const warnings = [];
-  const measureCtx = ctx || makeCanvas(1080, 1920).getContext('2d');
+  const mCtx = ctx || makeCanvas(1080, 1920).getContext('2d');
 
   state.scenes.forEach((sc, idx) => {
     const tag = `Cảnh #${idx + 1} (${LAYOUT_LABELS[sc.layout] || sc.layout})`;
+    const fields = [{ name: 'Tiêu đề', val: sc.title, maxChars: 44 }];
+    if (sc.layout === 'big_stat') fields.push({ name: 'Giải thích', val: sc.note, maxChars: 68 });
+    if (sc.layout === 'before_after') {
+      fields.push({ name: 'Thẻ Trước', val: sc.beforeText, maxChars: 68 });
+      fields.push({ name: 'Thẻ Sau', val: sc.afterText, maxChars: 68 });
+    }
+    if (sc.layout === 'chat_prompt') fields.push({ name: 'Prompt', val: sc.prompt, maxChars: 170 });
+    if (sc.layout === 'checklist') (sc.items || []).forEach((it, k) => fields.push({ name: `Mục #${k + 1}`, val: it, maxChars: 60 }));
+    if (sc.layout === 'tree_branch') (sc.branches || []).forEach((br, k) => fields.push({ name: `Nhánh #${k + 1}`, val: `${br.title} ${br.sub}`, maxChars: 54 }));
 
-    // A. Check truncated / dangling text in all visible fields
-    const fieldsToCheck = [
-      { name: 'Tiêu đề', val: sc.title, maxChars: 42 },
-      ...(sc.layout === 'big_stat' ? [{ name: 'Giải thích', val: sc.note, maxChars: 65 }] : []),
-      ...(sc.layout === 'before_after' ? [
-        { name: 'Thẻ Trước', val: sc.beforeText, maxChars: 65 },
-        { name: 'Thẻ Sau', val: sc.afterText, maxChars: 65 }
-      ] : []),
-      ...(sc.layout === 'chat_prompt' ? [{ name: 'Prompt', val: sc.prompt, maxChars: 170 }] : []),
-      ...(sc.layout === 'checklist' ? (sc.items || []).map((it, k) => ({ name: `Mục #${k + 1}`, val: it, maxChars: 60 })) : [])
-    ];
-
-    fieldsToCheck.forEach(f => {
+    fields.forEach(f => {
       const trunc = detectTruncatedTextIssue(f.val);
-      if (trunc) errors.push(`${tag} — ${f.name}: ${trunc} ("${String(f.val).slice(-24)}"). Hãy viết lại ngắn gọn hơn.`);
-      if (String(f.val || '').length > f.maxChars) {
-        warnings.push(`${tag} — ${f.name} dài ${String(f.val).length} ký tự (nên ≤ ${f.maxChars} ký tự để chữ to, dễ đọc).`);
+      if (trunc) errors.push(`${tag} — ${f.name}: ${trunc}. Hãy viết gọn lại.`);
+      if (PLACEHOLDER_DEFAULTS.includes(String(f.val || '').trim().toLowerCase())) {
+        errors.push(`${tag} — ${f.name} vẫn là chữ mẫu mặc định ("${f.val}").`);
       }
-      // Check placeholder defaults left unchanged
-      const low = String(f.val || '').trim().toLowerCase();
-      if (PLACEHOLDER_DEFAULTS.includes(low)) {
-        errors.push(`${tag} — ${f.name} vẫn đang là chữ mẫu mặc định ("${f.val}"). Hãy điền nội dung thật hoặc dán đúng JSON.`);
+      if (String(f.val || '').length > f.maxChars) {
+        warnings.push(`${tag} — ${f.name} dài ${String(f.val).length} ký tự (nên ≤ ${f.maxChars} ký tự).`);
       }
     });
 
-    // B. Actual Canvas line-overflow check (ensures zero text gets clipped at 2 lines!)
     if (sc.layout !== 'closing_quote' && sc.layout !== 'big_stat' && sc.title) {
-      measureCtx.font = '900 44px "Be Vietnam Pro", sans-serif';
-      const wrapped = wrapLines(measureCtx, sc.title, 910);
-      if (wrapped.length > 2) {
-        errors.push(`${tag} — Tiêu đề tràn quá 2 dòng (${wrapped.length} dòng), sẽ bị cắt mất chữ cuối. Hãy viết ngắn lại.`);
-      }
-    }
-    if (sc.layout === 'big_stat' && sc.note) {
-      measureCtx.font = '800 50px "Be Vietnam Pro", sans-serif';
-      const wrapped = wrapLines(measureCtx, sc.note, 930);
-      if (wrapped.length > 2) {
-        errors.push(`${tag} — Dòng giải thích tràn quá 2 dòng (${wrapped.length} dòng), sẽ bị hụt chữ.`);
-      }
+      mCtx.font = '900 44px "Be Vietnam Pro", sans-serif';
+      const w = wrapLines(mCtx, sc.title, SAFE.width - 20);
+      if (w.length > 2) errors.push(`${tag} — Tiêu đề tràn ${w.length} dòng. Hãy rút ngắn lại.`);
     }
 
-    // C. Number consistency audit: Voice vs Visual (catches 90% in voice vs 80% on screen!)
+    // Number mismatch check
     const voiceNums = extractNumbersFromVietnameseText(sc.voice || '');
-    const visualPool = sc.layout === 'big_stat'
-      ? `${sc.stat || ''} ${sc.note || ''}`
-      : sc.layout === 'before_after'
-        ? `${sc.title} ${sc.beforeText} ${sc.afterText}`
-        : sc.layout === 'chat_prompt'
-          ? `${sc.title} ${sc.prompt}`
-          : sc.layout === 'checklist'
-            ? `${sc.title} ${(sc.items || []).join(' ')}`
-            : `${sc.title} ${state.nextTopic || ''}`;
-    const visualNums = extractNumbersFromVietnameseText(visualPool);
-
     if (sc.layout === 'big_stat') {
       const statNums = extractNumbersFromVietnameseText(sc.stat || '');
-      const voicePcts = voiceNums.filter(n => n.isPct);
-      const statPcts = statNums.filter(n => n.isPct);
-      if (voicePcts.length && statPcts.length) {
-        const match = statPcts.some(sp => voicePcts.some(vp => vp.value === sp.value));
-        if (!match) {
-          errors.push(`${tag} — LỆCH SỐ LIỆU: Hình hiện "${sc.stat}" nhưng lời đọc nói "${voicePcts.map(x => x.value + '%').join(', ')}".`);
-        }
-      } else if (voiceNums.length && statNums.length) {
-        const match = statNums.some(sn => voiceNums.some(vn => vn.value === sn.value));
-        if (!match) {
-          errors.push(`${tag} — LỆCH SỐ LIỆU: Hình hiện "${sc.stat}" nhưng lời đọc nêu số "${voiceNums.map(x => x.raw).join(', ')}".`);
-        }
-      }
-    } else if (voiceNums.length > 0 && visualNums.length > 0) {
-      // Check percentage mismatches across other layouts too
       const vPcts = voiceNums.filter(n => n.isPct);
-      const gPcts = visualNums.filter(n => n.isPct);
-      if (vPcts.length && gPcts.length) {
-        const anyMatch = gPcts.some(g => vPcts.some(v => v.value === g.value));
-        if (!anyMatch) {
-          errors.push(`${tag} — LỆCH SỐ %: Hình ghi ${gPcts.map(x => x.value + '%').join('/')} nhưng lời đọc nói ${vPcts.map(x => x.value + '%').join('/')}.`);
-        }
+      const sPcts = statNums.filter(n => n.isPct);
+      if (vPcts.length && sPcts.length && !sPcts.some(sp => vPcts.some(vp => vp.value === sp.value))) {
+        errors.push(`${tag} — LỆCH SỐ LIỆU: Hình hiện "${sc.stat}" nhưng thoại nói "${vPcts.map(x => x.value + '%').join(', ')}".`);
       }
     }
 
-    // D. Check Part 2 CTA consistency on closing_quote
     if (sc.layout === 'closing_quote' && sc.voice) {
-      const mP2 = sc.voice.match(/phần\s*(?:2|hai)\s*[:,-]?\s*(.+)/i);
+      const mP2 = sc.voice.match(/phần\s*(?:2|hai|tiếp theo)\s*[:,-]?\s*(.+)/i);
       if (mP2 && mP2[1]) {
-        const voiceP2 = mP2[1].toLowerCase().replace(/[.,!?]+$/, '').trim();
+        const vp2 = mP2[1].toLowerCase().replace(/[.,!?]+$/, '').trim();
         const uiP2 = String(state.nextTopic || '').toLowerCase().trim();
-        const vWords = voiceP2.split(/\s+/).filter(w => w.length > 2);
+        const vWords = vp2.split(/\s+/).filter(w => w.length > 2);
         const overlap = vWords.filter(w => uiP2.includes(w)).length;
         if (vWords.length >= 3 && overlap / vWords.length < 0.35) {
-          errors.push(`${tag} — LỆCH CTA PHẦN 2: Hình ghi "${state.nextTopic}" nhưng lời đọc nói "${mP2[1].trim()}". Hãy cập nhật ô "Phần 2 tiếp theo" ở Tab 1.`);
+          errors.push(`${tag} — LỆCH CTA PHẦN TIẾP: Hình ghi "${state.nextTopic}" nhưng thoại nói "${mP2[1].trim()}".`);
         }
       }
     }
   });
-
-  // E. Check total duration guideline (20-30s)
-  if (state.totalDuration < 18 || state.totalDuration > 33) {
-    warnings.push(`Tổng thời lượng ${state.totalDuration.toFixed(1)}s (khuyên giữ 20–30s cho video ngắn).`);
-  }
 
   return { ok: errors.length === 0, errors, warnings };
 }
@@ -872,23 +789,18 @@ function renderAuditResult(res) {
   const forceBtn = document.getElementById('btnForceExport');
   if (!box) return;
   if (res.ok && res.warnings.length === 0) {
-    box.innerHTML = `<div class="audit-ok">✅ Đạt 100%: Không có câu cụt, không lệch số liệu giữa chữ và hình, đúng vùng an toàn!</div>`;
+    box.innerHTML = `<div class="audit-ok">✅ Đạt chuẩn 100%: Không câu cụt, không lệch số liệu, nằm gọn trong khung an toàn 4 cạnh!</div>`;
     if (forceBtn) forceBtn.classList.add('hidden');
     return;
   }
   const errHtml = res.errors.map(e => `<div class="audit-err">🔴 ${escapeAttr(e)}</div>`).join('');
   const warnHtml = res.warnings.map(w => `<div class="audit-warn">🟡 ${escapeAttr(w)}</div>`).join('');
-  box.innerHTML = (res.ok ? `<div class="audit-ok">✅ Không có lỗi nghiêm trọng (có ${res.warnings.length} gợi ý):</div>` : '') + errHtml + warnHtml;
+  box.innerHTML = (res.ok ? `<div class="audit-ok">✅ Không có lỗi nghiêm trọng (${res.warnings.length} gợi ý):</div>` : '') + errHtml + warnHtml;
   if (forceBtn) forceBtn.classList.toggle('hidden', res.ok);
 }
 
-function formatTime(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-}
-
 /* ==========================================================================
-   BINARY CONTAINER PATCHERS: fMP4 (mvhd + tkhd + mdhd + mehd + mfra) & WebM
+   PURE-JS fMP4 -> STANDARD PROGRESSIVE MP4 REMUXER (Fast-Start for Shorts!)
    ========================================================================== */
 function readAscii4(bytes, offset) {
   return String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
@@ -924,348 +836,16 @@ function readBoxHeader(bytes, dv, pos, end) {
 function writeBoxType(bytes, offset, typeStr) {
   for (let i = 0; i < 4; i++) bytes[offset + i] = typeStr.charCodeAt(i);
 }
-
-function fixFmp4Duration(arrayBuffer) {
-  const srcBytes = new Uint8Array(arrayBuffer);
-  const len = srcBytes.length;
-  if (len < 32) return { patched: false, reason: 'Tệp quá nhỏ' };
-
-  const bytes = srcBytes.slice();
-  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-
-  let moov = null, hasSidx = false, hasMfra = false;
-  const moofBoxes = [];
-  let pos = 0;
-  while (pos < len) {
-    const box = readBoxHeader(bytes, dv, pos, len);
-    if (!box) break;
-    if (box.type === 'moov') moov = box;
-    else if (box.type === 'moof') moofBoxes.push(box);
-    else if (box.type === 'sidx') hasSidx = true;
-    else if (box.type === 'mfra') hasMfra = true;
-    pos = box.end;
-  }
-  if (!moov || moofBoxes.length === 0) {
-    return { patched: false, reason: 'Không phải fragmented MP4 (thiếu moov/moof)' };
-  }
-
-  let mvhdInfo = null, mvexBox = null, mehdInfo = null;
-  let safeToShiftMoov = !hasSidx && !hasMfra && moov.hdrLen === 8;
-  const tracksById = new Map();
-  const trexDefDur = new Map();
-
-  function walkBox(start, end, onBox) {
-    let p = start;
-    while (p < end) {
-      const b = readBoxHeader(bytes, dv, p, end);
-      if (!b) break;
-      onBox(b);
-      p = b.end;
-    }
-  }
-
-  walkBox(moov.dataStart, moov.end, child => {
-    if (child.type === 'mvhd') {
-      const ver = bytes[child.dataStart];
-      if (ver === 0 && child.size >= child.hdrLen + 20) {
-        mvhdInfo = { ver: 0, timescale: dv.getUint32(child.dataStart + 12, false), durOffset: child.dataStart + 16 };
-      } else if (ver === 1 && child.size >= child.hdrLen + 32) {
-        mvhdInfo = { ver: 1, timescale: dv.getUint32(child.dataStart + 20, false), durOffset: child.dataStart + 24 };
-      }
-    } else if (child.type === 'trak') {
-      const tInfo = {
-        trackId: null, tkhdVer: 0, tkhdDurOffset: -1,
-        mdhdVer: 0, mdhdTimescale: 0, mdhdDurOffset: -1,
-        handler: '', totalTicks: 0, cursorTicks: 0, syncEntries: []
-      };
-      walkBox(child.dataStart, child.end, sub => {
-        if (sub.type === 'tkhd') {
-          const ver = bytes[sub.dataStart];
-          tInfo.tkhdVer = ver;
-          if (ver === 0 && sub.size >= sub.hdrLen + 24) {
-            tInfo.trackId = dv.getUint32(sub.dataStart + 12, false);
-            tInfo.tkhdDurOffset = sub.dataStart + 20;
-          } else if (ver === 1 && sub.size >= sub.hdrLen + 36) {
-            tInfo.trackId = dv.getUint32(sub.dataStart + 20, false);
-            tInfo.tkhdDurOffset = sub.dataStart + 28;
-          }
-        } else if (sub.type === 'mdia') {
-          walkBox(sub.dataStart, sub.end, msub => {
-            if (msub.type === 'mdhd') {
-              const ver = bytes[msub.dataStart];
-              tInfo.mdhdVer = ver;
-              if (ver === 0 && msub.size >= msub.hdrLen + 20) {
-                tInfo.mdhdTimescale = dv.getUint32(msub.dataStart + 12, false);
-                tInfo.mdhdDurOffset = msub.dataStart + 16;
-              } else if (ver === 1 && msub.size >= msub.hdrLen + 32) {
-                tInfo.mdhdTimescale = dv.getUint32(msub.dataStart + 20, false);
-                tInfo.mdhdDurOffset = msub.dataStart + 24;
-              }
-            } else if (msub.type === 'hdlr' && msub.size >= msub.hdrLen + 12) {
-              tInfo.handler = readAscii4(bytes, msub.dataStart + 8);
-            } else if (msub.type === 'minf') {
-              walkBox(msub.dataStart, msub.end, minSub => {
-                if (minSub.type === 'stbl') {
-                  walkBox(minSub.dataStart, minSub.end, tbl => {
-                    if ((tbl.type === 'stco' || tbl.type === 'co64') && tbl.size >= tbl.hdrLen + 8) {
-                      if (dv.getUint32(tbl.dataStart + 4, false) > 0) safeToShiftMoov = false;
-                    }
-                  });
-                }
-              });
-            }
-          });
-        }
-      });
-      if (tInfo.trackId !== null) tracksById.set(tInfo.trackId, tInfo);
-    } else if (child.type === 'mvex') {
-      mvexBox = child;
-      if (child.hdrLen !== 8) safeToShiftMoov = false;
-      walkBox(child.dataStart, child.end, sub => {
-        if (sub.type === 'mehd') {
-          mehdInfo = { ver: bytes[sub.dataStart], durOffset: sub.dataStart + 4 };
-        } else if (sub.type === 'trex' && sub.size >= sub.hdrLen + 20) {
-          trexDefDur.set(dv.getUint32(sub.dataStart + 4, false), dv.getUint32(sub.dataStart + 12, false));
-        }
-      });
-    }
-  });
-
-  if (!mvhdInfo || mvhdInfo.timescale <= 0 || tracksById.size === 0) {
-    return { patched: false, reason: 'Không đọc được mvhd/trak hợp lệ' };
-  }
-
-  moofBoxes.forEach(moof => {
-    let trafNum = 0;
-    walkBox(moof.dataStart, moof.end, child => {
-      if (child.type !== 'traf') return;
-      trafNum++;
-      let trackId = null, tfhdDefDur = 0, tfhdDefFlags = null, hasTfdt = false, baseDecodeTime = 0;
-      const truns = [];
-      walkBox(child.dataStart, child.end, sub => {
-        if (sub.type === 'tfhd' && sub.size >= sub.hdrLen + 8) {
-          const flags = readU24(bytes, sub.dataStart + 1);
-          trackId = dv.getUint32(sub.dataStart + 4, false);
-          let cur = sub.dataStart + 8;
-          if (flags & 0x000001) { safeToShiftMoov = false; cur += 8; }
-          if (flags & 0x000002) cur += 4;
-          if (flags & 0x000008) { if (cur + 4 <= sub.end) tfhdDefDur = dv.getUint32(cur, false); cur += 4; }
-          if (flags & 0x000010) cur += 4;
-          if (flags & 0x000020) { if (cur + 4 <= sub.end) tfhdDefFlags = dv.getUint32(cur, false); cur += 4; }
-          if (!(flags & 0x020000)) safeToShiftMoov = false;
-        } else if (sub.type === 'tfdt' && sub.size >= sub.hdrLen + 8) {
-          const ver = bytes[sub.dataStart];
-          if (ver === 1 && sub.size >= sub.hdrLen + 12) { baseDecodeTime = readU64(dv, sub.dataStart + 4); hasTfdt = true; }
-          else if (ver === 0) { baseDecodeTime = dv.getUint32(sub.dataStart + 4, false); hasTfdt = true; }
-        } else if (sub.type === 'trun' && sub.size >= sub.hdrLen + 8) {
-          truns.push(sub);
-        }
-      });
-
-      const tInfo = trackId !== null ? tracksById.get(trackId) : null;
-      if (!tInfo) return;
-      const defaultDur = tfhdDefDur || trexDefDur.get(trackId) || 0;
-      let trunCursor = hasTfdt ? baseDecodeTime : tInfo.cursorTicks;
-
-      truns.forEach((trun, idx) => {
-        const trunNum = idx + 1;
-        const flags = readU24(bytes, trun.dataStart + 1);
-        const sampleCount = dv.getUint32(trun.dataStart + 4, false);
-        let cur = trun.dataStart + 8;
-        if (flags & 0x000001) cur += 4;
-        let firstSampleFlags = null;
-        if (flags & 0x000004) { if (cur + 4 <= trun.end) firstSampleFlags = dv.getUint32(cur, false); cur += 4; }
-        const hasDur = Boolean(flags & 0x000100);
-        const hasSize = Boolean(flags & 0x000200);
-        const hasFlags = Boolean(flags & 0x000400);
-        const hasCto = Boolean(flags & 0x000800);
-
-        let sumDur = 0;
-        for (let s = 0; s < sampleCount; s++) {
-          let sd = defaultDur;
-          if (hasDur && cur + 4 <= trun.end) { sd = dv.getUint32(cur, false); cur += 4; }
-          if (hasSize && cur + 4 <= trun.end) cur += 4;
-          if (hasFlags && cur + 4 <= trun.end) {
-            const fl = dv.getUint32(cur, false);
-            if (s === 0 && firstSampleFlags === null) firstSampleFlags = fl;
-            cur += 4;
-          }
-          if (hasCto && cur + 4 <= trun.end) cur += 4;
-          sumDur += sd;
-        }
-        const effectiveFlags = firstSampleFlags !== null ? firstSampleFlags : tfhdDefFlags;
-        const isSync = tInfo.handler !== 'vide' || effectiveFlags === null || !(effectiveFlags & 0x00010000);
-        if (sampleCount > 0 && isSync) {
-          tInfo.syncEntries.push({ time: trunCursor, moofPos: moof.pos, trafNum, trunNum, sampleNum: 1 });
-        }
-        trunCursor += sumDur;
-      });
-
-      tInfo.cursorTicks = Math.max(tInfo.cursorTicks, trunCursor);
-      tInfo.totalTicks = Math.max(tInfo.totalTicks, trunCursor);
-    });
-  });
-
-  let maxDurationSec = 0;
-  tracksById.forEach(tInfo => {
-    if (tInfo.mdhdTimescale > 0 && tInfo.totalTicks > 0) {
-      maxDurationSec = Math.max(maxDurationSec, tInfo.totalTicks / tInfo.mdhdTimescale);
-    }
-  });
-  if (maxDurationSec <= 0) return { patched: false, reason: 'Không tìm thấy sample duration trong moof' };
-
-  const mvhdDurTicks = Math.round(maxDurationSec * mvhdInfo.timescale);
-  if (mvhdInfo.ver === 0) dv.setUint32(mvhdInfo.durOffset, Math.min(0xFFFFFFFF, mvhdDurTicks), false);
-  else writeU64(dv, mvhdInfo.durOffset, mvhdDurTicks);
-
-  tracksById.forEach(tInfo => {
-    if (tInfo.mdhdTimescale <= 0 || tInfo.totalTicks <= 0) return;
-    const tkhdTicks = Math.round((tInfo.totalTicks / tInfo.mdhdTimescale) * mvhdInfo.timescale);
-    if (tInfo.tkhdDurOffset >= 0) {
-      if (tInfo.tkhdVer === 0) dv.setUint32(tInfo.tkhdDurOffset, Math.min(0xFFFFFFFF, tkhdTicks), false);
-      else writeU64(dv, tInfo.tkhdDurOffset, tkhdTicks);
-    }
-    if (tInfo.mdhdDurOffset >= 0) {
-      if (tInfo.mdhdVer === 0) dv.setUint32(tInfo.mdhdDurOffset, Math.min(0xFFFFFFFF, Math.round(tInfo.totalTicks)), false);
-      else writeU64(dv, tInfo.mdhdDurOffset, Math.round(tInfo.totalTicks));
-    }
-  });
-
-  if (mehdInfo) {
-    if (mehdInfo.ver === 0) dv.setUint32(mehdInfo.durOffset, Math.min(0xFFFFFFFF, mvhdDurTicks), false);
-    else writeU64(dv, mehdInfo.durOffset, mvhdDurTicks);
-  }
-
-  const insertMehd = Boolean(mvexBox && !mehdInfo && safeToShiftMoov);
-  const moofShift = insertMehd ? 20 : 0;
-
-  let mfraBytes = new Uint8Array(0);
-  if (!hasMfra && safeToShiftMoov) {
-    const tfraList = [];
-    tracksById.forEach(tInfo => {
-      if (!tInfo.syncEntries.length) return;
-      const entries = tInfo.syncEntries.filter(e => e.trafNum <= 255 && e.trunNum <= 255 && e.sampleNum <= 255);
-      if (!entries.length) return;
-      const tfraSize = 24 + entries.length * 19;
-      const buf = new Uint8Array(tfraSize);
-      const tdv = new DataView(buf.buffer);
-      tdv.setUint32(0, tfraSize, false);
-      writeBoxType(buf, 4, 'tfra');
-      buf[8] = 1;
-      tdv.setUint32(12, tInfo.trackId, false);
-      tdv.setUint32(16, 0, false);
-      tdv.setUint32(20, entries.length, false);
-      let off = 24;
-      entries.forEach(e => {
-        writeU64(tdv, off, e.time);
-        writeU64(tdv, off + 8, e.moofPos + moofShift);
-        buf[off + 16] = e.trafNum;
-        buf[off + 17] = e.trunNum;
-        buf[off + 18] = e.sampleNum;
-        off += 19;
-      });
-      tfraList.push(buf);
-    });
-    if (tfraList.length > 0) {
-      const mfraSize = 8 + tfraList.reduce((s, a) => s + a.length, 0) + 16;
-      mfraBytes = new Uint8Array(mfraSize);
-      const mdv = new DataView(mfraBytes.buffer);
-      mdv.setUint32(0, mfraSize, false);
-      writeBoxType(mfraBytes, 4, 'mfra');
-      let off = 8;
-      tfraList.forEach(arr => { mfraBytes.set(arr, off); off += arr.length; });
-      mdv.setUint32(off, 16, false);
-      writeBoxType(mfraBytes, off + 4, 'mfro');
-      mdv.setUint32(off + 12, mfraSize, false);
-    }
-  }
-
-  let finalBytes;
-  if (insertMehd) {
-    dv.setUint32(mvexBox.pos, mvexBox.size + 20, false);
-    dv.setUint32(moov.pos, moov.size + 20, false);
-    const mehdBox = new Uint8Array(20);
-    const edv = new DataView(mehdBox.buffer);
-    edv.setUint32(0, 20, false);
-    writeBoxType(mehdBox, 4, 'mehd');
-    mehdBox[8] = 1;
-    writeU64(edv, 12, mvhdDurTicks);
-    const splitPos = mvexBox.dataStart;
-    finalBytes = new Uint8Array(bytes.length + 20 + mfraBytes.length);
-    finalBytes.set(bytes.subarray(0, splitPos), 0);
-    finalBytes.set(mehdBox, splitPos);
-    finalBytes.set(bytes.subarray(splitPos), splitPos + 20);
-    if (mfraBytes.length) finalBytes.set(mfraBytes, bytes.length + 20);
-  } else if (mfraBytes.length) {
-    finalBytes = new Uint8Array(bytes.length + mfraBytes.length);
-    finalBytes.set(bytes, 0);
-    finalBytes.set(mfraBytes, bytes.length);
-  } else {
-    finalBytes = bytes;
-  }
-
-  return {
-    patched: true,
-    bytes: finalBytes,
-    maxDurationSec,
-    moofCount: moofBoxes.length,
-    insertedMehd: insertMehd,
-    appendedMfra: mfraBytes.length > 0
-  };
-}
-
-function fixWebmDuration(arrayBuffer, durationMs) {
-  const bytes = new Uint8Array(arrayBuffer).slice();
-  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const limit = Math.min(bytes.length - 12, 4096);
-  let timecodeScaleNs = 1000000;
-  for (let i = 0; i < limit; i++) {
-    if (bytes[i] === 0x2A && bytes[i + 1] === 0xD7 && bytes[i + 2] === 0xB1) {
-      const sz = bytes[i + 3] & 0x7F;
-      if (sz >= 1 && sz <= 4 && i + 4 + sz <= bytes.length) {
-        let val = 0;
-        for (let k = 0; k < sz; k++) val = val * 256 + bytes[i + 4 + k];
-        if (val > 0) timecodeScaleNs = val;
-      }
-      break;
-    }
-  }
-  const targetVal = (durationMs * 1000000) / timecodeScaleNs;
-  for (let i = 0; i < limit; i++) {
-    if (bytes[i] === 0x44 && bytes[i + 1] === 0x89) {
-      if (bytes[i + 2] === 0x84 && i + 7 <= bytes.length) {
-        dv.setFloat32(i + 3, targetVal, false);
-        return { patched: true, bytes, maxDurationSec: durationMs / 1000 };
-      }
-      if (bytes[i + 2] === 0x88 && i + 11 <= bytes.length) {
-        dv.setFloat64(i + 3, targetVal, false);
-        return { patched: true, bytes, maxDurationSec: durationMs / 1000 };
-      }
-    }
-  }
-  return { patched: false, bytes };
-}
-
-
-/* ==========================================================================
-   PURE-JS fMP4 -> STANDARD PROGRESSIVE MP4 REMUXER (Fast-Start for Shorts!)
-   Converts Chrome MediaRecorder fragmented MP4 (moof+mdat x N) into a
-   single-mdat standard MP4 (ftyp + moov[stsd,stts,ctts,stss,stsc,stsz,stco]
-   + mdat) accepted directly by YouTube Shorts, TikTok, Reels & CapCut mobile.
-   ========================================================================== */
 function makeMp4Box(typeStr, payload) {
   const out = new Uint8Array(8 + payload.length);
-  const dv = new DataView(out.buffer);
-  dv.setUint32(0, out.length, false);
+  new DataView(out.buffer).setUint32(0, out.length, false);
   writeBoxType(out, 4, typeStr);
   out.set(payload, 8);
   return out;
 }
-
 function makeMp4FullBox(typeStr, version, flags, payload) {
   const out = new Uint8Array(12 + payload.length);
-  const dv = new DataView(out.buffer);
-  dv.setUint32(0, out.length, false);
+  new DataView(out.buffer).setUint32(0, out.length, false);
   writeBoxType(out, 4, typeStr);
   out[8] = version & 0xFF;
   out[9] = (flags >>> 16) & 0xFF;
@@ -1274,16 +854,12 @@ function makeMp4FullBox(typeStr, version, flags, payload) {
   out.set(payload, 12);
   return out;
 }
-
 function concatUint8(arrays) {
   let total = 0;
   for (let i = 0; i < arrays.length; i++) total += arrays[i].length;
   const out = new Uint8Array(total);
   let off = 0;
-  for (let i = 0; i < arrays.length; i++) {
-    out.set(arrays[i], off);
-    off += arrays[i].length;
-  }
+  for (let i = 0; i < arrays.length; i++) { out.set(arrays[i], off); off += arrays[i].length; }
   return out;
 }
 
@@ -1309,15 +885,11 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
     if (b.type === 'moov') moov = b;
     else if (b.type === 'moof') moofBoxes.push(b);
   });
-
   if (!moov || moofBoxes.length === 0) {
     return { converted: false, reason: 'Đã là MP4 chuẩn (không có phân đoạn moof)' };
   }
 
-  // 1. Extract mvhd, trex defaults, and track templates (tkhd, mdhd, hdlr, vmhd/smhd, dinf, stsd)
-  let mvhdRaw = null;
-  let mvhdVer = 0;
-  let mvhdTs = 1000;
+  let mvhdRaw = null, mvhdVer = 0, mvhdTs = 1000;
   const trexDefaults = new Map();
   const traks = [];
 
@@ -1330,11 +902,11 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
     } else if (b.type === 'mvex') {
       walkRange(b.dataStart, b.end, sb => {
         if (sb.type === 'trex' && sb.size >= sb.hdrLen + 24) {
-          const tid = dv.getUint32(sb.dataStart + 4, false);
-          const defDur = dv.getUint32(sb.dataStart + 12, false);
-          const defSize = dv.getUint32(sb.dataStart + 16, false);
-          const defFlags = dv.getUint32(sb.dataStart + 20, false);
-          trexDefaults.set(tid, { defDur, defSize, defFlags });
+          trexDefaults.set(dv.getUint32(sb.dataStart + 4, false), {
+            defDur: dv.getUint32(sb.dataStart + 12, false),
+            defSize: dv.getUint32(sb.dataStart + 16, false),
+            defFlags: dv.getUint32(sb.dataStart + 20, false)
+          });
         }
       });
     } else if (b.type === 'trak') {
@@ -1362,14 +934,10 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
               if (mb.size >= mb.hdrLen + 12) t.handler = readAscii4(bytes, mb.dataStart + 8);
             } else if (mb.type === 'minf') {
               walkRange(mb.dataStart, mb.end, mnb => {
-                if (mnb.type === 'vmhd' || mnb.type === 'smhd' || mnb.type === 'nmhd' || mnb.type === 'hmhd') {
-                  t.mediaHdr = bytes.slice(mnb.pos, mnb.end);
-                } else if (mnb.type === 'dinf') {
-                  t.dinf = bytes.slice(mnb.pos, mnb.end);
-                } else if (mnb.type === 'stbl') {
-                  walkRange(mnb.dataStart, mnb.end, stb => {
-                    if (stb.type === 'stsd') t.stsd = bytes.slice(stb.pos, stb.end);
-                  });
+                if (mnb.type === 'vmhd' || mnb.type === 'smhd' || mnb.type === 'nmhd' || mnb.type === 'hmhd') t.mediaHdr = bytes.slice(mnb.pos, mnb.end);
+                else if (mnb.type === 'dinf') t.dinf = bytes.slice(mnb.pos, mnb.end);
+                else if (mnb.type === 'stbl') {
+                  walkRange(mnb.dataStart, mnb.end, stb => { if (stb.type === 'stsd') t.stsd = bytes.slice(stb.pos, stb.end); });
                 }
               });
             }
@@ -1380,26 +948,21 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
     }
   });
 
-  if (!mvhdRaw || mvhdTs <= 0 || traks.length === 0) {
-    return { converted: false, reason: 'Thiếu thông tin moov/trak để gộp MP4 chuẩn' };
-  }
+  if (!mvhdRaw || mvhdTs <= 0 || traks.length === 0) return { converted: false, reason: 'Thiếu moov/trak hợp lệ' };
 
   const byTid = new Map();
   traks.forEach(t => byTid.set(t.tid, t));
   const interleavedChunks = [];
 
-  // 2. Walk every moof -> traf -> trun and collect interleaved chunks & sample metadata
   for (let mi = 0; mi < moofBoxes.length; mi++) {
     const moof = moofBoxes[mi];
     let prevDataEnd = moof.pos;
-
     let abortReason = '';
     walkRange(moof.dataStart, moof.end, ch => {
       if (abortReason || ch.type !== 'traf') return;
       let tid = null, baseOff = null, defaultBaseMoof = false;
       let tfhdDefDur = 0, tfhdDefSize = 0, tfhdDefFlags = null;
       const truns = [];
-
       walkRange(ch.dataStart, ch.end, sb => {
         if (sb.type === 'tfhd' && sb.size >= sb.hdrLen + 8) {
           const fl = readU24(bytes, sb.dataStart + 1);
@@ -1434,11 +997,7 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
         if (fl & 0x000001) { dataOff = dv.getInt32(cur, false); cur += 4; }
         let firstFl = null;
         if (fl & 0x000004) { firstFl = dv.getUint32(cur, false); cur += 4; }
-        const hd = Boolean(fl & 0x000100);
-        const hs = Boolean(fl & 0x000200);
-        const hf = Boolean(fl & 0x000400);
-        const hc = Boolean(fl & 0x000800);
-
+        const hd = Boolean(fl & 0x000100), hs = Boolean(fl & 0x000200), hf = Boolean(fl & 0x000400), hc = Boolean(fl & 0x000800);
         const srcStart = trafBase + dataOff;
         let chunkBytes = 0;
         for (let s = 0; s < sc; s++) {
@@ -1447,21 +1006,12 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
           const sfl = hf ? dv.getUint32(cur, false) : ((s === 0 && firstFl !== null) ? firstFl : defFlags); if (hf) cur += 4;
           const scto = hc ? dv.getInt32(cur, false) : 0; if (hc) cur += 4;
           if (scto !== 0) t.hasNonZeroCto = true;
-
           const sampleNum1 = t.sampleSizes.length + 1;
-          t.sampleDurs.push(sd);
-          t.sampleSizes.push(ssz);
-          t.sampleCtos.push(scto);
-          if (t.handler === 'vide' && !(sfl & 0x00010000)) {
-            t.syncSamples.push(sampleNum1);
-          }
+          t.sampleDurs.push(sd); t.sampleSizes.push(ssz); t.sampleCtos.push(scto);
+          if (t.handler === 'vide' && !(sfl & 0x00010000)) t.syncSamples.push(sampleNum1);
           chunkBytes += ssz;
         }
-
-        if (srcStart < 0 || srcStart + chunkBytes > len) {
-          abortReason = `Offset chunk vượt biên (${srcStart}+${chunkBytes})`;
-          return;
-        }
+        if (srcStart < 0 || srcStart + chunkBytes > len) { abortReason = 'Offset chunk vượt biên'; return; }
         t.chunks.push(sc);
         interleavedChunks.push({ track: t, srcStart, byteLen: chunkBytes });
         prevDataEnd = srcStart + chunkBytes;
@@ -1470,17 +1020,13 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
     if (abortReason) return { converted: false, reason: abortReason };
   }
 
-  // 3. Update mvhd, tkhd, mdhd durations
   let maxSec = 0;
   traks.forEach(t => {
-    let sum = 0;
-    for (let i = 0; i < t.sampleDurs.length; i++) sum += t.sampleDurs[i];
+    let sum = 0; for (let i = 0; i < t.sampleDurs.length; i++) sum += t.sampleDurs[i];
     t.totalTicks = sum;
     if (t.mdhdTs > 0 && sum > 0) maxSec = Math.max(maxSec, sum / t.mdhdTs);
   });
-  if (maxSec <= 0 || interleavedChunks.length === 0) {
-    return { converted: false, reason: 'Không tìm thấy sample để đóng gói MP4 chuẩn' };
-  }
+  if (maxSec <= 0 || !interleavedChunks.length) return { converted: false, reason: 'Không tìm thấy sample' };
 
   const mvhdDur = Math.round(maxSec * mvhdTs);
   const mvhdDv = new DataView(mvhdRaw.buffer);
@@ -1488,8 +1034,7 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
   else writeU64(mvhdDv, 32, mvhdDur);
 
   traks.forEach(t => {
-    const durSec = t.mdhdTs > 0 ? t.totalTicks / t.mdhdTs : 0;
-    const tkhdDur = Math.round(durSec * mvhdTs);
+    const tkhdDur = Math.round((t.mdhdTs > 0 ? t.totalTicks / t.mdhdTs : 0) * mvhdTs);
     const tdv = new DataView(t.tkhd.buffer);
     if (t.tkhdVer === 0) tdv.setUint32(28, Math.min(0xFFFFFFFF, tkhdDur), false);
     else writeU64(tdv, 36, tkhdDur);
@@ -1498,21 +1043,15 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
     else writeU64(mdv, 32, t.totalTicks);
   });
 
-  // 4. Compute relative offsets inside unified mdat payload
   let relOff = 0;
   for (let i = 0; i < interleavedChunks.length; i++) {
-    const item = interleavedChunks[i];
-    item.track.chunkRelOffsets.push(relOff);
-    relOff += item.byteLen;
+    interleavedChunks[i].track.chunkRelOffsets.push(relOff);
+    relOff += interleavedChunks[i].byteLen;
   }
   const totalMdatPayload = relOff;
-  if (totalMdatPayload > 0x70000000) {
-    return { converted: false, reason: 'Tệp quá lớn cho stco 32-bit' };
-  }
 
-  function buildMoov(mdatPayloadAbsStart) {
+  function buildMoov(mdatStart) {
     const trakBoxes = traks.map(t => {
-      // stts (run-length encoded)
       const sttsRuns = [];
       for (let i = 0; i < t.sampleDurs.length; i++) {
         const d = t.sampleDurs[i];
@@ -1522,13 +1061,9 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
       const sttsPl = new Uint8Array(4 + sttsRuns.length * 8);
       const sttsDv = new DataView(sttsPl.buffer);
       sttsDv.setUint32(0, sttsRuns.length, false);
-      for (let i = 0; i < sttsRuns.length; i++) {
-        sttsDv.setUint32(4 + i * 8, sttsRuns[i][0], false);
-        sttsDv.setUint32(8 + i * 8, sttsRuns[i][1], false);
-      }
+      for (let i = 0; i < sttsRuns.length; i++) { sttsDv.setUint32(4 + i * 8, sttsRuns[i][0], false); sttsDv.setUint32(8 + i * 8, sttsRuns[i][1], false); }
       const stts = makeMp4FullBox('stts', 0, 0, sttsPl);
 
-      // ctts (only if non-zero composition offsets exist)
       let ctts = new Uint8Array(0);
       if (t.hasNonZeroCto) {
         const cttsRuns = [];
@@ -1540,16 +1075,12 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
         const cttsPl = new Uint8Array(4 + cttsRuns.length * 8);
         const cttsDv = new DataView(cttsPl.buffer);
         cttsDv.setUint32(0, cttsRuns.length, false);
-        for (let i = 0; i < cttsRuns.length; i++) {
-          cttsDv.setUint32(4 + i * 8, cttsRuns[i][0], false);
-          cttsDv.setInt32(8 + i * 8, cttsRuns[i][1], false);
-        }
+        for (let i = 0; i < cttsRuns.length; i++) { cttsDv.setUint32(4 + i * 8, cttsRuns[i][0], false); cttsDv.setInt32(8 + i * 8, cttsRuns[i][1], false); }
         ctts = makeMp4FullBox('ctts', 1, 0, cttsPl);
       }
 
-      // stss (keyframes for video track)
       let stss = new Uint8Array(0);
-      if (t.handler === 'vide' && t.syncSamples.length > 0) {
+      if (t.handler === 'vide' && t.syncSamples.length) {
         const stssPl = new Uint8Array(4 + t.syncSamples.length * 4);
         const stssDv = new DataView(stssPl.buffer);
         stssDv.setUint32(0, t.syncSamples.length, false);
@@ -1557,13 +1088,9 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
         stss = makeMp4FullBox('stss', 0, 0, stssPl);
       }
 
-      // stsc (run-length encoded chunk sample counts)
       const stscEntries = [];
       for (let i = 0; i < t.chunks.length; i++) {
-        const spc = t.chunks[i];
-        if (!stscEntries.length || stscEntries[stscEntries.length - 1][1] !== spc) {
-          stscEntries.push([i + 1, spc, 1]);
-        }
+        if (!stscEntries.length || stscEntries[stscEntries.length - 1][1] !== t.chunks[i]) stscEntries.push([i + 1, t.chunks[i], 1]);
       }
       const stscPl = new Uint8Array(4 + stscEntries.length * 12);
       const stscDv = new DataView(stscPl.buffer);
@@ -1575,21 +1102,16 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
       }
       const stsc = makeMp4FullBox('stsc', 0, 0, stscPl);
 
-      // stsz
       const stszPl = new Uint8Array(8 + t.sampleSizes.length * 4);
       const stszDv = new DataView(stszPl.buffer);
-      stszDv.setUint32(0, 0, false);
-      stszDv.setUint32(4, t.sampleSizes.length, false);
+      stszDv.setUint32(0, 0, false); stszDv.setUint32(4, t.sampleSizes.length, false);
       for (let i = 0; i < t.sampleSizes.length; i++) stszDv.setUint32(8 + i * 4, t.sampleSizes[i], false);
       const stsz = makeMp4FullBox('stsz', 0, 0, stszPl);
 
-      // stco (32-bit absolute chunk offsets)
       const stcoPl = new Uint8Array(4 + t.chunkRelOffsets.length * 4);
       const stcoDv = new DataView(stcoPl.buffer);
       stcoDv.setUint32(0, t.chunkRelOffsets.length, false);
-      for (let i = 0; i < t.chunkRelOffsets.length; i++) {
-        stcoDv.setUint32(4 + i * 4, mdatPayloadAbsStart + t.chunkRelOffsets[i], false);
-      }
+      for (let i = 0; i < t.chunkRelOffsets.length; i++) stcoDv.setUint32(4 + i * 4, mdatStart + t.chunkRelOffsets[i], false);
       const stco = makeMp4FullBox('stco', 0, 0, stcoPl);
 
       const stbl = makeMp4Box('stbl', concatUint8([t.stsd, stts, ctts, stss, stsc, stsz, stco]));
@@ -1597,22 +1119,15 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
       const mdia = makeMp4Box('mdia', concatUint8([t.mdhd, t.hdlr, minf]));
       return makeMp4Box('trak', concatUint8([t.tkhd, mdia]));
     });
-
     return makeMp4Box('moov', concatUint8([mvhdRaw, ...trakBoxes]));
   }
 
-  // Standard progressive MP4 ftyp (mp42 / isom / iso2 / avc1 / mp41 — no fragmented iso6!)
   const ftypPl = new Uint8Array(28);
   writeBoxType(ftypPl, 0, 'mp42');
-  // minor_version = 0 at bytes 4..7
-  writeBoxType(ftypPl, 8, 'isom');
-  writeBoxType(ftypPl, 12, 'iso2');
-  writeBoxType(ftypPl, 16, 'avc1');
-  writeBoxType(ftypPl, 20, 'mp41');
-  writeBoxType(ftypPl, 24, 'mp42');
+  writeBoxType(ftypPl, 8, 'isom'); writeBoxType(ftypPl, 12, 'iso2');
+  writeBoxType(ftypPl, 16, 'avc1'); writeBoxType(ftypPl, 20, 'mp41'); writeBoxType(ftypPl, 24, 'mp42');
   const ftyp = makeMp4Box('ftyp', ftypPl);
 
-  // Two-pass Fast-Start assembly (moov right before single mdat!)
   const moovPass1 = buildMoov(0);
   const mdatPayloadStart = ftyp.length + moovPass1.length + 8;
   const moovFinal = buildMoov(mdatPayloadStart);
@@ -1630,15 +1145,32 @@ function convertFmp4ToStandardMp4(arrayBuffer) {
     finalBytes.set(bytes.subarray(it.srcStart, it.srcStart + it.byteLen), cursor);
     cursor += it.byteLen;
   }
+  return { converted: true, patched: true, isStandardMp4: true, bytes: finalBytes, maxDurationSec: maxSec, moofCount: moofBoxes.length };
+}
 
-  return {
-    converted: true,
-    patched: true,
-    isStandardMp4: true,
-    bytes: finalBytes,
-    maxDurationSec: maxSec,
-    moofCount: moofBoxes.length
-  };
+function fixWebmDuration(arrayBuffer, durationMs) {
+  const bytes = new Uint8Array(arrayBuffer).slice();
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const limit = Math.min(bytes.length - 12, 4096);
+  let timecodeScaleNs = 1000000;
+  for (let i = 0; i < limit; i++) {
+    if (bytes[i] === 0x2A && bytes[i + 1] === 0xD7 && bytes[i + 2] === 0xB1) {
+      const sz = bytes[i + 3] & 0x7F;
+      if (sz >= 1 && sz <= 4 && i + 4 + sz <= bytes.length) {
+        let val = 0; for (let k = 0; k < sz; k++) val = val * 256 + bytes[i + 4 + k];
+        if (val > 0) timecodeScaleNs = val;
+      }
+      break;
+    }
+  }
+  const targetVal = (durationMs * 1000000) / timecodeScaleNs;
+  for (let i = 0; i < limit; i++) {
+    if (bytes[i] === 0x44 && bytes[i + 1] === 0x89) {
+      if (bytes[i + 2] === 0x84 && i + 7 <= bytes.length) { dv.setFloat32(i + 3, targetVal, false); return { patched: true, bytes, maxDurationSec: durationMs / 1000 }; }
+      if (bytes[i + 2] === 0x88 && i + 11 <= bytes.length) { dv.setFloat64(i + 3, targetVal, false); return { patched: true, bytes, maxDurationSec: durationMs / 1000 }; }
+    }
+  }
+  return { patched: false, bytes };
 }
 
 async function patchExportedVideoBlob(blob, mimeType, fallbackDurationSec) {
@@ -1648,20 +1180,12 @@ async function patchExportedVideoBlob(blob, mimeType, fallbackDurationSec) {
     const isMp4 = (headBytes.length >= 8 && readAscii4(headBytes, 4) === 'ftyp') || String(mimeType).includes('mp4');
     if (isMp4) {
       const stdRes = convertFmp4ToStandardMp4(ab);
-      if (stdRes.converted) {
-        return { blob: new Blob([stdRes.bytes], { type: 'video/mp4' }), info: stdRes };
-      }
-      const res = fixFmp4Duration(ab);
-      return res.patched
-        ? { blob: new Blob([res.bytes], { type: mimeType || 'video/mp4' }), info: res }
-        : { blob, info: res };
+      if (stdRes.converted) return { blob: new Blob([stdRes.bytes], { type: 'video/mp4' }), info: stdRes };
     }
     const isWebm = (headBytes.length >= 4 && headBytes[0] === 0x1A && headBytes[1] === 0x45 && headBytes[2] === 0xDF && headBytes[3] === 0xA3) || String(mimeType).includes('webm');
     if (isWebm) {
       const res = fixWebmDuration(ab, Math.max(100, fallbackDurationSec * 1000));
-      if (res.patched) {
-        return { blob: new Blob([res.bytes], { type: mimeType || 'video/webm' }), info: res };
-      }
+      if (res.patched) return { blob: new Blob([res.bytes], { type: mimeType || 'video/webm' }), info: res };
     }
     return { blob, info: { patched: false, reason: 'Giữ nguyên header gốc' } };
   } catch (err) {
@@ -1670,81 +1194,51 @@ async function patchExportedVideoBlob(blob, mimeType, fallbackDurationSec) {
 }
 
 /* ==========================================================================
-   DEEP MULTI-LAYER THREE.JS ENVIRONMENT (TRUE ARCHITECTURAL DEPTH!)
+   ULTRA-FAST 540x960 THREE.JS 3D DEPTH BACKGROUND (ZERO PER-FRAME UPLOADS!)
    ========================================================================== */
-function buildSoftShadowTexture() {
-  const c = makeCanvas(512, 384);
-  const g = c.getContext('2d');
-  for (let i = 0; i < 12; i++) {
-    const pad = 16 + i * 5.2;
-    g.fillStyle = `rgba(0, 2, 10, ${0.07 + (i / 12) * 0.04})`;
-    drawRoundRect(g, pad, pad, 512 - pad * 2, 384 - pad * 2, 38);
-    g.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function buildBokehTexture() {
-  const c = makeCanvas(128, 128);
+  const c = makeCanvas(96, 96);
   const g = c.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 2, 64, 64, 60);
+  const grad = g.createRadialGradient(48, 48, 2, 48, 48, 44);
   grad.addColorStop(0, 'rgba(255,255,255,0.95)');
-  grad.addColorStop(0.28, 'rgba(220,240,255,0.45)');
-  grad.addColorStop(0.68, 'rgba(130,195,255,0.12)');
+  grad.addColorStop(0.32, 'rgba(215,238,255,0.42)');
+  grad.addColorStop(0.7, 'rgba(120,190,255,0.1)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = grad; g.fillRect(0, 0, 96, 96);
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
   return tex;
 }
 
-function paintVolumetricBackdrop(c, th, phaseSec = 0) {
+function paintStaticBackdrop(c, th) {
   const g = c.getContext('2d');
   const W = c.width, H = c.height;
-  g.fillStyle = th.bgOuter;
-  g.fillRect(0, 0, W, H);
+  g.fillStyle = th.bgOuter; g.fillRect(0, 0, W, H);
+  const halo = g.createRadialGradient(W * 0.5, H * 0.46, 12, W * 0.5, H * 0.46, W * 0.88);
+  halo.addColorStop(0, th.bgCenter); halo.addColorStop(0.52, th.bgMid); halo.addColorStop(1, th.bgOuter);
+  g.fillStyle = halo; g.fillRect(0, 0, W, H);
+}
 
-  // Drifting central depth glow
-  const cx = W * (0.5 + Math.sin(phaseSec * 0.35) * 0.08);
-  const cy = H * (0.46 + Math.cos(phaseSec * 0.28) * 0.05);
-  const halo = g.createRadialGradient(cx, cy, 18, cx, cy, W * 0.85);
-  halo.addColorStop(0, th.bgCenter);
-  halo.addColorStop(0.5, th.bgMid);
-  halo.addColorStop(1, th.bgOuter);
-  g.fillStyle = halo;
-  g.fillRect(0, 0, W, H);
-
-  // Diagonal volumetric light shafts sweeping softly across the corridor
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 2; i++) {
-    const shift = Math.sin(phaseSec * 0.42 + i * 2.4) * W * 0.28;
-    const beam = g.createLinearGradient(shift, 0, shift + W * 0.55, H);
-    beam.addColorStop(0, 'rgba(0,0,0,0)');
-    beam.addColorStop(0.42, th.beamColor);
-    beam.addColorStop(0.58, th.beamColor);
-    beam.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = beam;
-    g.fillRect(0, 0, W, H);
-  }
-  g.restore();
+function buildBeamTexture(th) {
+  const c = makeCanvas(128, 256);
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 128, 0);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(0.5, th.beamColor);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function paintGridTile(c, th) {
   const g = c.getContext('2d');
   const W = c.width, H = c.height;
   g.clearRect(0, 0, W, H);
-  g.strokeStyle = th.gridColor;
-  g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(0, 2); g.lineTo(W, 2);
-  g.moveTo(2, 0); g.lineTo(2, H);
-  g.stroke();
-  g.fillStyle = th.bright + 'AA';
-  g.beginPath(); g.arc(2, 2, 5, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = th.gridColor; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(0, 2); g.lineTo(W, 2); g.moveTo(2, 0); g.lineTo(2, H); g.stroke();
+  g.fillStyle = th.bright + '99'; g.beginPath(); g.arc(2, 2, 4, 0, Math.PI * 2); g.fill();
 }
 
 function initThreeStage() {
@@ -1757,88 +1251,91 @@ function initThreeStage() {
     webglCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); state.webglLost = true; updateLibStatusBadge(); }, false);
     webglCanvas.addEventListener('webglcontextrestored', () => { state.webglLost = false; updateLibStatusBadge(); }, false);
 
-    renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'default' });
+    // 540x960 internal resolution = 4x fewer pixels -> silky smooth 30fps on mobile!
+    renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(1);
-    renderer.setSize(1080, 1920, false);
+    renderer.setSize(540, 960, false);
 
     scene3d = new THREE.Scene();
     const th = THEMES[state.theme] || THEMES.cyan;
     scene3d.background = new THREE.Color(th.bgOuter);
     scene3d.fog = new THREE.FogExp2(th.fogHex, 0.056);
 
-    camera = new THREE.PerspectiveCamera(CAM_FOV, 1080 / 1920, 0.1, 90);
+    camera = new THREE.PerspectiveCamera(CAM_FOV, 540 / 960, 0.1, 80);
     camera.position.set(0, 0, CAM_Z);
     camera.lookAt(0, 0, 0);
 
-    // 3-point unified studio lighting
-    scene3d.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    keyLight.position.set(5, 7, 10);
-    scene3d.add(keyLight);
-
-    const rimLight = new THREE.PointLight(th.primaryHex, 2.8, 36);
+    scene3d.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const rimLight = new THREE.PointLight(th.primaryHex, 2.6, 36);
     rimLight.position.set(-5, 3, 5.5); rimLight.name = 'rimLight';
     scene3d.add(rimLight);
 
-    const fillLight = new THREE.PointLight(th.deepHex, 2.0, 32);
-    fillLight.position.set(5.2, -3.2, 4.5); fillLight.name = 'fillLight';
-    scene3d.add(fillLight);
-
-    shadowTex = buildSoftShadowTexture();
     bokehTex = buildBokehTexture();
 
-    // Layer 0: Volumetric sweeping backdrop plane
-    backdropCanvas = makeCanvas(540, 960);
-    paintVolumetricBackdrop(backdropCanvas, th, 0);
+    // Static pre-baked backdrop (NEVER re-uploaded per frame!)
+    backdropCanvas = makeCanvas(270, 480);
+    paintStaticBackdrop(backdropCanvas, th);
     backdropMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(32, 56),
+      new THREE.PlaneGeometry(30, 54),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(backdropCanvas), fog: false, depthWrite: false })
     );
-    backdropMesh.position.set(0, 0, -20);
+    backdropMesh.position.set(0, 0, -19);
     scene3d.add(backdropMesh);
 
-    // Layer 1: Dual Perspective Corridor (Floor + Ceiling Grids!)
+    // 2 drifting volumetric light beams (pure GPU transform — ZERO texture upload!)
+    beamMeshes = [];
+    const bTex = buildBeamTexture(th);
+    for (let i = 0; i < 2; i++) {
+      const bm = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.5, 36),
+        new THREE.MeshBasicMaterial({ map: bTex, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })
+      );
+      bm.position.set(i === 0 ? -2.5 : 2.5, 0, -14 - i);
+      bm.rotation.z = -0.35;
+      scene3d.add(bm);
+      beamMeshes.push(bm);
+    }
+
+    // Dual perspective corridor grids
     gridTileCanvas = makeCanvas(128, 128);
     paintGridTile(gridTileCanvas, th);
     const floorTex = new THREE.CanvasTexture(gridTileCanvas);
-    floorTex.wrapS = THREE.RepeatWrapping; floorTex.wrapT = THREE.RepeatWrapping;
-    floorTex.repeat.set(14, 22);
+    floorTex.wrapS = THREE.RepeatWrapping; floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(14, 22);
     floorGridMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(24, 34),
-      new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, opacity: 0.78, fog: true, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, opacity: 0.72, fog: true, depthWrite: false })
     );
     floorGridMesh.rotation.x = -Math.PI * 0.45;
     floorGridMesh.position.set(0, -3.55, -5.5);
     scene3d.add(floorGridMesh);
 
     const ceilTex = new THREE.CanvasTexture(gridTileCanvas);
-    ceilTex.wrapS = THREE.RepeatWrapping; ceilTex.wrapT = THREE.RepeatWrapping;
-    ceilTex.repeat.set(12, 18);
+    ceilTex.wrapS = THREE.RepeatWrapping; ceilTex.wrapT = THREE.RepeatWrapping; ceilTex.repeat.set(12, 18);
     ceilingGridMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(24, 34),
-      new THREE.MeshBasicMaterial({ map: ceilTex, transparent: true, opacity: 0.34, fog: true, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: ceilTex, transparent: true, opacity: 0.28, fog: true, depthWrite: false })
     );
     ceilingGridMesh.rotation.x = Math.PI * 0.45;
     ceilingGridMesh.position.set(0, 3.85, -6.2);
     scene3d.add(ceilingGridMesh);
 
-    // Layer 2: 3D Architectural Glass Monoliths (deep & mid parallax pillars)
+    // 4 architectural glass monolith pillars (far background)
     bgMonoliths = [];
-    const pillarSpecs = [
-      { x: -3.2, y: 0.6, z: -6.2, w: 0.9, h: 6.4, d: 0.9, ry: 0.35 },
-      { x: 3.35, y: -0.4, z: -7.4, w: 1.0, h: 7.0, d: 1.0, ry: -0.42 },
-      { x: -4.4, y: -1.1, z: -10.8, w: 1.3, h: 8.2, d: 1.3, ry: 0.25 },
-      { x: 4.5, y: 1.2, z: -11.6, w: 1.2, h: 7.8, d: 1.2, ry: -0.28 }
+    const specs = [
+      { x: -3.4, y: 0.6, z: -6.8, w: 0.85, h: 6.2, d: 0.85, ry: 0.35 },
+      { x: 3.55, y: -0.4, z: -7.8, w: 0.95, h: 6.8, d: 0.95, ry: -0.4 },
+      { x: -4.6, y: -1.1, z: -11.2, w: 1.2, h: 8.0, d: 1.2, ry: 0.25 },
+      { x: 4.6, y: 1.2, z: -12.0, w: 1.15, h: 7.6, d: 1.15, ry: -0.28 }
     ];
-    pillarSpecs.forEach((sp, i) => {
+    specs.forEach((sp, i) => {
       const pGrp = new THREE.Group();
       const boxGeo = new THREE.BoxGeometry(sp.w, sp.h, sp.d);
       const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({
-        color: th.slabHex, roughness: 0.25, metalness: 0.7, transparent: true, opacity: 0.38
+        color: th.slabHex, roughness: 0.25, metalness: 0.65, transparent: true, opacity: 0.32
       }));
       const edges = new THREE.LineSegments(
         new THREE.EdgesGeometry(boxGeo),
-        new THREE.LineBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.36 })
+        new THREE.LineBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.32 })
       );
       pGrp.add(body); pGrp.add(edges);
       pGrp.position.set(sp.x, sp.y, sp.z);
@@ -1848,15 +1345,13 @@ function initThreeStage() {
       bgMonoliths.push(pGrp);
     });
 
-    // Layer 3: Expanding 3D Hook & Mid-Rhythm Shockwave Ring
     shockRingMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(2.1, 0.04, 14, 72),
+      new THREE.TorusGeometry(2.0, 0.038, 12, 56),
       new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
     );
-    shockRingMesh.position.set(0, 0.05, -0.5);
+    shockRingMesh.position.set(0, 0.05, -0.8);
     scene3d.add(shockRingMesh);
 
-    // Layer 4: Dual Depth Bokeh Dust (Background + Foreground Lens Parallax!)
     const makeDust = (count, zMin, zMax, size, opacity) => {
       const pos = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) {
@@ -1867,22 +1362,16 @@ function initThreeStage() {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       return new THREE.Points(geo, new THREE.PointsMaterial({
-        map: bokehTex, color: th.primaryHex, size, transparent: true,
-        opacity, depthWrite: false, blending: THREE.AdditiveBlending
+        map: bokehTex, color: th.primaryHex, size, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending
       }));
     };
-    bgBokehPoints = makeDust(95, -13, -1.5, 0.44, 0.58);
-    fgBokehPoints = makeDust(22, 2.2, 6.4, 0.85, 0.28);
+    bgBokehPoints = makeDust(75, -13, -1.5, 0.44, 0.52);
+    fgBokehPoints = makeDust(16, 2.2, 6.2, 0.78, 0.24);
     scene3d.add(bgBokehPoints);
     scene3d.add(fgBokehPoints);
 
-    // Layer 5: Active Scene Stage Root
-    stageRoot = new THREE.Group();
-    scene3d.add(stageRoot);
-
     state.webglReady = true;
     state.webglLost = false;
-    activeSceneKey = '';
     updateLibStatusBadge();
     return true;
   } catch (err) {
@@ -1899,10 +1388,13 @@ function updateThreeTheme(themeKey) {
   try {
     scene3d.background = new THREE.Color(th.bgOuter);
     if (scene3d.fog) scene3d.fog.color = new THREE.Color(th.fogHex);
-    if (backdropCanvas && backdropMesh) {
-      paintVolumetricBackdrop(backdropCanvas, th, 0);
-      backdropMesh.material.map.needsUpdate = true;
-    }
+    if (backdropCanvas && backdropMesh) { paintStaticBackdrop(backdropCanvas, th); backdropMesh.material.map.needsUpdate = true; }
+    const newBeamTex = buildBeamTexture(th);
+    beamMeshes.forEach((bm, idx) => {
+      if (idx === 0 && bm.material.map) bm.material.map.dispose();
+      bm.material.map = newBeamTex;
+      bm.material.needsUpdate = true;
+    });
     if (gridTileCanvas) {
       paintGridTile(gridTileCanvas, th);
       if (floorGridMesh) floorGridMesh.material.map.needsUpdate = true;
@@ -1916,617 +1408,80 @@ function updateThreeTheme(themeKey) {
     if (bgBokehPoints) bgBokehPoints.material.color.setHex(th.primaryHex);
     if (fgBokehPoints) fgBokehPoints.material.color.setHex(th.primaryHex);
     const rim = scene3d.getObjectByName('rimLight');
-    const fill = scene3d.getObjectByName('fillLight');
     if (rim) rim.color.setHex(th.primaryHex);
-    if (fill) fill.color.setHex(th.deepHex);
-    activeSceneKey = '';
   } catch (e) {}
 }
 
-function disposeStageRoot() {
-  if (!stageRoot) return;
-  while (stageRoot.children.length > 0) {
-    const child = stageRoot.children[0];
-    stageRoot.remove(child);
-    child.traverse(node => {
-      if (node.geometry && typeof node.geometry.dispose === 'function') node.geometry.dispose();
-      if (node.material) {
-        const mats = Array.isArray(node.material) ? node.material : [node.material];
-        mats.forEach(m => {
-          if (m.map && m.map !== shadowTex && m.map !== bokehTex && typeof m.map.dispose === 'function') m.map.dispose();
-          if (typeof m.dispose === 'function') m.dispose();
-        });
-      }
-    });
-  }
-  activeController = null;
-}
-
-function makeTexturedPlane(canvas, worldW, worldH, extraMatOpts) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.needsUpdate = true;
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(worldW, worldH),
-    new THREE.MeshBasicMaterial(Object.assign({ map: tex, transparent: true, depthWrite: false }, extraMatOpts || {}))
-  );
-  mesh.userData.canvas = canvas;
-  mesh.userData.ctx = canvas.getContext('2d');
-  mesh.userData.tex = tex;
-  return mesh;
-}
-
-function makeShadowPlane(worldW, worldH, opacity = 0.72) {
-  return new THREE.Mesh(
-    new THREE.PlaneGeometry(worldW * 1.18, worldH * 1.24),
-    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity, depthWrite: false })
-  );
-}
-
-function makeCardSlab(worldW, worldH, depth, colorHex, emissiveHex, emissiveIntensity = 0.22) {
-  const slab = new THREE.Mesh(
-    new THREE.BoxGeometry(worldW * 0.965, worldH * 0.96, depth),
-    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.24, metalness: 0.58, emissive: emissiveHex, emissiveIntensity })
-  );
-  slab.position.z = -(depth / 2 + 0.015);
-  return slab;
-}
-
 /* ==========================================================================
-   5 HIGH-IMPACT NON-SLIDE LAYOUTS + REAL SCREEN RECORDING VIEWPORT
-   (All positioned cleanly inside 18% Top / 20% Bottom Safe Zones & 100% Contrast!)
+   CRISP 1080x1920 NATIVE 2D MOTION GRAPHICS FOREGROUND (8 RICH LAYOUTS)
+   Zero Z-fighting, zero texture upload stalls, 100% locked inside 4-side SAFE!
    ========================================================================== */
+function drawGlassCard(g, x, y, w, h, r, bg, border, borderW = 3, glowColor = '') {
+  g.save();
+  g.shadowColor = glowColor || 'rgba(0, 4, 16, 0.62)';
+  g.shadowBlur = glowColor ? 26 : 24;
+  g.shadowOffsetY = glowColor ? 0 : 12;
+  g.fillStyle = bg;
+  drawRoundRect(g, x, y, w, h, r);
+  g.fill();
+  g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.strokeStyle = border;
+  g.lineWidth = borderW;
+  drawRoundRect(g, x, y, w, h, r);
+  g.stroke();
+  g.restore();
+}
 
-// 0. Real Screen Recording (.mp4/.webm) OR Real Image inside 3D Bezel Frame
-function buildRealMediaScene(sc, th) {
-  const w = 4.45, h = 3.25;
-  const canvas = makeCanvas(960, 700);
-  const mesh = makeTexturedPlane(canvas, w, h);
-  const sh = makeShadowPlane(w, h, 0.82); sh.position.set(0.18, -0.24, -0.36);
+function drawSceneHeader(g, sc, th, p, px, py) {
+  const enter = easeOutQuart(clamp01(p * 7.0));
+  const dy = (1 - enter) * 16;
 
-  const grp = new THREE.Group();
-  grp.add(sh);
-  grp.add(makeCardSlab(w, h, 0.16, th.slabHex, th.primaryHex, 0.22));
-  grp.add(mesh);
-  grp.position.set(0, -0.18, 0.2);
-  stageRoot.add(grp);
+  // Optional Watermark ONLY if user unchecked clean export
+  const chkClean = document.getElementById('chkCleanNoWatermark');
+  const chName = (document.getElementById('channelName')?.value || '').trim();
+  if (chkClean && !chkClean.checked && chName) {
+    g.font = '700 26px "Be Vietnam Pro", sans-serif';
+    g.fillStyle = 'rgba(241, 245, 249, 0.72)';
+    g.textAlign = 'center';
+    g.fillText(chName, SAFE.cx + px * 0.25, SAFE.top + 18);
+  }
 
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      const enter = easeOutQuart(clamp01(p * 4.5));
-      grp.scale.setScalar(0.86 + enter * 0.14);
-      grp.rotation.y = (1 - enter) * 0.38 + Math.sin(elapsedSec * 0.75) * 0.10;
-      grp.rotation.x = 0.05 + Math.cos(elapsedSec * 0.6) * 0.03;
+  // Series Pill cleanly inside top safe zone
+  const seriesText = (state.seriesTag || '').trim().toUpperCase();
+  let curY = SAFE.top + 28 + dy;
+  if (seriesText) {
+    g.font = '800 26px "Be Vietnam Pro", sans-serif';
+    const sw = g.measureText(seriesText).width + 48;
+    drawGlassCard(g, SAFE.cx - sw / 2 + px * 0.3, curY, sw, 46, 23, 'rgba(5, 12, 28, 0.88)', th.primary, 2.5);
+    g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(seriesText, SAFE.cx + px * 0.3, curY + 24);
+    curY += 68;
+  }
 
-      if (sc.mediaType === 'video' && sc.videoEl && sc.videoEl.readyState >= 2) {
-        const vid = sc.videoEl;
-        if (state.isPlaying) {
-          if (vid.paused) vid.play().catch(() => {});
-        } else {
-          if (!vid.paused) vid.pause();
-          if (Number.isFinite(vid.duration) && vid.duration > 0.1) {
-            const target = (p * sc.duration) % vid.duration;
-            if (Math.abs(vid.currentTime - target) > 0.15) {
-              try { vid.currentTime = target; } catch (e) {}
-            }
-          }
-        }
+  // Scene Title (skipped on big_stat & closing_quote to avoid clutter)
+  if (sc.layout !== 'big_stat' && sc.layout !== 'closing_quote') {
+    const titleStr = (sc.title || '').trim();
+    const accent = (sc.accent || '').trim();
+    if (titleStr) {
+      let tSize = 52;
+      g.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
+      let lines = wrapLines(g, titleStr, SAFE.width - 16);
+      while (lines.length > 2 && tSize > 38) {
+        tSize -= 4;
+        g.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
+        lines = wrapLines(g, titleStr, SAFE.width - 16);
       }
+      lines = lines.slice(0, 2);
 
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.03 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      const g = mesh.userData.ctx;
-      const W = 960, H = 700;
-      g.clearRect(0, 0, W, H);
-
-      // Sleek dark obsidian bezel
-      g.fillStyle = th.cardBg;
-      drawRoundRect(g, 8, 8, W - 16, H - 16, 30); g.fill();
-      g.strokeStyle = th.primary; g.lineWidth = 5; g.stroke();
-
-      // Media viewport clipped
-      const vx = 20, vy = 20, vw = W - 40, vh = H - 40;
       g.save();
-      drawRoundRect(g, vx, vy, vw, vh, 22); g.clip();
-
-      const src = sc.mediaType === 'video' ? sc.videoEl : sc.imageObj;
-      if (src) {
-        const iw = sc.mediaType === 'video' ? (src.videoWidth || 16) : (src.naturalWidth || src.width || 16);
-        const ih = sc.mediaType === 'video' ? (src.videoHeight || 9) : (src.naturalHeight || src.height || 9);
-        const zoom = sc.mediaType === 'video' ? 1.02 : (1.0 + p * 0.10);
-        const ir = iw / ih, br = vw / vh;
-        let dw = vw * zoom, dh = vh * zoom;
-        if (ir > br) dw = dh * ir; else dh = dw / ir;
-        g.drawImage(src, vx + (vw - dw) / 2, vy + (vh - dh) / 2, dw, dh);
-      }
-      g.restore();
-
-      // Small corner pill badge: "QUAY THẬT"
-      g.fillStyle = 'rgba(3, 7, 18, 0.86)';
-      drawRoundRect(g, 38, 36, 178, 44, 22); g.fill();
-      g.strokeStyle = th.primary; g.lineWidth = 2.5; g.stroke();
-      g.fillStyle = th.primary;
-      g.beginPath(); g.arc(62, 58, 7, 0, Math.PI * 2); g.fill();
-      g.font = '800 22px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = '#ffffff'; g.textAlign = 'left';
-      g.fillText(sc.mediaType === 'video' ? 'QUAY THẬT' : 'ẢNH THẬT', 78, 66);
-
-      mesh.userData.tex.needsUpdate = true;
-    }
-  };
-}
-
-// 1. BIG STAT — Massive number occupying half the frame + 1 crisp explanation line (NO box!)
-function buildBigStatScene(sc, th) {
-  const grp = new THREE.Group();
-  grp.position.set(0, -0.05, 0.25);
-  stageRoot.add(grp);
-
-  // Subtle 3D orbital energy ring behind giant number
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(2.15, 0.032, 14, 72),
-    new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.46 })
-  );
-  ring.rotation.x = Math.PI * 0.36;
-  ring.position.set(0, 0.35, -0.6);
-  grp.add(ring);
-
-  const ring2 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.65, 0.018, 12, 64),
-    new THREE.MeshBasicMaterial({ color: th.deepHex, transparent: true, opacity: 0.32 })
-  );
-  ring2.rotation.set(Math.PI * 0.56, 0.3, 0);
-  ring2.position.set(0, 0.35, -0.8);
-  grp.add(ring2);
-
-  // Giant open-air kinetic stat canvas (fills ~half the safe stage!)
-  const statCanvas = makeCanvas(1020, 760);
-  const statMesh = makeTexturedPlane(statCanvas, 4.7, 3.5);
-  statMesh.position.set(0, 0.02, 0.15);
-  grp.add(statMesh);
-
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      // Strong kinetic slam in first 0.35s, then 100% solid contrast to the very end!
-      const isHook = state.activeSceneIdx === 0;
-      const slam = easeOutBack(clamp01(p * (isHook ? 4.2 : 4.8)));
-      const hookShake = isHook && p < 0.22 ? Math.sin(elapsedSec * 55) * (1 - p / 0.22) * 0.06 : 0;
-      grp.scale.setScalar(0.62 + slam * 0.38);
-      grp.rotation.y = Math.sin(elapsedSec * 0.9) * 0.12 + hookShake;
-      grp.rotation.x = Math.cos(elapsedSec * 0.7) * 0.04;
-      ring.rotation.z = elapsedSec * (isHook ? 1.4 : 0.75);
-      ring2.rotation.z = -elapsedSec * 0.55;
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.04 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      const g = statMesh.userData.ctx;
-      const W = 1020, H = 760;
-      g.clearRect(0, 0, W, H);
-
-      // Massive glowing number
-      const statStr = (sc.stat || '80%').trim().toUpperCase();
-      let fSize = 270;
-      g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
-      while (g.measureText(statStr).width > W - 70 && fSize > 110) {
-        fSize -= 12;
-        g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
-      }
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-
-      const numGrad = g.createLinearGradient(0, 80, 0, 420);
-      numGrad.addColorStop(0, '#ffffff');
-      numGrad.addColorStop(0.55, th.bright);
-      numGrad.addColorStop(1, th.primary);
-
-      g.shadowColor = th.primary;
-      g.shadowBlur = 44;
-      g.fillStyle = numGrad;
-      g.fillText(statStr, W / 2, 265);
-      g.shadowBlur = 0;
-
-      // Crisp luminous horizontal bar separator
-      g.fillStyle = th.primary;
-      drawRoundRect(g, W / 2 - 90, 442, 180, 8, 4);
-      g.fill();
-
-      // Single bold explanation line revealing progressively word-by-word synced with audio (16%..78%), 100% contrast!
-      const fullNote = (sc.note || sc.title || '').trim();
-      const shownNote = revealWordsByProgress(fullNote, 0.16, 0.78, p);
-      if (shownNote) {
-        g.font = '800 50px "Be Vietnam Pro", sans-serif';
-        g.fillStyle = '#ffffff';
-        g.shadowColor = 'rgba(0,0,0,0.65)';
-        g.shadowBlur = 16;
-        const lines = wrapLines(g, shownNote, W - 90).slice(0, 2);
-        lines.forEach((ln, i) => g.fillText(ln, W / 2, 535 + i * 68));
-        g.shadowBlur = 0;
-      }
-
-      statMesh.userData.tex.needsUpdate = true;
-    }
-  };
-}
-
-// 2. BEFORE / AFTER — Unified theme harmony (Slate vs Luminous Primary, NO off-tone pink!)
-function buildBeforeAfterScene(sc, th) {
-  const w = 4.35, h = 1.44;
-
-  // TOP: Before (Muted cool slate — harmonizes with theme, stays readable)
-  const topGrp = new THREE.Group();
-  const topSh = makeShadowPlane(w, h, 0.72); topSh.position.set(0.14, -0.18, -0.3);
-  topGrp.add(topSh);
-  topGrp.add(makeCardSlab(w, h, 0.13, 0x1e293b, 0x334155, 0.12));
-  const topMesh = makeTexturedPlane(makeCanvas(960, 318), w, h);
-  topGrp.add(topMesh);
-  topGrp.position.set(0, 0.78, -0.25);
-  stageRoot.add(topGrp);
-
-  // BOTTOM: After (Luminous unified primary accent — pops forward in Z!)
-  const botGrp = new THREE.Group();
-  const botSh = makeShadowPlane(w, h, 0.85); botSh.position.set(0.16, -0.22, -0.32);
-  botGrp.add(botSh);
-  botGrp.add(makeCardSlab(w, h, 0.16, th.primaryHex, th.primaryHex, 0.30));
-  const botMesh = makeTexturedPlane(makeCanvas(960, 318), w, h);
-  botGrp.add(botMesh);
-  botGrp.position.set(0, -1.02, 0.35);
-  stageRoot.add(botGrp);
-
-  // Crisp glowing downward transition arrow between Before -> After
-  const arrowCanvas = makeCanvas(140, 140);
-  const ag = arrowCanvas.getContext('2d');
-  ag.fillStyle = th.cardBgTop;
-  ag.beginPath(); ag.arc(70, 70, 52, 0, Math.PI * 2); ag.fill();
-  ag.strokeStyle = th.primary; ag.lineWidth = 6; ag.stroke();
-  ag.strokeStyle = '#ffffff'; ag.lineWidth = 9; ag.lineCap = 'round'; ag.lineJoin = 'round';
-  ag.beginPath(); ag.moveTo(70, 44); ag.lineTo(70, 92); ag.moveTo(50, 74); ag.lineTo(70, 94); ag.lineTo(90, 74); ag.stroke();
-  const arrowMesh = makeTexturedPlane(arrowCanvas, 0.58, 0.58);
-  arrowMesh.position.set(0, -0.12, 0.92);
-  stageRoot.add(arrowMesh);
-
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      const topIn = easeOutQuart(clamp01(p * 5.2));
-      const botIn = easeOutBack(clamp01((p - 0.42) * 5.0));
-      const botPop = p >= 0.44;
-
-      topGrp.scale.setScalar(0.84 + topIn * 0.16);
-      topGrp.position.z = botPop ? -0.52 : 0.1;
-      topGrp.rotation.y = Math.sin(elapsedSec * 0.75) * 0.08 + 0.10;
-      topGrp.rotation.x = 0.05;
-
-      botGrp.scale.setScalar(botIn > 0 ? (0.82 + botIn * 0.18) : 0.001);
-      botGrp.position.z = botPop ? 0.56 : 0.05;
-      botGrp.rotation.y = Math.sin(elapsedSec * 0.8 + 1) * 0.08 - 0.09;
-      botGrp.rotation.x = -0.04;
-
-      arrowMesh.scale.setScalar(botIn > 0 ? Math.min(1, botIn) : 0.001);
-      arrowMesh.position.y = -0.12 + Math.sin(elapsedSec * 4.5) * 0.03;
-
-      if (botPop && state.isPlaying && state.lastPopStep < 1) {
-        state.lastPopStep = 1;
-        playSfx('chime');
-      }
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.05 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      // Paint BEFORE card (100% readable contrast, cool muted slate)
-      const g1 = topMesh.userData.ctx;
-      g1.clearRect(0, 0, 960, 318);
-      g1.fillStyle = th.mutedBg;
-      drawRoundRect(g1, 8, 8, 944, 302, 28); g1.fill();
-      g1.strokeStyle = th.mutedBorder; g1.lineWidth = 4; g1.stroke();
-
-      // Tag pill
-      const bLbl = (sc.beforeLabel || 'TRƯỚC').toUpperCase();
-      g1.font = '800 26px "Be Vietnam Pro", sans-serif';
-      const bw = g1.measureText(bLbl).width + 40;
-      g1.fillStyle = 'rgba(148, 163, 184, 0.18)';
-      drawRoundRect(g1, 44, 36, bw, 46, 12); g1.fill();
-      g1.fillStyle = th.mutedLabel; g1.textAlign = 'left';
-      g1.fillText(bLbl, 64, 68);
-
-      // Progressive word reveal during first half of audio (4%..42%)
-      const shownBefore = revealWordsByProgress(sc.beforeText || '', 0.04, 0.42, p);
-      g1.font = '700 44px "Be Vietnam Pro", sans-serif';
-      g1.fillStyle = '#e2e8f0';
-      wrapLines(g1, shownBefore, 872).slice(0, 2).forEach((ln, i) => {
-        g1.fillText(ln, 44, 152 + i * 62);
-      });
-      topMesh.userData.tex.needsUpdate = true;
-
-      // Paint AFTER card (Unified bright theme surface, crisp high contrast!)
-      const g2 = botMesh.userData.ctx;
-      g2.clearRect(0, 0, 960, 318);
-      const aGrad = g2.createLinearGradient(0, 0, 960, 318);
-      aGrad.addColorStop(0, th.cardBgTop);
-      aGrad.addColorStop(1, th.cardBg);
-      g2.fillStyle = aGrad;
-      drawRoundRect(g2, 8, 8, 944, 302, 28); g2.fill();
-      g2.strokeStyle = th.primary; g2.lineWidth = 6; g2.stroke();
-
-      const aLbl = (sc.afterLabel || 'SAU').toUpperCase();
-      g2.font = '900 26px "Be Vietnam Pro", sans-serif';
-      const aw = g2.measureText(aLbl).width + 44;
-      g2.fillStyle = th.primary;
-      drawRoundRect(g2, 44, 36, aw, 46, 12); g2.fill();
-      g2.fillStyle = '#030712'; g2.textAlign = 'left';
-      g2.fillText(aLbl, 66, 68);
-
-      const shownAfter = revealWordsByProgress(sc.afterText || '', 0.45, 0.85, p);
-      g2.font = '800 44px "Be Vietnam Pro", sans-serif';
-      g2.fillStyle = '#ffffff';
-      wrapLines(g2, shownAfter, 872).slice(0, 2).forEach((ln, i) => {
-        g2.fillText(ln, 44, 152 + i * 62);
-      });
-      botMesh.userData.tex.needsUpdate = true;
-    }
-  };
-}
-
-// 3. CHAT PROMPT — Real AI Chat Frame with Copyable Prompt & Highlighted [Variables]
-function buildChatPromptScene(sc, th) {
-  const w = 4.42, h = 2.95;
-  const mesh = makeTexturedPlane(makeCanvas(960, 640), w, h);
-  const sh = makeShadowPlane(w, h, 0.82); sh.position.set(0.18, -0.24, -0.36);
-
-  const grp = new THREE.Group();
-  grp.add(sh);
-  grp.add(makeCardSlab(w, h, 0.16, th.slabHex, th.primaryHex, 0.24));
-  grp.add(mesh);
-  grp.position.set(0, -0.15, 0.22);
-  stageRoot.add(grp);
-
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      const enter = easeOutQuart(clamp01(p * 4.5));
-      grp.scale.setScalar(0.84 + enter * 0.16);
-      grp.rotation.y = (1 - enter) * -0.26 + Math.sin(elapsedSec * 0.55) * 0.035;
-      grp.rotation.x = 0.02 + Math.cos(elapsedSec * 0.45) * 0.015;
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.033 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      const g = mesh.userData.ctx;
-      const W = 960, H = 640;
-      g.clearRect(0, 0, W, H);
-
-      // Authentic Dark Chat App Shell
-      const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, th.cardBgTop); bg.addColorStop(1, th.cardBg);
-      g.fillStyle = bg;
-      drawRoundRect(g, 8, 8, W - 16, H - 16, 32); g.fill();
-      g.strokeStyle = th.primary; g.lineWidth = 4; g.stroke();
-
-      // Chat Header Bar
-      g.fillStyle = 'rgba(255,255,255,0.04)';
-      drawRoundRect(g, 10, 10, W - 20, 82, 30); g.fill();
-      g.fillStyle = th.primary;
-      g.beginPath(); g.arc(58, 52, 11, 0, Math.PI * 2); g.fill();
-      g.font = '800 28px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = '#ffffff'; g.textAlign = 'left';
-      g.fillText((sc.chatHeader || 'PROMPT DÙNG NGAY').toUpperCase(), 88, 62);
-
-      // Copy pill on right
-      g.fillStyle = th.primary + '28';
-      drawRoundRect(g, W - 188, 28, 146, 46, 14); g.fill();
-      g.strokeStyle = th.primary; g.lineWidth = 2; g.stroke();
-      g.font = '800 22px "JetBrains Mono", monospace';
-      g.fillStyle = th.bright; g.textAlign = 'center';
-      g.fillText('COPY', W - 115, 58);
-
-      // Main Chat Message Bubble with Snappy Typing (finishes by p = 0.45 so viewers can read!)
-      g.fillStyle = 'rgba(3, 8, 20, 0.85)';
-      drawRoundRect(g, 36, 118, W - 72, 384, 24); g.fill();
-      g.strokeStyle = th.cardBorder; g.lineWidth = 2.5; g.stroke();
-
-      const fullPrompt = (sc.prompt || sc.note || sc.voice || '').trim();
-      const shown = revealWordsByProgress(fullPrompt, 0.06, 0.76, p);
-      const caret = p < 0.78 && Math.floor(elapsedSec * 3.5) % 2 === 0 ? ' ▌' : '';
-
-      g.font = '700 38px "Be Vietnam Pro", sans-serif';
-      const lines = wrapLines(g, shown + caret, W - 136).slice(0, 5);
-      g.textAlign = 'left';
-      lines.forEach((ln, i) => {
-        const ly = 186 + i * 62;
-        // Highlight [bracketed placeholders] in luminous primary color!
-        const parts = ln.split(/(\[[^\]]+\])/g);
-        let cx = 68;
-        parts.forEach(part => {
-          if (!part) return;
-          const isVar = part.startsWith('[') && part.endsWith(']');
-          g.fillStyle = isVar ? th.primary : '#ffffff';
-          g.fillText(part, cx, ly);
-          cx += g.measureText(part).width;
-        });
-      });
-
-      // Bottom Chat Input / Send Bar
-      g.fillStyle = 'rgba(255,255,255,0.06)';
-      drawRoundRect(g, 36, 526, W - 72, 76, 22); g.fill();
-      g.font = '600 26px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = th.mutedLabel; g.textAlign = 'left';
-      g.fillText('Thay chữ trong [ngoặc] rồi bấm gửi...', 64, 573);
-
-      // Glowing Send Button (pulses once typing finishes)
-      const sendPulse = p >= 0.46 ? 1 + Math.sin(elapsedSec * 7) * 0.06 : 1;
-      g.save();
-      g.translate(W - 84, 564);
-      g.scale(sendPulse, sendPulse);
-      g.fillStyle = th.primary;
-      g.beginPath(); g.arc(0, 0, 28, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#030712';
-      g.beginPath(); g.moveTo(-8, -10); g.lineTo(13, 0); g.lineTo(-8, 10); g.lineTo(-4, 0); g.closePath(); g.fill();
-      g.restore();
-
-      if (p >= 0.46 && state.isPlaying && state.lastPopStep < 1) {
-        state.lastPopStep = 1;
-        playSfx('pop');
-      }
-      mesh.userData.tex.needsUpdate = true;
-    }
-  };
-}
-
-// 4. CHECKLIST — Sequential Big Bold Steps with Animated Glowing Tick-Off!
-function buildChecklistScene(sc, th) {
-  const rawItems = (sc.items && sc.items.length ? sc.items : ['Bước 1', 'Bước 2', 'Bước 3']).slice(0, 4);
-  const count = rawItems.length;
-  const rowW = 4.35;
-  const rowH = count >= 4 ? 0.82 : 0.96;
-  const gap = count >= 4 ? 0.94 : 1.12;
-  const topY = ((count - 1) * gap) / 2 - 0.14;
-
-  const rows = rawItems.map((txt, idx) => {
-    const c = makeCanvas(960, count >= 4 ? 180 : 210);
-    const mesh = makeTexturedPlane(c, rowW, rowH);
-    const grp = new THREE.Group();
-    const sh = makeShadowPlane(rowW, rowH, 0.68); sh.position.set(0.12, -0.14, -0.22);
-    grp.add(sh);
-    grp.add(makeCardSlab(rowW, rowH, 0.12, th.slabHex, th.primaryHex, 0.18));
-    grp.add(mesh);
-    grp.position.set(0, topY - idx * gap, -0.25 + idx * 0.24);
-    stageRoot.add(grp);
-    return { grp, mesh, txt: String(txt).replace(/^\d+[\.)]\s*/, ''), lastTickState: -1 };
-  });
-
-  return {
-    update(p, elapsedSec) {
-      const stepSpan = 0.72 / Math.max(1, rows.length);
-      rows.forEach((row, idx) => {
-        const appearAt = 0.06 + idx * stepSpan;
-        const tickAt = appearAt + stepSpan * 0.48;
-        const enter = easeOutBack(clamp01((p - appearAt) * 5.2));
-        const tickProg = clamp01((p - tickAt) * 5.5);
-
-        row.grp.scale.setScalar(p >= appearAt ? (0.8 + enter * 0.2) : 0.001);
-        row.grp.rotation.y = (idx % 2 === 0 ? -0.09 : 0.09) + Math.sin(elapsedSec * 0.8 + idx) * 0.05;
-
-        if (tickProg > 0.25 && state.isPlaying && state.lastPopStep < idx) {
-          state.lastPopStep = idx;
-          playSfx(idx === rows.length - 1 ? 'chime' : 'pop');
-        }
-
-        const quantTick = Math.round(tickProg * 20);
-        if (row.lastTickState === quantTick) return;
-        row.lastTickState = quantTick;
-
-        const g = row.mesh.userData.ctx;
-        const W = row.mesh.userData.canvas.width;
-        const H = row.mesh.userData.canvas.height;
-        g.clearRect(0, 0, W, H);
-
-        const ticked = tickProg > 0.05;
-        g.fillStyle = ticked ? th.cardBgTop : th.cardBg;
-        drawRoundRect(g, 8, 8, W - 16, H - 16, 26); g.fill();
-        g.strokeStyle = ticked ? th.primary : th.cardBorder;
-        g.lineWidth = ticked ? 5 : 3; g.stroke();
-
-        // Checkbox Circle + Animated Checkmark Stroke
-        const cx = 78, cy = H / 2, r = 36;
-        g.fillStyle = ticked ? th.primary : 'rgba(255,255,255,0.06)';
-        g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = th.primary; g.lineWidth = 4; g.stroke();
-
-        if (ticked) {
-          g.strokeStyle = '#030712';
-          g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
-          g.beginPath();
-          const seg1 = clamp01(tickProg * 2);
-          const seg2 = clamp01((tickProg - 0.5) * 2);
-          const x0 = cx - 15, y0 = cy + 2;
-          const x1 = cx - 4, y1 = cy + 14;
-          const x2 = cx + 17, y2 = cy - 12;
-          g.moveTo(x0, y0);
-          g.lineTo(x0 + (x1 - x0) * seg1, y0 + (y1 - y0) * seg1);
-          if (seg2 > 0) g.lineTo(x1 + (x2 - x1) * seg2, y1 + (y2 - y1) * seg2);
-          g.stroke();
-        } else {
-          g.font = '800 32px "JetBrains Mono", monospace';
-          g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.fillText(`${idx + 1}`, cx, cy + 2);
-        }
-
-        // Large high-contrast item text (42px bold white!)
-        g.font = '800 42px "Be Vietnam Pro", sans-serif';
-        g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
-        const lines = wrapLines(g, row.txt, W - 172).slice(0, 2);
-        if (lines.length === 1) {
-          g.fillText(lines[0], 144, cy + 2);
-        } else {
-          g.fillText(lines[0], 144, cy - 22);
-          g.fillText(lines[1], 144, cy + 26);
-        }
-
-        row.mesh.userData.tex.needsUpdate = true;
-      });
-    }
-  };
-}
-
-// 5. CLOSING QUOTE — Open Atmospheric 3D Space, 1 Huge Line + Specific Part 2 Series CTA!
-function buildClosingQuoteScene(sc, th) {
-  const grp = new THREE.Group();
-  grp.position.set(0, 0.02, 0.25);
-  stageRoot.add(grp);
-
-  // Clean subtle glowing ring behind the closing statement (no heavy box!)
-  const haloRing = new THREE.Mesh(
-    new THREE.TorusGeometry(2.35, 0.024, 12, 72),
-    new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.36 })
-  );
-  haloRing.position.z = -0.6;
-  grp.add(haloRing);
-
-  const canvas = makeCanvas(1000, 820);
-  const mesh = makeTexturedPlane(canvas, 4.65, 3.8);
-  grp.add(mesh);
-
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      const enter = easeOutQuart(clamp01(p * 4.5));
-      grp.scale.setScalar(0.84 + enter * 0.16);
-      grp.rotation.y = Math.sin(elapsedSec * 0.7) * 0.08;
-      haloRing.rotation.z = elapsedSec * 0.4;
-
-      if (p > 0.35 && state.isPlaying && state.lastPopStep < 1) {
-        state.lastPopStep = 1;
-        playSfx('chime');
-      }
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.05 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      const g = mesh.userData.ctx;
-      const W = 1000, H = 820;
-      g.clearRect(0, 0, W, H);
-
-      // 1 Big Punchy Statement revealing progressively with audio (4%..44%)
-      const fullQuote = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
-      const quoteStr = revealWordsByProgress(fullQuote, 0.04, 0.44, p);
-      const accent = (sc.accent || '').trim();
-      g.font = '900 72px "Be Vietnam Pro", sans-serif';
-      g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 22;
-      const qLines = wrapLines(g, quoteStr, W - 80).slice(0, 3);
-      const startY = 235 - (qLines.length - 1) * 32;
-
-      qLines.forEach((ln, idx) => {
-        const ly = startY + idx * 92;
+      g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 16;
+      g.textBaseline = 'alphabetic';
+      lines.forEach((ln, idx) => {
+        const ly = curY + 54 + idx * (tSize + 14);
         if (accent && ln.toLowerCase().includes(accent.toLowerCase())) {
           const pos = ln.toLowerCase().indexOf(accent.toLowerCase());
           const b = ln.slice(0, pos), m = ln.slice(pos, pos + accent.length), a = ln.slice(pos + accent.length);
-          let cx = W / 2 - g.measureText(ln).width / 2;
+          let cx = SAFE.cx - g.measureText(ln).width / 2 + px * 0.35;
           g.textAlign = 'left';
           g.fillStyle = '#ffffff'; g.fillText(b, cx, ly); cx += g.measureText(b).width;
           g.fillStyle = th.primary; g.fillText(m, cx, ly); cx += g.measureText(m).width;
@@ -2534,242 +1489,727 @@ function buildClosingQuoteScene(sc, th) {
         } else {
           g.textAlign = 'center';
           g.fillStyle = '#ffffff';
-          g.fillText(ln, W / 2, ly);
+          g.fillText(ln, SAFE.cx + px * 0.35, ly);
         }
       });
-      g.shadowBlur = 0;
-
-      // Specific Part 2 Series CTA Pill pops in at 48% when voice reads "Theo dõi để xem phần 2..."
-      const ctaIn = easeOutBack(clamp01((p - 0.48) * 5.0));
-      if (ctaIn > 0.01) {
-        const nextTopic = (state.nextTopic || 'Mẹo tiếp theo').trim();
-        const ctaTitle = 'THEO DÕI ĐỂ XEM PHẦN 2:';
-        g.save();
-        g.translate(W / 2, 585);
-        g.scale(0.85 + ctaIn * 0.15, 0.85 + ctaIn * 0.15);
-
-        const boxW = 860, boxH = 178;
-        const cGrad = g.createLinearGradient(-boxW / 2, 0, boxW / 2, 0);
-        cGrad.addColorStop(0, th.deep);
-        cGrad.addColorStop(1, th.primary);
-        g.fillStyle = cGrad;
-        drawRoundRect(g, -boxW / 2, -boxH / 2, boxW, boxH, 30); g.fill();
-        g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 4; g.stroke();
-
-        g.font = '800 28px "Be Vietnam Pro", sans-serif';
-        g.fillStyle = 'rgba(255,255,255,0.92)'; g.textAlign = 'center';
-        g.fillText(ctaTitle, 0, -34);
-
-        g.font = '900 40px "Be Vietnam Pro", sans-serif';
-        g.fillStyle = '#ffffff';
-        const tLines = wrapLines(g, nextTopic, boxW - 70).slice(0, 2);
-        tLines.forEach((ln, i) => g.fillText(ln, 0, (tLines.length === 1 ? 26 : 16) + i * 48));
-        g.restore();
-      }
-
-      mesh.userData.tex.needsUpdate = true;
+      g.restore();
+      curY += 54 + lines.length * (tSize + 14) + 18;
     }
-  };
+  }
+  return curY;
 }
 
-function buildSceneIn3D(sc, th) {
-  disposeStageRoot();
-  if (!stageRoot) return;
-  if (sc.mediaType && (sc.videoEl || sc.imageObj)) {
-    activeController = buildRealMediaScene(sc, th);
-  } else if (sc.layout === 'big_stat') {
-    activeController = buildBigStatScene(sc, th);
-  } else if (sc.layout === 'before_after') {
-    activeController = buildBeforeAfterScene(sc, th);
-  } else if (sc.layout === 'chat_prompt') {
-    activeController = buildChatPromptScene(sc, th);
-  } else if (sc.layout === 'checklist') {
-    activeController = buildChecklistScene(sc, th);
-  } else {
-    activeController = buildClosingQuoteScene(sc, th);
+// 0. Real Screen Recording / Image Viewport
+function drawRealMediaForeground(g, sc, th, p, contentTop, px, py) {
+  const enter = easeOutQuart(clamp01(p * 6.0));
+  const boxW = SAFE.width - 16;
+  const boxH = Math.min(720, SAFE.bottom - contentTop - 36);
+  const bx = SAFE.cx - boxW / 2 + px;
+  const by = contentTop + (SAFE.bottom - contentTop - boxH) / 2 + py;
+
+  if (sc.mediaType === 'video' && sc.videoEl && sc.videoEl.readyState >= 2) {
+    const vid = sc.videoEl;
+    if (state.isPlaying) { if (vid.paused) vid.play().catch(() => {}); }
+    else {
+      if (!vid.paused) vid.pause();
+      if (Number.isFinite(vid.duration) && vid.duration > 0.1) {
+        const target = (p * sc.duration) % vid.duration;
+        if (Math.abs(vid.currentTime - target) > 0.15) { try { vid.currentTime = target; } catch (e) {} }
+      }
+    }
+  }
+
+  g.save();
+  g.translate(bx + boxW / 2, by + boxH / 2);
+  g.scale(0.88 + enter * 0.12, 0.88 + enter * 0.12);
+  g.translate(-boxW / 2, -boxH / 2);
+  drawGlassCard(g, 0, 0, boxW, boxH, 28, th.cardBg, th.primary, 4);
+
+  const pad = 12, vw = boxW - pad * 2, vh = boxH - pad * 2;
+  g.save();
+  drawRoundRect(g, pad, pad, vw, vh, 20); g.clip();
+  const src = sc.mediaType === 'video' ? sc.videoEl : sc.imageObj;
+  if (src) {
+    const iw = sc.mediaType === 'video' ? (src.videoWidth || 16) : (src.naturalWidth || src.width || 16);
+    const ih = sc.mediaType === 'video' ? (src.videoHeight || 9) : (src.naturalHeight || src.height || 9);
+    const zoom = sc.mediaType === 'video' ? 1.02 : (1.0 + p * 0.08);
+    const ir = iw / ih, br = vw / vh;
+    let dw = vw * zoom, dh = vh * zoom;
+    if (ir > br) dw = dh * ir; else dh = dw / ir;
+    g.drawImage(src, pad + (vw - dw) / 2, pad + (vh - dh) / 2, dw, dh);
+  }
+  g.restore();
+
+  drawGlassCard(g, 28, 28, 168, 42, 21, 'rgba(3,7,18,0.86)', th.primary, 2);
+  g.fillStyle = th.primary; g.beginPath(); g.arc(50, 49, 6, 0, Math.PI * 2); g.fill();
+  g.font = '800 20px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(sc.mediaType === 'video' ? 'QUAY THẬT' : 'ẢNH THẬT', 64, 50);
+  g.restore();
+}
+
+// 1. BIG STAT — Animated Counting Number + Glowing Gauge Ring + Crisp Explanation
+function drawBigStatForeground(g, sc, th, p, elapsedSec, px, py) {
+  const isHook = state.activeSceneIdx === 0;
+  const slam = easeOutBack(clamp01(p * (isHook ? 4.5 : 5.5)));
+  const cx = SAFE.cx + px;
+  const cy = 835 + py;
+
+  g.save();
+  g.translate(cx, cy);
+  g.scale(0.68 + slam * 0.32, 0.68 + slam * 0.32);
+
+  // Animated circular progress ring behind big number
+  const ringR = 230;
+  g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 10;
+  g.beginPath(); g.arc(0, -40, ringR, 0, Math.PI * 2); g.stroke();
+  const arcSpan = easeOutQuart(clamp01(p * 2.2)) * Math.PI * 1.75;
+  g.strokeStyle = th.primary; g.lineWidth = 10; g.lineCap = 'round';
+  g.shadowColor = th.primary; g.shadowBlur = 24;
+  g.beginPath(); g.arc(0, -40, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + arcSpan); g.stroke();
+  g.shadowBlur = 0;
+
+  // Animated counting number if numeric (e.g. "90%" counts 0% -> 90% in first 0.7s)
+  const rawStat = (sc.stat || '90%').trim().toUpperCase();
+  const numMatch = rawStat.match(/^(-?)(\d+(?:[.,]\d+)?)(.*)$/);
+  let displayStat = rawStat;
+  if (numMatch && state.isPlaying && p < 0.25) {
+    const sign = numMatch[1];
+    const targetVal = parseFloat(numMatch[2].replace(',', '.'));
+    const suffix = numMatch[3];
+    const curVal = targetVal * easeOutCubic(clamp01(p / 0.25));
+    const formatted = Number.isInteger(targetVal) ? Math.round(curVal) : curVal.toFixed(1);
+    displayStat = `${sign}${formatted}${suffix}`;
+  }
+
+  let fSize = 210;
+  g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
+  while (g.measureText(displayStat).width > SAFE.width - 60 && fSize > 92) {
+    fSize -= 10;
+    g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
+  }
+  const numGrad = g.createLinearGradient(0, -170, 0, 90);
+  numGrad.addColorStop(0, '#ffffff');
+  numGrad.addColorStop(0.55, th.bright);
+  numGrad.addColorStop(1, th.primary);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = th.primary; g.shadowBlur = 36;
+  g.fillStyle = numGrad;
+  g.fillText(displayStat, 0, -40);
+  g.shadowBlur = 0;
+
+  // Separator bar
+  g.fillStyle = th.primary;
+  drawRoundRect(g, -80, 126, 160, 7, 4); g.fill();
+
+  // Explanation line (reveals snappily across 12%..62% so it finishes clearly while voice is speaking!)
+  const shownNote = revealWordsByProgress(sc.note || sc.title || '', 0.12, 0.62, p);
+  if (shownNote) {
+    g.font = '800 46px "Be Vietnam Pro", sans-serif';
+    g.fillStyle = '#ffffff';
+    g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 14;
+    const lines = wrapLines(g, shownNote, SAFE.width - 36).slice(0, 3);
+    lines.forEach((ln, i) => g.fillText(ln, 0, 212 + i * 62));
+    g.shadowBlur = 0;
+  }
+  g.restore();
+}
+
+// 2. BAR CHART — Animated Vertical Bars with Gridlines, Value Pills & Labels
+function drawBarChartForeground(g, sc, th, p, contentTop, px, py) {
+  const data = (Array.isArray(sc.chartData) && sc.chartData.length ? sc.chartData : [
+    { label: 'Cách cũ', value: 100, unit: 'p' },
+    { label: 'Hỏi chung', value: 55, unit: 'p' },
+    { label: 'Đúng khung', value: 18, unit: 'p' }
+  ]).slice(0, 4);
+
+  const boxW = SAFE.width - 10;
+  const boxH = Math.min(680, SAFE.bottom - contentTop - 44);
+  const bx = SAFE.cx - boxW / 2 + px;
+  const by = contentTop + (SAFE.bottom - contentTop - boxH) / 2 + py;
+
+  drawGlassCard(g, bx, by, boxW, boxH, 28, th.cardBg, th.cardBorder, 3);
+
+  const padX = 56, padTop = 92, padBot = 104;
+  const plotX = bx + padX, plotY = by + padTop;
+  const plotW = boxW - padX * 2, plotH = boxH - padTop - padBot;
+  const maxVal = Math.max(...data.map(d => Math.abs(Number(d.value) || 0)), 1);
+
+  // Subtle horizontal reference grid lines
+  g.strokeStyle = 'rgba(148, 163, 184, 0.16)'; g.lineWidth = 2;
+  for (let i = 0; i <= 3; i++) {
+    const gy = plotY + (plotH * i) / 3;
+    g.beginPath(); g.moveTo(plotX, gy); g.lineTo(plotX + plotW, gy); g.stroke();
+  }
+  // Baseline axis
+  g.strokeStyle = th.primary + '99'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(plotX, plotY + plotH); g.lineTo(plotX + plotW, plotY + plotH); g.stroke();
+
+  const count = data.length;
+  const slotW = plotW / count;
+  const barW = Math.min(138, slotW * 0.56);
+
+  data.forEach((d, idx) => {
+    const startAt = 0.08 + idx * (0.52 / count);
+    const grow = easeOutQuart(clamp01((p - startAt) * 3.4));
+    const val = Math.abs(Number(d.value) || 0);
+    const targetH = Math.max(24, (val / maxVal) * (plotH - 28));
+    const curH = targetH * grow;
+    const x = plotX + idx * slotW + (slotW - barW) / 2;
+    const y = plotY + plotH - curH;
+    const isBest = idx === count - 1;
+
+    if (grow > 0.15 && state.isPlaying && state.lastPopStep < idx) {
+      state.lastPopStep = idx;
+      playSfx(isBest ? 'chime' : 'pop');
+    }
+
+    // Bar gradient (strictly unified theme: muted slate -> deep theme -> luminous primary!)
+    const bGrad = g.createLinearGradient(x, y, x, plotY + plotH);
+    if (isBest) {
+      bGrad.addColorStop(0, th.bright);
+      bGrad.addColorStop(0.45, th.primary);
+      bGrad.addColorStop(1, th.deep);
+    } else if (idx === 0) {
+      bGrad.addColorStop(0, '#64748b');
+      bGrad.addColorStop(1, '#1e293b');
+    } else {
+      bGrad.addColorStop(0, th.deep);
+      bGrad.addColorStop(1, '#0f294a');
+    }
+
+    if (curH > 2) {
+      g.save();
+      if (isBest) { g.shadowColor = th.primary; g.shadowBlur = 24; }
+      g.fillStyle = bGrad;
+      drawRoundRect(g, x, y, barW, curH, 16);
+      g.fill();
+      g.restore();
+    }
+
+    // Value label floating above bar
+    if (grow > 0.05) {
+      const dispVal = `${Math.round(val * grow)}${d.unit || ''}`;
+      g.font = `900 36px "JetBrains Mono", monospace`;
+      g.fillStyle = isBest ? th.bright : '#f1f5f9';
+      g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.fillText(dispVal, x + barW / 2, y - 14);
+    }
+
+    // Category label below axis
+    g.font = `700 30px "Be Vietnam Pro", sans-serif`;
+    g.fillStyle = isBest ? '#ffffff' : '#cbd5e1';
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    const lblLines = wrapLines(g, d.label || `Mục ${idx + 1}`, slotW - 10).slice(0, 2);
+    lblLines.forEach((ln, li) => g.fillText(ln, x + barW / 2, plotY + plotH + 18 + li * 34));
+  });
+}
+
+// 3. GROWTH LINE — Animated Glowing Curve + Area Fill + Milestone Nodes + Trend Badge
+function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
+  const data = (Array.isArray(sc.chartData) && sc.chartData.length >= 2 ? sc.chartData : [
+    { label: 'Bản 1', value: 35, unit: '%' },
+    { label: 'Soi lỗi', value: 62, unit: '%' },
+    { label: 'Gọt ý', value: 84, unit: '%' },
+    { label: 'Chốt', value: 96, unit: '%' }
+  ]).slice(0, 5);
+
+  const boxW = SAFE.width - 10;
+  const boxH = Math.min(680, SAFE.bottom - contentTop - 44);
+  const bx = SAFE.cx - boxW / 2 + px;
+  const by = contentTop + (SAFE.bottom - contentTop - boxH) / 2 + py;
+
+  drawGlassCard(g, bx, by, boxW, boxH, 28, th.cardBg, th.cardBorder, 3);
+
+  // Trend pill top-right
+  const badgeTxt = (sc.trendBadge || 'TĂNG TRƯỞNG').toUpperCase();
+  g.font = '900 26px "JetBrains Mono", monospace';
+  const tw = g.measureText(badgeTxt).width + 42;
+  drawGlassCard(g, bx + boxW - tw - 28, by + 26, tw, 46, 23, th.primary + '2A', th.primary, 2);
+  g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(badgeTxt, bx + boxW - tw / 2 - 28, by + 50);
+
+  const padX = 68, padTop = 112, padBot = 98;
+  const plotX = bx + padX, plotY = by + padTop;
+  const plotW = boxW - padX * 2, plotH = boxH - padTop - padBot;
+  const vals = data.map(d => Number(d.value) || 0);
+  const minV = Math.min(0, ...vals);
+  const maxV = Math.max(...vals, 1) * 1.12;
+
+  // Grid lines
+  g.strokeStyle = 'rgba(148, 163, 184, 0.16)'; g.lineWidth = 2;
+  for (let i = 0; i <= 3; i++) {
+    const gy = plotY + (plotH * i) / 3;
+    g.beginPath(); g.moveTo(plotX, gy); g.lineTo(plotX + plotW, gy); g.stroke();
+  }
+
+  const pts = data.map((d, i) => ({
+    x: plotX + (plotW * i) / Math.max(1, data.length - 1),
+    y: plotY + plotH - (((Number(d.value) || 0) - minV) / Math.max(1, maxV - minV)) * plotH,
+    d
+  }));
+
+  // Progressive line draw across 6%..76% of scene!
+  const drawFrac = easeOutCubic(clamp01((p - 0.06) / 0.70));
+  const totalSegs = pts.length - 1;
+  const segFloat = drawFrac * totalSegs;
+  const fullSegs = Math.floor(segFloat);
+  const partial = segFloat - fullSegs;
+
+  const activePts = [pts[0]];
+  for (let i = 0; i < fullSegs && i < totalSegs; i++) activePts.push(pts[i + 1]);
+  if (fullSegs < totalSegs && partial > 0.001) {
+    const a = pts[fullSegs], b = pts[fullSegs + 1];
+    activePts.push({ x: a.x + (b.x - a.x) * partial, y: a.y + (b.y - a.y) * partial });
+  }
+
+  if (activePts.length >= 2) {
+    // Glowing area fill under curve
+    const areaGrad = g.createLinearGradient(0, plotY, 0, plotY + plotH);
+    areaGrad.addColorStop(0, th.primary + '55');
+    areaGrad.addColorStop(1, th.primary + '00');
+    g.fillStyle = areaGrad;
+    g.beginPath();
+    g.moveTo(activePts[0].x, plotY + plotH);
+    activePts.forEach(pt => g.lineTo(pt.x, pt.y));
+    g.lineTo(activePts[activePts.length - 1].x, plotY + plotH);
+    g.closePath();
+    g.fill();
+
+    // Crisp luminous growth stroke
+    g.save();
+    g.strokeStyle = th.primary;
+    g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.shadowColor = th.primary; g.shadowBlur = 20;
+    g.beginPath();
+    g.moveTo(activePts[0].x, activePts[0].y);
+    for (let i = 1; i < activePts.length; i++) g.lineTo(activePts[i].x, activePts[i].y);
+    g.stroke();
+    g.restore();
+  }
+
+  // Milestone nodes & labels
+  pts.forEach((pt, idx) => {
+    const reached = segFloat >= idx - 0.05;
+    if (reached) {
+      if (state.isPlaying && state.lastPopStep < idx) {
+        state.lastPopStep = idx;
+        playSfx(idx === pts.length - 1 ? 'chime' : 'pop');
+      }
+      g.save();
+      g.fillStyle = '#030712'; g.strokeStyle = th.bright; g.lineWidth = 6;
+      g.shadowColor = th.primary; g.shadowBlur = 16;
+      g.beginPath(); g.arc(pt.x, pt.y, idx === pts.length - 1 ? 15 : 11, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.restore();
+
+      g.font = `900 32px "JetBrains Mono", monospace`;
+      g.fillStyle = idx === pts.length - 1 ? th.bright : '#ffffff';
+      g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.fillText(`${pt.d.value}${pt.d.unit || ''}`, pt.x, pt.y - 20);
+    }
+
+    g.font = '700 28px "Be Vietnam Pro", sans-serif';
+    g.fillStyle = reached ? '#ffffff' : '#64748b';
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    g.fillText(pt.d.label || '', pt.x, plotY + plotH + 22);
+  });
+}
+
+// 4. TREE BRANCH — Animated Mindmap / Branching Tree with Smooth Bezier Connectors!
+function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
+  const branches = (Array.isArray(sc.branches) && sc.branches.length ? sc.branches : [
+    { title: 'Nhánh 1', sub: 'Vai trò & bối cảnh' },
+    { title: 'Nhánh 2', sub: 'Dữ liệu gốc thật' },
+    { title: 'Nhánh 3', sub: 'Định dạng đầu ra' }
+  ]).slice(0, 4);
+
+  const availH = SAFE.bottom - contentTop - 36;
+  const rootW = 430, rootH = 88;
+  const rootX = SAFE.cx - rootW / 2 + px;
+  const rootY = contentTop + 26 + py;
+
+  // Root Node (appears immediately!)
+  const rootIn = easeOutBack(clamp01(p * 6.5));
+  g.save();
+  g.translate(rootX + rootW / 2, rootY + rootH / 2);
+  g.scale(0.84 + rootIn * 0.16, 0.84 + rootIn * 0.16);
+  const rGrad = g.createLinearGradient(-rootW / 2, 0, rootW / 2, 0);
+  rGrad.addColorStop(0, th.deep); rGrad.addColorStop(1, th.primary);
+  drawGlassCard(g, -rootW / 2, -rootH / 2, rootW, rootH, 24, rGrad, '#ffffff', 3, th.primary);
+  g.font = '900 34px "Be Vietnam Pro", sans-serif';
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText((sc.rootLabel || 'GỐC HỆ THỐNG').toUpperCase(), 0, 2);
+  g.restore();
+
+  // Trunk stem + curved Bezier branches to child cards
+  const count = branches.length;
+  const trunkX = SAFE.left + 44 + px;
+  const startNodeY = rootY + rootH + 54;
+  const cardH = count >= 4 ? 124 : 148;
+  const cardGap = count >= 4 ? 22 : 30;
+  const cardX = trunkX + 58;
+  const cardW = SAFE.right - cardX - 10 + px * 0.4;
+
+  // Connect root bottom-center to trunk start
+  const stemProg = easeOutCubic(clamp01((p - 0.06) * 5.0));
+  if (stemProg > 0.01) {
+    g.save();
+    g.strokeStyle = th.primary; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath();
+    const rx = rootX + rootW / 2, ry = rootY + rootH;
+    const midY = ry + 26;
+    g.moveTo(rx, ry);
+    g.lineTo(rx, ry + (midY - ry) * Math.min(1, stemProg * 2));
+    if (stemProg > 0.5) {
+      const f = (stemProg - 0.5) * 2;
+      g.lineTo(rx + (trunkX - rx) * f, midY);
+    }
+    g.stroke();
+    g.restore();
+  }
+
+  const stepSpan = 0.66 / Math.max(1, count);
+  branches.forEach((br, idx) => {
+    const startAt = 0.12 + idx * stepSpan;
+    const prog = clamp01((p - startAt) * 4.5);
+    const enter = easeOutBack(prog);
+    const cy = startNodeY + idx * (cardH + cardGap) + cardH / 2;
+    const topStemY = rootY + rootH + 26;
+
+    if (prog > 0.15 && state.isPlaying && state.lastPopStep < idx) {
+      state.lastPopStep = idx;
+      playSfx(idx === count - 1 ? 'chime' : 'pop');
+    }
+
+    if (prog > 0.01) {
+      // Smooth curved Bezier branch from trunk into child card!
+      g.save();
+      g.strokeStyle = th.primary; g.lineWidth = 5; g.lineCap = 'round';
+      g.shadowColor = th.primary; g.shadowBlur = 12;
+      g.beginPath();
+      g.moveTo(trunkX, topStemY);
+      g.lineTo(trunkX, cy - 28);
+      g.quadraticCurveTo(trunkX, cy, trunkX + 58 * Math.min(1, prog * 1.4), cy);
+      g.stroke();
+      // Branch junction glowing dot
+      g.fillStyle = th.bright;
+      g.beginPath(); g.arc(cardX, cy, 8, 0, Math.PI * 2); g.fill();
+      g.restore();
+
+      // Child Branch Card
+      g.save();
+      g.translate(cardX + cardW / 2, cy);
+      g.scale(0.84 + enter * 0.16, 0.84 + enter * 0.16);
+      drawGlassCard(g, -cardW / 2, -cardH / 2, cardW, cardH, 22, th.cardBgTop, th.primary, 3.5);
+
+      // Step badge on left
+      g.fillStyle = th.primary + '2E';
+      drawRoundRect(g, -cardW / 2 + 24, -28, 56, 56, 16); g.fill();
+      g.font = '900 30px "JetBrains Mono", monospace';
+      g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(`${idx + 1}`, -cardW / 2 + 52, 2);
+
+      // Branch Title + Subtitle
+      g.textAlign = 'left';
+      g.font = '800 36px "Be Vietnam Pro", sans-serif';
+      g.fillStyle = '#ffffff';
+      g.fillText(br.title || `Nhánh ${idx + 1}`, -cardW / 2 + 102, br.sub ? -18 : 2);
+      if (br.sub) {
+        g.font = '600 28px "Be Vietnam Pro", sans-serif';
+        g.fillStyle = th.bright;
+        const subLine = wrapLines(g, br.sub, cardW - 130)[0] || br.sub;
+        g.fillText(subLine, -cardW / 2 + 102, 26);
+      }
+      g.restore();
+    }
+  });
+}
+
+// 5. BEFORE / AFTER — Unified Theme Harmony
+function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
+  const cardW = SAFE.width - 14;
+  const cardH = 264;
+  const cx = SAFE.cx + px;
+  const topY = contentTop + 42 + py;
+  const botY = topY + cardH + 68;
+
+  const topIn = easeOutQuart(clamp01(p * 6.0));
+  const botIn = easeOutBack(clamp01((p - 0.36) * 5.0));
+
+  // BEFORE card
+  g.save();
+  g.translate(cx, topY + cardH / 2);
+  g.scale(0.88 + topIn * 0.12, 0.88 + topIn * 0.12);
+  drawGlassCard(g, -cardW / 2, -cardH / 2, cardW, cardH, 26, th.mutedBg, th.mutedBorder, 3.5);
+  const bLbl = (sc.beforeLabel || 'TRƯỚC').toUpperCase();
+  g.font = '800 24px "Be Vietnam Pro", sans-serif';
+  const bw = g.measureText(bLbl).width + 36;
+  g.fillStyle = 'rgba(148,163,184,0.18)'; drawRoundRect(g, -cardW / 2 + 34, -cardH / 2 + 28, bw, 42, 12); g.fill();
+  g.fillStyle = th.mutedLabel; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(bLbl, -cardW / 2 + 52, -cardH / 2 + 50);
+
+  const shownBefore = revealWordsByProgress(sc.beforeText || '', 0.04, 0.36, p);
+  g.font = '700 40px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#e2e8f0';
+  wrapLines(g, shownBefore, cardW - 68).slice(0, 2).forEach((ln, i) => g.fillText(ln, -cardW / 2 + 34, -8 + i * 56));
+  g.restore();
+
+  // Transition Arrow
+  if (botIn > 0.02) {
+    if (state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
+    const ay = topY + cardH + 34;
+    g.save(); g.translate(cx, ay); g.scale(Math.min(1, botIn), Math.min(1, botIn));
+    g.fillStyle = th.cardBgTop; g.strokeStyle = th.primary; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 28, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0, -11); g.lineTo(0, 11); g.moveTo(-9, 3); g.lineTo(0, 12); g.lineTo(9, 3); g.stroke();
+    g.restore();
+
+    // AFTER card
+    g.save();
+    g.translate(cx, botY + cardH / 2);
+    g.scale(0.86 + botIn * 0.14, 0.86 + botIn * 0.14);
+    drawGlassCard(g, -cardW / 2, -cardH / 2, cardW, cardH, 26, th.cardBgTop, th.primary, 5, th.primary);
+    const aLbl = (sc.afterLabel || 'SAU').toUpperCase();
+    g.font = '900 24px "Be Vietnam Pro", sans-serif';
+    const aw = g.measureText(aLbl).width + 40;
+    g.fillStyle = th.primary; drawRoundRect(g, -cardW / 2 + 34, -cardH / 2 + 28, aw, 42, 12); g.fill();
+    g.fillStyle = '#030712'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(aLbl, -cardW / 2 + 54, -cardH / 2 + 50);
+
+    const shownAfter = revealWordsByProgress(sc.afterText || '', 0.38, 0.78, p);
+    g.font = '800 40px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff';
+    wrapLines(g, shownAfter, cardW - 68).slice(0, 2).forEach((ln, i) => g.fillText(ln, -cardW / 2 + 34, -8 + i * 56));
+    g.restore();
   }
 }
 
-/* ==========================================================================
-   SAFE-ZONE 2D TYPOGRAPHY OVERLAY (18% TOP CLEAR • 20% BOTTOM CLEAR • 100% CONTRAST)
-   ========================================================================== */
-function drawSafeZoneTypography(context, sc, th) {
-  const enter = easeOutQuart(clamp01(state.sceneProgress * 5.2));
-  const dy = (1 - enter) * 18;
+// 6. CHAT PROMPT — Crisp Steady AI Chat Box (Easy to Screenshot!)
+function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) {
+  const enter = easeOutQuart(clamp01(p * 6.0));
+  const boxW = SAFE.width - 12;
+  const boxH = 590;
+  const bx = SAFE.cx - boxW / 2 + px * 0.4;
+  const by = contentTop + (SAFE.bottom - contentTop - boxH) / 2 + py * 0.4;
 
-  context.save();
-  // 1. Optional Watermark ONLY if user unchecked "Clean No Watermark"
-  const chkClean = document.getElementById('chkCleanNoWatermark');
-  const chInput = document.getElementById('channelName');
-  const chName = (chInput && chInput.value || '').trim();
-  if (chkClean && !chkClean.checked && chName) {
-    context.font = '700 28px "Be Vietnam Pro", sans-serif';
-    context.fillStyle = 'rgba(241, 245, 249, 0.72)';
-    context.textAlign = 'center';
-    context.fillText(chName, 540, SAFE_TOP_Y + 24);
-  }
+  g.save();
+  g.translate(bx + boxW / 2, by + boxH / 2);
+  g.scale(0.88 + enter * 0.12, 0.88 + enter * 0.12);
+  g.translate(-boxW / 2, -boxH / 2);
 
-  // 2. Series Tag Pill (e.g., "MẸO AI #12") cleanly INSIDE safe zone (y = 372..424)
-  const seriesText = (state.seriesTag || '').trim().toUpperCase();
-  if (seriesText) {
-    context.font = '800 28px "Be Vietnam Pro", sans-serif';
-    const sw = context.measureText(seriesText).width + 54;
-    const sy = SAFE_TOP_Y + 34 + dy;
-    context.fillStyle = 'rgba(5, 12, 28, 0.88)';
-    drawRoundRect(context, 540 - sw / 2, sy, sw, 50, 25); context.fill();
-    context.strokeStyle = th.primary; context.lineWidth = 3; context.stroke();
-    context.fillStyle = th.bright; context.textAlign = 'center';
-    context.fillText(seriesText, 540, sy + 35);
-  }
+  drawGlassCard(g, 0, 0, boxW, boxH, 28, th.cardBgTop, th.primary, 4);
 
-  // 3. Headline (cleanly omitted on big_stat & closing_quote so text never duplicates on screen!)
-  if (sc.layout !== 'closing_quote' && sc.layout !== 'big_stat') {
-    const titleStr = (sc.title || '').trim();
-    const accent = (sc.accent || '').trim();
-    if (titleStr) {
-      let tSize = 58;
-      context.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
-      let lines = wrapLines(context, titleStr, 910);
-      while (lines.length > 2 && tSize > 42) {
-        tSize -= 4;
-        context.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
-        lines = wrapLines(context, titleStr, 910);
-      }
-      lines = lines.slice(0, 2);
+  // Header
+  g.fillStyle = 'rgba(255,255,255,0.04)'; drawRoundRect(g, 4, 4, boxW - 8, 76, 26); g.fill();
+  g.fillStyle = th.primary; g.beginPath(); g.arc(46, 42, 10, 0, Math.PI * 2); g.fill();
+  g.font = '800 26px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText((sc.chatHeader || 'PROMPT DÙNG NGAY').toUpperCase(), 72, 43);
 
-      context.shadowColor = 'rgba(0,0,0,0.72)';
-      context.shadowBlur = 18;
-      lines.forEach((ln, idx) => {
-        const ly = SAFE_TOP_Y + 146 + idx * (tSize + 14) + dy;
-        if (accent && ln.toLowerCase().includes(accent.toLowerCase())) {
-          const pos = ln.toLowerCase().indexOf(accent.toLowerCase());
-          const b = ln.slice(0, pos), m = ln.slice(pos, pos + accent.length), a = ln.slice(pos + accent.length);
-          let cx = 540 - context.measureText(ln).width / 2;
-          context.textAlign = 'left';
-          context.fillStyle = '#ffffff'; context.fillText(b, cx, ly); cx += context.measureText(b).width;
-          context.fillStyle = th.primary; context.fillText(m, cx, ly); cx += context.measureText(m).width;
-          context.fillStyle = '#ffffff'; context.fillText(a, cx, ly);
-        } else {
-          context.textAlign = 'center';
-          context.fillStyle = '#ffffff';
-          context.fillText(ln, 540, ly);
-        }
-      });
-      context.shadowBlur = 0;
+  // Copy pill
+  g.fillStyle = th.primary + '28'; drawRoundRect(g, boxW - 144, 20, 114, 44, 14); g.fill();
+  g.strokeStyle = th.primary; g.lineWidth = 2; g.stroke();
+  g.font = '800 20px "JetBrains Mono", monospace'; g.fillStyle = th.bright; g.textAlign = 'center';
+  g.fillText('COPY', boxW - 87, 43);
+
+  // Inner chat message box
+  g.fillStyle = 'rgba(3, 8, 20, 0.86)'; drawRoundRect(g, 28, 102, boxW - 56, 376, 22); g.fill();
+  g.strokeStyle = th.cardBorder; g.lineWidth = 2; g.stroke();
+
+  const fullPrompt = (sc.prompt || sc.voice || '').trim();
+  const shown = revealWordsByProgress(fullPrompt, 0.04, 0.72, p);
+  const caret = p < 0.74 && Math.floor(elapsedSec * 3.2) % 2 === 0 ? ' ▌' : '';
+
+  g.font = '700 36px "Be Vietnam Pro", sans-serif'; g.textBaseline = 'alphabetic';
+  const lines = wrapLines(g, shown + caret, boxW - 112).slice(0, 5);
+  lines.forEach((ln, i) => {
+    const ly = 166 + i * 58;
+    const parts = ln.split(/(\[[^\]]+\])/g);
+    let cx = 56;
+    g.textAlign = 'left';
+    parts.forEach(part => {
+      if (!part) return;
+      g.fillStyle = (part.startsWith('[') && part.endsWith(']')) ? th.primary : '#ffffff';
+      g.fillText(part, cx, ly);
+      cx += g.measureText(part).width;
+    });
+  });
+
+  // Bottom bar
+  g.fillStyle = 'rgba(255,255,255,0.06)'; drawRoundRect(g, 28, 498, boxW - 56, 66, 20); g.fill();
+  g.font = '600 24px "Be Vietnam Pro", sans-serif'; g.fillStyle = th.mutedLabel; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('Thay chữ trong [ngoặc] rồi gửi...', 52, 532);
+
+  g.fillStyle = th.primary; g.beginPath(); g.arc(boxW - 68, 531, 24, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#030712'; g.beginPath(); g.moveTo(boxW - 75, 522); g.lineTo(boxW - 57, 531); g.lineTo(boxW - 75, 540); g.closePath(); g.fill();
+
+  if (p >= 0.45 && state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('pop'); }
+  g.restore();
+}
+
+// 7. CHECKLIST — Zero Z-Fighting Crisp Animated Checkboxes!
+function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
+  const items = (sc.items && sc.items.length ? sc.items : ['Bước 1', 'Bước 2', 'Bước 3']).slice(0, 4);
+  const count = items.length;
+  const rowW = SAFE.width - 14;
+  const rowH = count >= 4 ? 142 : 168;
+  const gap = count >= 4 ? 22 : 28;
+  const totalH = count * rowH + (count - 1) * gap;
+  const startY = contentTop + (SAFE.bottom - contentTop - totalH) / 2 + py;
+  const stepSpan = 0.70 / Math.max(1, count);
+
+  items.forEach((rawTxt, idx) => {
+    const txt = String(rawTxt).replace(/^\d+[\.)]\s*/, '');
+    const appearAt = 0.04 + idx * stepSpan;
+    const tickAt = appearAt + stepSpan * 0.42;
+    const enter = easeOutBack(clamp01((p - appearAt) * 5.8));
+    const tickProg = clamp01((p - tickAt) * 5.5);
+
+    if (p < appearAt && state.isPlaying) return;
+    if (tickProg > 0.25 && state.isPlaying && state.lastPopStep < idx) {
+      state.lastPopStep = idx;
+      playSfx(idx === count - 1 ? 'chime' : 'pop');
     }
-  }
 
-  // 4. Optional Bare Keyword Burst (100% Contrast — NEVER fades out at end of scene! Safely ABOVE 20% bottom zone!)
-  const chkKw = document.getElementById('chkKeywords');
-  if ((!chkKw || chkKw.checked) && sc.layout !== 'closing_quote') {
-    const kws = (Array.isArray(sc.keywords) && sc.keywords.length ? sc.keywords : []).slice(0, 3);
-    if (kws.length) {
-      const idx = Math.min(kws.length - 1, Math.floor(state.sceneProgress * kws.length));
-      const localP = state.sceneProgress * kws.length - idx;
-      const text = String(kws[idx]).toUpperCase();
-      const pop = easeOutBack(clamp01(localP * 6.0));
-      const scale = 0.88 + pop * 0.12;
+    const ry = startY + idx * (rowH + gap);
+    const ticked = tickProg > 0.05;
 
-      context.save();
-      context.translate(540, SAFE_BOT_Y - 56); // y = 1480, safely above 1536 (bottom 20%)
-      context.scale(scale, scale);
-      // Full contrast held to the very end (NO fade-out!)
-      let kwSize = 54;
-      context.font = `900 ${kwSize}px "Be Vietnam Pro", sans-serif`;
-      while (context.measureText(text).width > 900 && kwSize > 34) {
-        kwSize -= 4;
-        context.font = `900 ${kwSize}px "Be Vietnam Pro", sans-serif`;
-      }
-      context.shadowColor = 'rgba(0,0,0,0.85)'; context.shadowBlur = 18;
-      const kwModeEl = document.getElementById('keywordColorMode');
-      const kwMode = (kwModeEl && kwModeEl.value) || 'white';
-      const words = text.split(/\s+/);
-      if (kwMode === 'split' && words.length >= 2) {
-        const first = words.slice(0, -1).join(' ') + ' ';
-        const last = words[words.length - 1];
-        let cx = -context.measureText(first + last).width / 2;
-        context.textAlign = 'left';
-        context.fillStyle = '#ffffff'; context.fillText(first, cx, 0); cx += context.measureText(first).width;
-        context.fillStyle = th.primary; context.fillText(last, cx, 0);
-      } else {
-        context.textAlign = 'center';
-        context.fillStyle = kwMode === 'theme' ? th.primary : '#ffffff';
-        context.fillText(text, 0, 0);
-      }
-      context.restore();
+    g.save();
+    g.translate(SAFE.cx + px, ry + rowH / 2);
+    g.scale(0.84 + enter * 0.16, 0.84 + enter * 0.16);
+    drawGlassCard(g, -rowW / 2, -rowH / 2, rowW, rowH, 24, ticked ? th.cardBgTop : th.cardBg, ticked ? th.primary : th.cardBorder, ticked ? 4.5 : 3);
+
+    // Checkbox Circle (pure 2D vector = ZERO diagonal glitch!)
+    const ccx = -rowW / 2 + 64, ccy = 0, r = 32;
+    g.fillStyle = ticked ? th.primary : 'rgba(255,255,255,0.06)';
+    g.beginPath(); g.arc(ccx, ccy, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = th.primary; g.lineWidth = 4; g.stroke();
+
+    if (ticked) {
+      g.strokeStyle = '#030712'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath();
+      const s1 = clamp01(tickProg * 2), s2 = clamp01((tickProg - 0.5) * 2);
+      const x0 = ccx - 13, y0 = ccy + 1, x1 = ccx - 3, y1 = ccy + 12, x2 = ccx + 15, y2 = ccy - 10;
+      g.moveTo(x0, y0); g.lineTo(x0 + (x1 - x0) * s1, y0 + (y1 - y0) * s1);
+      if (s2 > 0) g.lineTo(x1 + (x2 - x1) * s2, y1 + (y2 - y1) * s2);
+      g.stroke();
+    } else {
+      g.font = '800 28px "JetBrains Mono", monospace';
+      g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(`${idx + 1}`, ccx, ccy + 1);
     }
-  }
 
-  // 5. Preview-ONLY Safe Zone Guide Overlay (NEVER drawn during export!)
+    // Bold readable text
+    g.font = '800 38px "Be Vietnam Pro", sans-serif';
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const lines = wrapLines(g, txt, rowW - 148).slice(0, 2);
+    if (lines.length === 1) g.fillText(lines[0], -rowW / 2 + 122, 2);
+    else { g.fillText(lines[0], -rowW / 2 + 122, -20); g.fillText(lines[1], -rowW / 2 + 122, 24); }
+    g.restore();
+  });
+}
+
+// 8. CLOSING QUOTE — Open 3D Space, Immediate Quote Reveal + Next Part CTA!
+function drawClosingQuoteForeground(g, sc, th, p, px, py) {
+  const cx = SAFE.cx + px;
+  const fullQuote = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
+  const quoteStr = revealWordsByProgress(fullQuote, 0.0, 0.36, p) || fullQuote.split(/\s+/)[0];
+  const accent = (sc.accent || '').trim();
+
+  // Quote appears IMMEDIATELY (no blank screen at start of scene!)
+  g.save();
+  g.font = '900 66px "Be Vietnam Pro", sans-serif';
+  g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 22;
+  g.textBaseline = 'alphabetic';
+  const qLines = wrapLines(g, quoteStr, SAFE.width - 24).slice(0, 3);
+  const startY = 760 - (qLines.length - 1) * 34 + py;
+
+  qLines.forEach((ln, idx) => {
+    const ly = startY + idx * 84;
+    if (accent && ln.toLowerCase().includes(accent.toLowerCase())) {
+      const pos = ln.toLowerCase().indexOf(accent.toLowerCase());
+      const b = ln.slice(0, pos), m = ln.slice(pos, pos + accent.length), a = ln.slice(pos + accent.length);
+      let x = cx - g.measureText(ln).width / 2;
+      g.textAlign = 'left';
+      g.fillStyle = '#ffffff'; g.fillText(b, x, ly); x += g.measureText(b).width;
+      g.fillStyle = th.primary; g.fillText(m, x, ly); x += g.measureText(m).width;
+      g.fillStyle = '#ffffff'; g.fillText(a, x, ly);
+    } else {
+      g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.fillText(ln, cx, ly);
+    }
+  });
+  g.restore();
+
+  // Next Episode CTA Card (pops in at 40% synced with "Theo dõi để xem phần 2...")
+  const ctaIn = easeOutBack(clamp01((p - 0.40) * 5.2));
+  if (ctaIn > 0.01) {
+    if (state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
+    const nextTopic = (state.nextTopic || 'Mẹo tiếp theo').trim();
+    const boxW = SAFE.width - 30, boxH = 166;
+    g.save();
+    g.translate(cx, 1140 + py);
+    g.scale(0.86 + ctaIn * 0.14, 0.86 + ctaIn * 0.14);
+    const cGrad = g.createLinearGradient(-boxW / 2, 0, boxW / 2, 0);
+    cGrad.addColorStop(0, th.deep); cGrad.addColorStop(1, th.primary);
+    drawGlassCard(g, -boxW / 2, -boxH / 2, boxW, boxH, 28, cGrad, 'rgba(255,255,255,0.65)', 3.5, th.primary);
+
+    g.font = '800 26px "Be Vietnam Pro", sans-serif';
+    g.fillStyle = 'rgba(255,255,255,0.92)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('THEO DÕI ĐỂ XEM PHẦN TIẾP THEO:', 0, -34);
+
+    g.font = '900 38px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff';
+    const tLines = wrapLines(g, nextTopic, boxW - 54).slice(0, 2);
+    tLines.forEach((ln, i) => g.fillText(ln, 0, (tLines.length === 1 ? 26 : 16) + i * 44));
+    g.restore();
+  }
+}
+
+function drawSafeZoneGuide(g) {
   const chkSafe = document.getElementById('chkSafeZone');
-  if (chkSafe && chkSafe.checked && !state.isExporting) {
-    context.fillStyle = 'rgba(239, 68, 68, 0.16)';
-    context.fillRect(0, 0, 1080, SAFE_TOP_Y);
-    context.fillRect(0, SAFE_BOT_Y, 1080, 1920 - SAFE_BOT_Y);
-    context.fillStyle = 'rgba(245, 158, 11, 0.12)';
-    context.fillRect(955, 960, 125, SAFE_BOT_Y - 960);
+  if (!chkSafe || !chkSafe.checked || state.isExporting) return;
+  g.save();
+  g.fillStyle = 'rgba(239, 68, 68, 0.18)';
+  g.fillRect(0, 0, 1080, SAFE.top);
+  g.fillRect(0, SAFE.bottom, 1080, 1920 - SAFE.bottom);
+  g.fillStyle = 'rgba(245, 158, 11, 0.16)';
+  g.fillRect(0, SAFE.top, SAFE.left, SAFE.bottom - SAFE.top);
+  g.fillRect(SAFE.right, SAFE.top, 1080 - SAFE.right, SAFE.bottom - SAFE.top);
 
-    context.strokeStyle = 'rgba(248, 113, 113, 0.85)';
-    context.lineWidth = 4;
-    context.setLineDash([18, 12]);
-    context.beginPath();
-    context.moveTo(0, SAFE_TOP_Y); context.lineTo(1080, SAFE_TOP_Y);
-    context.moveTo(0, SAFE_BOT_Y); context.lineTo(1080, SAFE_BOT_Y);
-    context.stroke();
-    context.setLineDash([]);
+  g.strokeStyle = '#34d399'; g.lineWidth = 4; g.setLineDash([16, 10]);
+  g.strokeRect(SAFE.left, SAFE.top, SAFE.width, SAFE.bottom - SAFE.top);
+  g.setLineDash([]);
 
-    context.font = '800 28px "JetBrains Mono", monospace';
-    context.fillStyle = '#fca5a5'; context.textAlign = 'center';
-    context.fillText('VÙNG TRỐNG 18% TRÊN (UI TIKTOK / REELS)', 540, 180);
-    context.fillText('VÙNG TRỐNG 20% DƯỚI (CAPTION / NÚT)', 540, 1735);
-  }
-
-  context.restore();
+  g.font = '800 26px "JetBrains Mono", monospace';
+  g.fillStyle = '#fca5a5'; g.textAlign = 'center';
+  g.fillText('TRỐNG 18% TRÊN', 540, 180);
+  g.fillText('TRỐNG 20% DƯỚI (CAPTION / NÚT)', 540, 1730);
+  g.restore();
 }
 
-function draw2DFallbackStage(context, sc, th, dt) {
-  const grad = context.createRadialGradient(540, 900, 40, 540, 900, 1080);
+function draw2DFallbackBg(g, th, dt) {
+  const grad = g.createRadialGradient(540, 900, 40, 540, 900, 1080);
   grad.addColorStop(0, th.bgCenter); grad.addColorStop(0.55, th.bgMid); grad.addColorStop(1, th.bgOuter);
-  context.fillStyle = grad; context.fillRect(0, 0, 1080, 1920);
-  context.fillStyle = th.primary;
+  g.fillStyle = grad; g.fillRect(0, 0, 1080, 1920);
+  g.fillStyle = th.primary;
   state.fallbackParticles.forEach(pt => {
     pt.y -= pt.vy * dt;
     if (pt.y < -20) { pt.y = 1940; pt.x = Math.random() * 1080; }
-    context.save(); context.globalAlpha = pt.alpha;
-    context.beginPath(); context.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); context.fill();
-    context.restore();
+    g.save(); g.globalAlpha = pt.alpha; g.beginPath(); g.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); g.fill(); g.restore();
   });
 }
 
 /* ==========================================================================
-   MASTER RENDER LOOP (WITH 2s HOOK PUNCH & MID-VIDEO ZOOM/RHYTHM SHIFT!)
+   MASTER RENDER LOOP (ZERO LAG — 3D BG @ 540x960 + NATIVE 1080x1920 2D FG)
    ========================================================================== */
-let lastBackdropPaintSec = -1;
-
 function triggerSceneCameraCut(sceneIndex) {
   const side = sceneIndex % 2 === 0 ? 1 : -1;
   if (sceneIndex === 0) {
-    // Strong 2-second Hook impact punch!
-    state.cameraImpulse.z = 3.8;
-    state.cameraImpulse.x = 0;
-    state.cameraImpulse.y = -0.3;
-    state.cameraImpulse.roll = 0.045;
+    state.cameraImpulse.z = 3.2; state.cameraImpulse.x = 0; state.cameraImpulse.y = -0.25;
     state.shockwave = { active: true, startSec: performance.now() * 0.001 };
   } else {
-    state.cameraImpulse.z = 1.65;
-    state.cameraImpulse.x = side * 0.78;
-    state.cameraImpulse.y = ((sceneIndex % 3) - 1) * 0.25;
-    state.cameraImpulse.roll = side * 0.024;
+    state.cameraImpulse.z = 1.4; state.cameraImpulse.x = side * 0.65; state.cameraImpulse.y = ((sceneIndex % 3) - 1) * 0.2;
   }
-
   if (window.gsap && typeof window.gsap.to === 'function') {
     try {
       window.gsap.killTweensOf(state.cameraImpulse);
-      window.gsap.to(state.cameraImpulse, {
-        z: 0, x: 0, y: 0, roll: 0,
-        duration: sceneIndex === 0 ? 0.85 : 0.45,
-        ease: sceneIndex === 0 ? 'back.out(1.4)' : 'power4.out'
-      });
+      window.gsap.to(state.cameraImpulse, { z: 0, x: 0, y: 0, duration: sceneIndex === 0 ? 0.8 : 0.42, ease: 'power3.out' });
     } catch (e) {}
   }
 }
@@ -2785,114 +2225,106 @@ function renderCompositeFrame(nowTs, dt) {
     state.lastTriggeredScene = state.activeSceneIdx;
     state.lastPopStep = -1;
     triggerSceneCameraCut(state.activeSceneIdx);
-    if (state.activeSceneIdx === 0) {
-      playSfx('sub_hit');
-      playSfx('riser');
-    } else {
-      playSfx('whoosh');
-    }
+    if (state.activeSceneIdx === 0) { playSfx('sub_hit'); playSfx('riser'); }
+    else playSfx('whoosh');
   }
 
   if (!window.gsap) {
-    const damp = Math.pow(0.04, Math.min(0.1, dt));
-    state.cameraImpulse.z *= damp; state.cameraImpulse.x *= damp;
-    state.cameraImpulse.y *= damp; state.cameraImpulse.roll *= damp;
+    const damp = Math.pow(0.05, Math.min(0.1, dt));
+    state.cameraImpulse.z *= damp; state.cameraImpulse.x *= damp; state.cameraImpulse.y *= damp;
   }
 
-  ctx.clearRect(0, 0, 1080, 1920);
-
-  // Mid-video zoom & rhythm shift (42% .. 76% of video duration!)
   const videoFrac = state.totalDuration > 0 ? clamp01(state.currentTime / state.totalDuration) : 0;
-  const inHookBurst = state.isPlaying && state.currentTime < 2.0;
-  const midShift = Math.sin(clamp01((videoFrac - 0.36) / 0.44) * Math.PI); // smooth 0 -> 1 -> 0 zoom arc at mid-video!
+  const inHook = state.isPlaying && state.currentTime < 2.0;
+  const midShift = Math.sin(clamp01((videoFrac - 0.35) / 0.45) * Math.PI);
 
+  // Smooth phase accumulation (ZERO camera jitter!)
+  const isSteady = sc.layout === 'chat_prompt' || Boolean(sc.mediaType);
+  state.camOrbitPhase += dt * (isSteady ? 0.22 : (0.48 + midShift * 0.14));
+  const camX = Math.sin(state.camOrbitPhase) * (isSteady ? 0.18 : (0.42 + midShift * 0.22)) + state.cameraImpulse.x;
+  const camY = Math.cos(state.camOrbitPhase * 0.8) * (isSteady ? 0.08 : 0.18) + state.cameraImpulse.y;
+
+  // 1. Render lightweight 3D depth background
   if (state.webglReady && !state.webglLost && renderer && scene3d && camera) {
     try {
-      const wantKey = `${state.theme}_${state.activeSceneIdx}_${sc.layout}_${sc.mediaType || 'none'}_${sc.title}_${sc.stat}_${sc.note}_${sc.beforeText}_${sc.afterText}_${sc.prompt}_${(sc.items || []).join('|')}_${state.nextTopic}`;
-      if (activeSceneKey !== wantKey) {
-        activeSceneKey = wantKey;
-        buildSceneIn3D(sc, th);
-      }
+      camera.position.set(camX, camY, CAM_Z - midShift * 0.85 + state.cameraImpulse.z);
+      camera.lookAt(0, 0, 0);
 
-      // Gently animate volumetric light beams on backdrop (~12fps for silky efficiency)
-      if (backdropCanvas && backdropMesh && (lastBackdropPaintSec < 0 || Math.abs(elapsedSec - lastBackdropPaintSec) > 0.11)) {
-        lastBackdropPaintSec = elapsedSec;
-        paintVolumetricBackdrop(backdropCanvas, th, elapsedSec);
-        backdropMesh.material.map.needsUpdate = true;
-      }
-
-      // Dynamic camera: accumulate phase smoothly (ZERO FM jitter!) & stabilize chat_prompt for easy reading/screenshotting
-      const isSteadyRead = sc.layout === 'chat_prompt' || Boolean(sc.mediaType);
-      const orbitSpeed = isSteadyRead ? 0.24 : (0.52 + midShift * 0.16);
-      state.camOrbitPhase += dt * orbitSpeed;
-      const orbitAmp = isSteadyRead ? 0.16 : (0.42 + midShift * 0.28);
-      const midZoomPull = isSteadyRead ? -midShift * 0.45 : -midShift * 1.05;
-      const hookZoomKick = inHookBurst ? -Math.sin((state.currentTime / 2.0) * Math.PI) * 0.55 : 0;
-
-      camera.position.x = Math.sin(state.camOrbitPhase) * orbitAmp + state.cameraImpulse.x;
-      camera.position.y = Math.cos(state.camOrbitPhase * 0.82) * (isSteadyRead ? 0.10 : 0.22) + state.cameraImpulse.y;
-      camera.position.z = CAM_Z + midZoomPull + hookZoomKick + state.cameraImpulse.z;
-      camera.lookAt(0, 0.0, 0);
-      camera.rotation.z += state.cameraImpulse.roll + (isSteadyRead ? 0 : midShift * Math.sin(state.camOrbitPhase * 0.9) * 0.012);
-
-      // Dual corridor grids accelerate during 2s hook & mid-video rhythm shift
-      const gridSpeed = state.isPlaying ? (inHookBurst ? 1.15 : (0.55 + midShift * 0.42)) : 0.16;
-      if (floorGridMesh && floorGridMesh.material.map) floorGridMesh.material.map.offset.y -= dt * gridSpeed;
-      if (ceilingGridMesh && ceilingGridMesh.material.map) ceilingGridMesh.material.map.offset.y += dt * gridSpeed * 0.75;
-
-      // Drift 3D architectural glass monoliths
-      bgMonoliths.forEach(p => {
-        const u = p.userData;
-        p.position.y = u.baseY + Math.sin(elapsedSec * 0.55 + u.idx * 1.6) * 0.28;
-        p.rotation.y = u.baseRy + Math.sin(elapsedSec * 0.35 + u.idx) * 0.12;
+      beamMeshes.forEach((bm, i) => {
+        bm.position.x = (i === 0 ? -2.2 : 2.2) + Math.sin(elapsedSec * 0.35 + i * 2.5) * 2.8;
       });
 
-      // Expanding 3D shockwave ring on Hook burst
+      const gridSpd = state.isPlaying ? (inHook ? 1.1 : (0.52 + midShift * 0.35)) : 0.14;
+      if (floorGridMesh && floorGridMesh.material.map) floorGridMesh.material.map.offset.y -= dt * gridSpd;
+      if (ceilingGridMesh && ceilingGridMesh.material.map) ceilingGridMesh.material.map.offset.y += dt * gridSpd * 0.7;
+
+      bgMonoliths.forEach(p => {
+        const u = p.userData;
+        p.position.y = u.baseY + Math.sin(elapsedSec * 0.5 + u.idx * 1.5) * 0.24;
+        p.rotation.y = u.baseRy + Math.sin(elapsedSec * 0.3 + u.idx) * 0.10;
+      });
+
       if (shockRingMesh && state.shockwave.active) {
         const age = elapsedSec - state.shockwave.startSec;
-        if (age >= 0 && age < 1.1) {
-          const sp = easeOutCubic(age / 1.1);
+        if (age >= 0 && age < 1.0) {
+          const sp = easeOutCubic(age);
           shockRingMesh.scale.setScalar(0.35 + sp * 2.4);
-          shockRingMesh.material.opacity = (1 - sp) * 0.72;
+          shockRingMesh.material.opacity = (1 - sp) * 0.65;
         } else {
           shockRingMesh.material.opacity = 0;
           state.shockwave.active = false;
         }
       }
 
-      // Dual parallax bokeh dust (background + foreground lens depth)
       const moveDust = (pts, spd, zMin, zMax) => {
         if (!pts) return;
         const arr = pts.geometry.attributes.position.array;
-        for (let i = 2; i < arr.length; i += 3) {
-          arr[i] += spd;
-          if (arr[i] > zMax) arr[i] = zMin;
-        }
+        for (let i = 2; i < arr.length; i += 3) { arr[i] += spd; if (arr[i] > zMax) arr[i] = zMin; }
         pts.geometry.attributes.position.needsUpdate = true;
       };
-      const dustMult = state.isPlaying ? (inHookBurst ? 2.0 : (1.0 + midShift * 0.7)) : 0.28;
-      moveDust(bgBokehPoints, 0.045 * dustMult, -13, -1.5);
-      moveDust(fgBokehPoints, 0.075 * dustMult, 2.2, 6.6);
-
-      if (activeController && typeof activeController.update === 'function') {
-        activeController.update(state.sceneProgress, elapsedSec);
-      }
+      const mult = state.isPlaying ? (inHook ? 1.8 : 1.0) : 0.25;
+      moveDust(bgBokehPoints, 0.042 * mult, -13, -1.5);
+      moveDust(fgBokehPoints, 0.068 * mult, 2.2, 6.2);
 
       renderer.render(scene3d, camera);
       ctx.drawImage(webglCanvas, 0, 0, 1080, 1920);
     } catch (e) {
       state.webglLost = true;
       updateLibStatusBadge();
-      draw2DFallbackStage(ctx, sc, th, dt);
+      draw2DFallbackBg(ctx, th, dt);
     }
   } else {
-    draw2DFallbackStage(ctx, sc, th, dt);
+    draw2DFallbackBg(ctx, th, dt);
   }
 
-  // Safe-zone typography (18% top clear, 20% bottom clear, 100% contrast to end)
-  drawSafeZoneTypography(ctx, sc, th);
+  // 2. Render crisp 1080x1920 foreground motion graphics with gentle camera-linked parallax
+  const px = -camX * (isSteady ? 5 : 14);
+  const py = camY * (isSteady ? 5 : 14);
+  const contentTop = drawSceneHeader(ctx, sc, th, state.sceneProgress, px, py);
 
-  // External preview controls (outside canvas)
+  if (sc.mediaType && (sc.videoEl || sc.imageObj)) {
+    drawRealMediaForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
+  } else if (sc.layout === 'big_stat') {
+    drawBigStatForeground(ctx, sc, th, state.sceneProgress, elapsedSec, px, py);
+  } else if (sc.layout === 'bar_chart') {
+    drawBarChartForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
+  } else if (sc.layout === 'growth_line') {
+    drawGrowthLineForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
+  } else if (sc.layout === 'tree_branch') {
+    drawTreeBranchForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
+  } else if (sc.layout === 'before_after') {
+    drawBeforeAfterForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
+  } else if (sc.layout === 'chat_prompt') {
+    drawChatPromptForeground(ctx, sc, th, state.sceneProgress, elapsedSec, contentTop, px, py);
+  } else if (sc.layout === 'checklist') {
+    drawChecklistForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
+  } else {
+    drawClosingQuoteForeground(ctx, sc, th, state.sceneProgress, px, py);
+  }
+
+  drawSafeZoneGuide(ctx);
+
+  // External preview controls
   const overlayBadge = document.getElementById('sceneOverlayBadge');
   if (overlayBadge) overlayBadge.textContent = `${formatTime(state.currentTime)} / ${formatTime(state.totalDuration)}`;
   if (!state.isScrubbing) {
@@ -2906,7 +2338,7 @@ function renderCompositeFrame(nowTs, dt) {
 }
 
 /* ==========================================================================
-   WEB AUDIO ENGINE (MIC RECORDING + AUDIO FILE IMPORT + 8 SFX + KEEP-ALIVE)
+   WEB AUDIO ENGINE (MIC + AUDIO IMPORT + SILENCE AUTO-SYNC + 5 CLEAN SFX)
    ========================================================================== */
 function ensureAudioCtx() {
   try {
@@ -2946,160 +2378,127 @@ function playSfx(type, destNode) {
   try {
     const ac = ensureAudioCtx();
     if (!ac) return;
-    const targets = destNode
-      ? [destNode]
-      : (state.exportAudioDest && state.exportAudioDest !== ac.destination
-        ? [ac.destination, state.exportAudioDest]
-        : [ac.destination]);
+    const targets = destNode ? [destNode]
+      : (state.exportAudioDest && state.exportAudioDest !== ac.destination ? [ac.destination, state.exportAudioDest] : [ac.destination]);
     const connectAll = node => targets.forEach(t => node.connect(t));
     const now = ac.currentTime;
 
     if (type === 'sub_hit') {
       const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(145, now); osc.frequency.exponentialRampToValueAtTime(36, now + 0.38);
-      g.gain.setValueAtTime(0.42, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.44);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.36);
+      g.gain.setValueAtTime(0.38, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.42);
     } else if (type === 'whoosh') {
-      const sz = Math.max(1, Math.floor(ac.sampleRate * 0.2));
+      const sz = Math.max(1, Math.floor(ac.sampleRate * 0.18));
       const buf = ac.createBuffer(1, sz, ac.sampleRate);
       const d = buf.getChannelData(0); for (let i = 0; i < sz; i++) d[i] = Math.random() * 2 - 1;
       const n = ac.createBufferSource(); n.buffer = buf;
       const f = ac.createBiquadFilter(); f.type = 'bandpass';
-      f.frequency.setValueAtTime(340, now); f.frequency.exponentialRampToValueAtTime(2200, now + 0.1); f.frequency.exponentialRampToValueAtTime(420, now + 0.2);
-      const g = ac.createGain(); g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(0.18, now + 0.07); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      f.frequency.setValueAtTime(340, now); f.frequency.exponentialRampToValueAtTime(2000, now + 0.09); f.frequency.exponentialRampToValueAtTime(420, now + 0.18);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(0.16, now + 0.06); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       n.connect(f); f.connect(g); connectAll(g); n.start(now);
     } else if (type === 'pop') {
       const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
-      g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.1);
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(960, now + 0.07);
+      g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.09);
     } else if (type === 'chime') {
       [587.33, 880, 1174.66].forEach((fr, i) => {
         const osc = ac.createOscillator(), g = ac.createGain();
         osc.type = 'sine'; osc.frequency.setValueAtTime(fr, now + i * 0.05);
-        g.gain.setValueAtTime(0.13, now + i * 0.05); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.32);
-        osc.connect(g); connectAll(g); osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.34);
+        g.gain.setValueAtTime(0.12, now + i * 0.05); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.3);
+        osc.connect(g); connectAll(g); osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.32);
       });
     } else if (type === 'riser') {
       const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(620, now + 0.32);
-      g.gain.setValueAtTime(0.02, now); g.gain.linearRampToValueAtTime(0.14, now + 0.26); g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.35);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.3);
+      g.gain.setValueAtTime(0.02, now); g.gain.linearRampToValueAtTime(0.13, now + 0.24); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.34);
     }
   } catch (e) {}
 }
 
 async function decodeAndAttachAudio(arrayBuffer, labelName) {
   const ac = ensureAudioCtx();
-  if (!ac) {
-    setAudioStatus('⚠️ Trình duyệt không hỗ trợ AudioContext.', false);
-    return;
-  }
+  if (!ac) return setAudioStatus('⚠️ Trình duyệt không hỗ trợ AudioContext.', false);
   if (ac.state === 'suspended') { try { await ac.resume(); } catch (e) {} }
   const decoded = await ac.decodeAudioData(arrayBuffer.slice(0));
   state.audioBuffer = decoded;
   state.audioFileName = labelName;
   const rate = getSelectedSpeed();
   state.playbackRate = rate;
+
+  let snapped = false;
   if (state.scenes.length > 0) {
-    syncScenesToAudioDuration(decoded.duration, rate);
+    snapped = autoSyncScenesBySilence(decoded, rate);
+    if (!snapped) syncScenesToAudioDuration(decoded.duration, rate);
     renderSceneEditorList();
   }
   const effSec = decoded.duration / rate;
-  setAudioStatus(`✅ Đã nạp "${labelName}" (${effSec.toFixed(1)}s @ ${rate}x). Xuất MP4 sẽ trộn sẵn giọng này + SFX.`, true);
-  showToast(`Đã nạp giọng "${labelName}"!`);
+  setAudioStatus(`✅ Đã nạp "${labelName}" (${effSec.toFixed(1)}s @ ${rate}x • ${snapped ? 'đã tự khớp theo khoảng lặng thoại' : 'chia tỷ lệ theo độ dài câu'}).`, true);
+  showToast(`Đã nạp giọng & khớp ${state.scenes.length} cảnh!`);
 }
 
 async function handleAudioFileUpload(file) {
   if (!file) return;
   setAudioStatus(`⏳ Đang giải mã "${file.name}"...`, false);
-  try {
-    await decodeAndAttachAudio(await file.arrayBuffer(), file.name);
-  } catch (err) {
-    setAudioStatus(`⚠️ Không giải mã được "${file.name}": ${err.message || err}`, false);
-    showToast('Không đọc được file âm thanh này.');
-  }
+  try { await decodeAndAttachAudio(await file.arrayBuffer(), file.name); }
+  catch (err) { setAudioStatus(`⚠️ Không đọc được "${file.name}": ${err.message || err}`, false); }
 }
 
 async function toggleMicRecording() {
   const btn = document.getElementById('btnRecordMic');
-  if (state.isRecordingMic && state.micRecorder) {
-    try { state.micRecorder.stop(); } catch (e) {}
-    return;
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    return showToast('Trình duyệt không hỗ trợ thu âm micro trực tiếp.');
-  }
+  if (state.isRecordingMic && state.micRecorder) { try { state.micRecorder.stop(); } catch (e) {} return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showToast('Trình duyệt không hỗ trợ thu âm micro.');
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    state.micStream = stream;
-    state.micChunks = [];
+    state.micStream = stream; state.micChunks = [];
     const rec = new MediaRecorder(stream);
-    state.micRecorder = rec;
-    state.isRecordingMic = true;
+    state.micRecorder = rec; state.isRecordingMic = true;
     rec.ondataavailable = e => { if (e.data && e.data.size > 0) state.micChunks.push(e.data); };
     rec.onstop = async () => {
       state.isRecordingMic = false;
-      if (state.micStream) {
-        state.micStream.getTracks().forEach(t => t.stop());
-        state.micStream = null;
-      }
-      if (btn) { btn.className = 'btn btn-xs btn-primary'; btn.textContent = '🎙️ Thu giọng thật'; }
+      if (state.micStream) { state.micStream.getTracks().forEach(t => t.stop()); state.micStream = null; }
+      if (btn) { btn.className = 'btn btn-xs btn-primary'; btn.textContent = '🎙️ Thu giọng'; }
       const blob = new Blob(state.micChunks, { type: rec.mimeType || 'audio/webm' });
-      try {
-        await decodeAndAttachAudio(await blob.arrayBuffer(), 'Giọng thu trực tiếp');
-      } catch (err) {
-        setAudioStatus(`⚠️ Lỗi giải mã bản thu: ${err.message || err}`, false);
-      }
+      try { await decodeAndAttachAudio(await blob.arrayBuffer(), 'Giọng thu trực tiếp'); }
+      catch (err) { setAudioStatus(`⚠️ Lỗi giải mã bản thu: ${err.message || err}`, false); }
     };
     rec.start();
     if (btn) { btn.className = 'btn btn-xs btn-recording'; btn.textContent = '⏹ Dừng thu'; }
-    setAudioStatus('🔴 Đang thu giọng thật từ micro... bấm "Dừng thu" khi đọc xong.', false);
-    showToast('Đang thu âm giọng thật!');
+    setAudioStatus('🔴 Đang thu giọng thật... bấm "Dừng thu" khi đọc xong.', false);
   } catch (err) {
     state.isRecordingMic = false;
     setAudioStatus(`⚠️ Không mở được micro: ${err.message || err}`, false);
-    showToast('Hãy cấp quyền Micro cho trình duyệt để thu giọng.');
   }
 }
 
 function clearUserAudio() {
   stopPlayback();
-  state.audioBuffer = null;
-  state.audioFileName = '';
-  fitScenesTo25s(false);
-  setAudioStatus('Chưa nạp giọng — đang dùng nhịp chuẩn 20–30s + SFX.', false);
+  state.audioBuffer = null; state.audioFileName = '';
+  state.scenes.forEach(s => { s.duration = estimateSpeechDuration(s.voice || s.title); });
+  recalcTimeline(); renderSceneEditorList();
+  setAudioStatus('Chưa nạp giọng — đang dùng nhịp tự tính theo số từ lời thoại + SFX.', false);
   showToast('Đã gỡ file giọng đọc.');
 }
 
 /* ==========================================================================
-   SCRIPT PARSER, STRICT 5-LAYOUT ANTI-REPEAT & 3–5 HOOK VARIANTS ENGINE
+   SCRIPT PARSER (UNLIMITED SCENES • 8 VISUAL LAYOUTS • NO LENGTH LIMITS)
    ========================================================================== */
-const LEGACY_LAYOUT_MAP = {
-  editorial_card: 'chat_prompt',
-  ui_player: 'chat_prompt',
-  tag_cloud: 'chat_prompt',
-  split_clash: 'before_after',
-  split_compare: 'before_after',
-  bar_3d: 'big_stat',
-  mood_focus: 'big_stat',
-  spotlight_stat: 'big_stat',
-  node_3d: 'checklist',
-  ribbon_list: 'checklist',
-  wow_cta: 'closing_quote'
-};
-
 function pickNonRepeatingLayout(rawLayout, idx, total, prevLayout) {
-  let l = LEGACY_LAYOUT_MAP[rawLayout] || rawLayout || '';
+  let l = rawLayout || '';
   if (!LAYOUT_ORDER.includes(l)) {
     if (idx === 0) l = 'big_stat';
     else if (idx === total - 1) l = 'closing_quote';
-    else l = LAYOUT_ORDER[1 + ((idx - 1) % 3)]; // rotate before_after, chat_prompt, checklist
+    else {
+      const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist'];
+      l = visualPool[(idx - 1) % visualPool.length];
+    }
   }
   if (l === prevLayout) {
-    const midPool = ['big_stat', 'before_after', 'chat_prompt', 'checklist'];
-    const pos = midPool.indexOf(l);
-    l = midPool[(Math.max(0, pos) + 1) % midPool.length];
+    const altPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist'];
+    const pos = altPool.indexOf(l);
+    l = altPool[(Math.max(0, pos) + 1) % altPool.length];
   }
   return l;
 }
@@ -3109,16 +2508,24 @@ function normalizeScene(raw, idx, total, prevLayout) {
   const layout = pickNonRepeatingLayout(o.layout, idx, total, prevLayout);
   const title = String(o.title || `Điểm nhấn ${idx + 1}`).trim();
   const voice = String(o.voice || o.text || title).trim();
-  const items = Array.isArray(o.items)
-    ? o.items.map(s => String(s).trim()).filter(Boolean)
-    : typeof o.items === 'string'
-      ? o.items.split(/[;|]/).map(s => s.trim()).filter(Boolean)
-      : [];
-  const keywords = Array.isArray(o.keywords)
-    ? o.keywords.map(s => String(s).trim()).filter(Boolean)
-    : typeof o.keywords === 'string'
-      ? o.keywords.split(/[;|,]/).map(s => s.trim()).filter(Boolean)
-      : [];
+  const items = Array.isArray(o.items) ? o.items.map(s => String(s).trim()).filter(Boolean)
+    : typeof o.items === 'string' ? o.items.split(/[;|]/).map(s => s.trim()).filter(Boolean) : [];
+
+  const chartData = Array.isArray(o.chartData) && o.chartData.length
+    ? o.chartData.map(d => ({ label: String(d.label || '').trim(), value: Number(d.value) || 0, unit: String(d.unit || '') }))
+    : [
+        { label: 'Mức 1', value: 35, unit: '%' },
+        { label: 'Mức 2', value: 65, unit: '%' },
+        { label: 'Mức 3', value: 92, unit: '%' }
+      ];
+
+  const branches = Array.isArray(o.branches) && o.branches.length
+    ? o.branches.map(b => typeof b === 'string' ? { title: b, sub: '' } : { title: String(b.title || '').trim(), sub: String(b.sub || '').trim() })
+    : (items.length >= 2 ? items.slice(0, 4).map(it => ({ title: smartClauseTrim(it, 22), sub: '' })) : [
+        { title: 'Nhánh 1', sub: 'Ý cốt lõi thứ nhất' },
+        { title: 'Nhánh 2', sub: 'Ý cốt lõi thứ hai' },
+        { title: 'Nhánh 3', sub: 'Ý cốt lõi thứ ba' }
+      ]);
 
   return {
     layout,
@@ -3129,19 +2536,22 @@ function normalizeScene(raw, idx, total, prevLayout) {
       const pct = nums.find(n => n.isPct);
       if (pct) return `${pct.value}%`;
       if (nums.length) return String(nums[0].raw).toUpperCase();
-      return '1 MẸO';
+      return '3X';
     })(),
-    note: o.note ? String(o.note).trim() : (o.subNote ? String(o.subNote).trim() : (items[0] || smartClauseTrim(voice, 58))),
-    beforeLabel: o.beforeLabel ? String(o.beforeLabel).trim() : (o.leftTitle || 'TRƯỚC'),
-    beforeText: o.beforeText ? String(o.beforeText).trim() : (o.leftNote || items[0] || 'Cách cũ chưa tối ưu'),
-    afterLabel: o.afterLabel ? String(o.afterLabel).trim() : (o.rightTitle || 'SAU'),
-    afterText: o.afterText ? String(o.afterText).trim() : (o.rightNote || items[1] || 'Cách mới sắc gọn hơn'),
+    note: o.note ? String(o.note).trim() : (o.subNote ? String(o.subNote).trim() : smartClauseTrim(voice, 60)),
+    beforeLabel: o.beforeLabel ? String(o.beforeLabel).trim() : 'TRƯỚC',
+    beforeText: o.beforeText ? String(o.beforeText).trim() : (items[0] || smartClauseTrim(voice, 56)),
+    afterLabel: o.afterLabel ? String(o.afterLabel).trim() : 'SAU',
+    afterText: o.afterText ? String(o.afterText).trim() : (items[1] || smartClauseTrim(voice, 56)),
     chatHeader: o.chatHeader ? String(o.chatHeader).trim() : 'PROMPT DÙNG NGAY',
     prompt: o.prompt ? String(o.prompt).trim() : voice,
-    items: items.length ? items.slice(0, 4) : ['Bước 1: Xác định mục tiêu', 'Bước 2: Áp dụng mẫu', 'Bước 3: Kiểm tra lại'],
-    keywords,
+    items: items.length ? items.slice(0, 4) : ['Mục 1', 'Mục 2', 'Mục 3'],
+    chartData,
+    trendBadge: o.trendBadge ? String(o.trendBadge).trim() : '+100% TĂNG',
+    rootLabel: o.rootLabel ? String(o.rootLabel).trim() : 'CHỦ ĐỀ CHÍNH',
+    branches,
     voice,
-    duration: o.duration && Number(o.duration) > 0 ? Number(o.duration) : (idx === 0 ? 4.5 : idx === total - 1 ? 4.0 : 5.5),
+    duration: o.duration && Number(o.duration) > 0 ? Number(o.duration) : estimateSpeechDuration(voice),
     mediaType: o.mediaType || null,
     imageObj: o.imageObj || null,
     videoEl: o.videoEl || null
@@ -3170,19 +2580,15 @@ function parseScriptText(rawText) {
   return lines.map((ln, i) => {
     const clean = ln.replace(/^[-*•\d.)]+\s*/, '').trim();
     const parts = clean.split(/(?<=[.?!])\s+|:\s+/).map(s => s.trim()).filter(Boolean);
-    const shortTitle = smartClauseTrim(parts[0] || clean, 38);
-    const shortNote = smartClauseTrim(parts[1] || clean, 58);
-
-    // If last line mentions "phần 2", auto-sync state.nextTopic cleanly!
-    const p2Match = clean.match(/phần\s*(?:2|hai)\s*[:,-]?\s*(.+)/i);
+    const shortTitle = smartClauseTrim(parts[0] || clean, 40);
+    const shortNote = smartClauseTrim(parts[1] || clean, 60);
+    const p2Match = clean.match(/phần\s*(?:2|hai|tiếp theo)\s*[:,-]?\s*(.+)/i);
     if (i === lines.length - 1 && p2Match && p2Match[1]) {
       const autoNext = p2Match[1].replace(/[.!?]+$/, '').trim();
       state.nextTopic = autoNext;
       const nInp = document.getElementById('nextTopicInput');
       if (nInp) nInp.value = autoNext;
     }
-
-    // Extract comma/colon items for checklist or before/after so plain-text paste never shows dummy placeholders
     const commaParts = (parts[1] || clean).split(/,|;|\bvà\b/i).map(s => s.replace(/[.!?]+$/, '').trim()).filter(s => s.length >= 4);
     const sc = normalizeScene({
       title: shortTitle,
@@ -3202,7 +2608,7 @@ function recalcTimeline() {
   let acc = 0;
   state.scenes.forEach(sc => {
     sc.startTime = acc;
-    acc += Math.max(1.5, Number(sc.duration) || 5.0);
+    acc += Math.max(1.2, Number(sc.duration) || 4.5);
     sc.endTime = acc;
   });
   state.totalDuration = Math.max(0.1, acc);
@@ -3210,26 +2616,12 @@ function recalcTimeline() {
   if (cntBadge) cntBadge.textContent = `${state.scenes.length} cảnh`;
   const durBadge = document.getElementById('durationWarnBadge');
   if (durBadge) {
-    const ok = state.totalDuration >= 19.5 && state.totalDuration <= 30.5;
-    durBadge.className = ok ? 'mini-badge' : 'mini-badge mini-badge-warn';
-    durBadge.textContent = `${state.totalDuration.toFixed(1)}s • ${ok ? 'Chuẩn 20–30s' : 'Nên giữ 20–30s'}`;
+    const mins = Math.floor(state.totalDuration / 60);
+    const remSec = (state.totalDuration % 60).toFixed(1);
+    const label = mins > 0 ? `${mins}p ${remSec}s` : `${state.totalDuration.toFixed(1)}s`;
+    durBadge.className = 'mini-badge';
+    durBadge.textContent = `${state.scenes.length} cảnh • ${label}`;
   }
-}
-
-function fitScenesTo25s(notify = true) {
-  if (!state.scenes.length) return;
-  const target = 25.0;
-  const per = +(target / state.scenes.length).toFixed(1);
-  state.scenes.forEach((s, i) => {
-    s.duration = i === 0 ? 4.5 : (i === state.scenes.length - 1 ? 4.0 : Math.max(3.5, per));
-  });
-  // Normalize cleanly to ~25s
-  const sum = state.scenes.reduce((a, b) => a + b.duration, 0);
-  const scale = target / Math.max(1, sum);
-  state.scenes.forEach(s => { s.duration = Math.max(2.5, +(s.duration * scale).toFixed(1)); });
-  recalcTimeline();
-  renderSceneEditorList();
-  if (notify) showToast('Đã căn chuẩn tổng thời lượng ~25 giây!');
 }
 
 function syncScenesToAudioDuration(audioDurSec, rate) {
@@ -3237,7 +2629,7 @@ function syncScenesToAudioDuration(audioDurSec, rate) {
   const totalChars = state.scenes.reduce((sum, s) => sum + Math.max(8, (s.voice || s.title || '').length), 0);
   state.scenes.forEach(s => {
     const share = Math.max(8, (s.voice || s.title || '').length) / totalChars;
-    s.duration = Math.max(1.8, +(eff * share).toFixed(2));
+    s.duration = Math.max(1.4, +(eff * share).toFixed(2));
   });
   recalcTimeline();
 }
@@ -3245,55 +2637,19 @@ function syncScenesToAudioDuration(audioDurSec, rate) {
 function generateHookVariantsFromCurrentScript() {
   const s0 = state.scenes[0];
   if (!s0) return;
-  const coreTitle = (s0.title || 'Mẹo làm nhanh hơn').slice(0, 36);
-  const stat = s0.stat || '80%';
-  const note = (s0.note || 'Thử đổi đúng 1 bước này ngay hôm nay').slice(0, 58);
+  const coreTitle = smartClauseTrim(s0.title || 'Mẹo làm nhanh hơn', 38);
+  const stat = s0.stat || '3X';
+  const note = smartClauseTrim(s0.note || 'Thử đổi đúng quy trình này hôm nay', 58);
 
   state.hookVariants = [
-    {
-      label: 'Hook #1 • Số lớn',
-      layout: 'big_stat',
-      stat,
-      title: coreTitle,
-      accent: s0.accent || stat,
-      note,
-      keywords: s0.keywords && s0.keywords.length ? s0.keywords : [stat, 'XEM NGAY'],
-      voice: s0.voice || coreTitle
-    },
-    {
-      label: 'Hook #2 • Câu hỏi trực diện',
-      layout: 'big_stat',
-      stat: 'TẠI SAO?',
-      title: `Vẫn tốn giờ vì làm theo cách cũ?`,
-      accent: 'cách cũ?',
-      note: coreTitle,
-      keywords: ['CÁCH CŨ', 'ĐỔI NGAY'],
-      voice: `Tại sao làm mãi theo cách cũ vẫn tốn thời gian? ${s0.voice || ''}`.trim()
-    },
-    {
-      label: 'Hook #3 • Phản trực giác',
-      layout: 'big_stat',
-      stat: 'DỪNG LẠI',
-      title: `Đừng làm thủ công kiểu này nữa!`,
-      accent: 'kiểu này nữa!',
-      note: note,
-      keywords: ['DỪNG LẠI', 'CÁCH MỚI'],
-      voice: `Dừng làm thủ công kiểu này đi, chỉ cần đổi đúng một bước.`
-    },
-    {
-      label: 'Hook #4 • Lợi ích dùng ngay',
-      layout: 'big_stat',
-      stat: '30 GIÂY',
-      title: `1 mẹo dùng ngay hôm nay`,
-      accent: 'dùng ngay',
-      note: coreTitle,
-      keywords: ['30 GIÂY', 'ÁP DỤNG'],
-      voice: `Ba mươi giây để nắm gọn một mẹo áp dụng được ngay hôm nay.`
-    }
+    { label: 'Hook #1 • Số lớn', layout: 'big_stat', stat, title: coreTitle, accent: s0.accent || stat, note, voice: s0.voice || coreTitle },
+    { label: 'Hook #2 • Câu hỏi', layout: 'big_stat', stat: 'TẠI SAO?', title: 'Vẫn tốn giờ vì làm cách cũ?', accent: 'cách cũ?', note: coreTitle, voice: `Tại sao làm mãi theo cách cũ vẫn tốn giờ? ${s0.voice || ''}`.trim() },
+    { label: 'Hook #3 • Phản trực giác', layout: 'big_stat', stat: 'DỪNG LẠI', title: 'Đừng làm thủ công kiểu này nữa!', accent: 'kiểu này nữa!', note, voice: 'Dừng làm thủ công kiểu này nữa, hãy đổi ngay quy trình.' },
+    { label: 'Hook #4 • Lợi ích nhanh', layout: 'big_stat', stat: '30 GIÂY', title: '1 quy trình áp dụng ngay', accent: 'áp dụng ngay', note: coreTitle, voice: 'Ba mươi giây để nắm gọn quy trình áp dụng được ngay.' }
   ];
   state.activeHookIdx = 0;
   renderHookVariants();
-  showToast('Đã sinh 4 biến thể Hook để đăng thử A/B!');
+  showToast('Đã sinh 4 biến thể Hook!');
 }
 
 function applyHookVariant(idx) {
@@ -3306,16 +2662,10 @@ function applyHookVariant(idx) {
   s0.title = hv.title || s0.title;
   s0.accent = hv.accent || '';
   s0.note = hv.note || s0.note;
-  s0.keywords = hv.keywords || s0.keywords;
   s0.voice = hv.voice || s0.voice;
-  activeSceneKey = '';
-  state.activeSceneIdx = 0;
-  state.sceneProgress = 0.55;
-  state.currentTime = 0;
-  renderHookVariants();
-  renderSceneEditorList();
-  triggerSceneCameraCut(0);
-  playSfx('sub_hit');
+  state.activeSceneIdx = 0; state.sceneProgress = 0.55; state.currentTime = 0;
+  renderHookVariants(); renderSceneEditorList();
+  triggerSceneCameraCut(0); playSfx('sub_hit');
 }
 
 function renderHookVariants() {
@@ -3336,7 +2686,6 @@ function renderHookVariants() {
     btn.addEventListener('click', () => applyHookVariant(idx));
     host.appendChild(btn);
   });
-
   const badge = document.getElementById('activeHookExportBadge');
   if (badge) {
     const cur = state.hookVariants[state.activeHookIdx];
@@ -3345,7 +2694,7 @@ function renderHookVariants() {
 }
 
 /* ==========================================================================
-   PLAYBACK, SEEKING & REAL MEDIA SYNC
+   PLAYBACK, SEEKING & CLEAN STANDARD MP4 EXPORT
    ========================================================================== */
 function seekToTime(targetSec) {
   if (!state.scenes.length) return;
@@ -3384,13 +2733,9 @@ function animationLoop(ts) {
     }
   }
 
-  try {
-    renderCompositeFrame(ts, dt);
-  } catch (err) {
-    if (!state.renderErrorShown) {
-      state.renderErrorShown = true;
-      setExportStatus(`⚠️ Lỗi khung hình: ${err.message || err}`);
-    }
+  try { renderCompositeFrame(ts, dt); }
+  catch (err) {
+    if (!state.renderErrorShown) { state.renderErrorShown = true; setExportStatus(`⚠️ Lỗi khung hình: ${err.message || err}`); }
   }
   state.rafId = requestAnimationFrame(animationLoop);
 }
@@ -3401,20 +2746,13 @@ function startPlayback(customAudioDest) {
   state.playbackRate = getSelectedSpeed();
   state.exportAudioDest = customAudioDest || null;
   state.isPlaying = true;
-  state.currentTime = 0;
-  state.activeSceneIdx = 0;
-  state.sceneProgress = 0;
-  state.lastTriggeredScene = -1;
-  state.lastPopStep = -1;
+  state.currentTime = 0; state.activeSceneIdx = 0; state.sceneProgress = 0;
+  state.lastTriggeredScene = -1; state.lastPopStep = -1;
   state.playStartWallMs = performance.now();
   state.audioCtxStartedRunning = Boolean(ac && ac.state === 'running');
   state.audioStartCtxTime = ac ? ac.currentTime : 0;
 
-  // Reset any uploaded screen-recording videos to 0
-  state.scenes.forEach(s => {
-    if (s.videoEl) { try { s.videoEl.currentTime = 0; } catch (e) {} }
-  });
-
+  state.scenes.forEach(s => { if (s.videoEl) { try { s.videoEl.currentTime = 0; } catch (e) {} } });
   if (customAudioDest && ac) startSilentKeepAlive(ac, customAudioDest);
 
   const btnPlay = document.getElementById('btnPlayPause');
@@ -3443,24 +2781,15 @@ function stopPlayback() {
   state.scenes.forEach(s => { if (s.videoEl && !s.videoEl.paused) s.videoEl.pause(); });
   const btnPlay = document.getElementById('btnPlayPause');
   if (btnPlay) btnPlay.textContent = '▶ Phát thử';
-  if (state.voiceSource) {
-    try { state.voiceSource.stop(); } catch (e) {}
-    state.voiceSource = null;
-  }
+  if (state.voiceSource) { try { state.voiceSource.stop(); } catch (e) {} state.voiceSource = null; }
 }
 
 function resetPlaybackView() {
   stopPlayback();
-  state.currentTime = 0;
-  state.activeSceneIdx = 0;
-  state.sceneProgress = 0.55;
-  state.lastTriggeredScene = -1;
-  state.lastPopStep = -1;
+  state.currentTime = 0; state.activeSceneIdx = 0; state.sceneProgress = 0.55;
+  state.lastTriggeredScene = -1; state.lastPopStep = -1;
 }
 
-/* ==========================================================================
-   CLEAN EXPORT (NO WATERMARK + HOOK TAG + fMP4 HEADER PATCH)
-   ========================================================================== */
 function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -3474,9 +2803,8 @@ async function exportVideo1080p(forceOverride = false) {
   const audit = runPreExportAudit();
   renderAuditResult(audit);
   if (!audit.ok && !forceOverride) {
-    setExportStatus(`🛑 Đã chặn xuất: phát hiện ${audit.errors.length} lỗi (xem danh sách đỏ ở trên). Sửa xong rồi xuất lại!`);
-    showToast(`Phát hiện ${audit.errors.length} lỗi câu cụt / lệch số liệu!`);
-    return;
+    setExportStatus(`🛑 Đã chặn xuất: phát hiện ${audit.errors.length} lỗi (xem danh sách đỏ ở trên).`);
+    return showToast(`Phát hiện ${audit.errors.length} lỗi cần sửa!`);
   }
   if (!compositeCanvas || typeof MediaRecorder === 'undefined' || typeof compositeCanvas.captureStream !== 'function') {
     return showToast('Trình duyệt không hỗ trợ ghi hình từ Canvas.');
@@ -3491,7 +2819,6 @@ async function exportVideo1080p(forceOverride = false) {
   try {
     const ac = ensureAudioCtx();
     if (ac && ac.state === 'suspended') { try { await ac.resume(); } catch (e) {} }
-
     const dest = ac && typeof ac.createMediaStreamDestination === 'function' ? ac.createMediaStreamDestination() : null;
     const canvasStream = compositeCanvas.captureStream(30);
     const tracks = [...canvasStream.getVideoTracks()];
@@ -3506,45 +2833,40 @@ async function exportVideo1080p(forceOverride = false) {
       'video/webm'
     ];
     let mimeType = '';
-    for (const m of mimes) {
-      try { if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; } } catch (e) {}
-    }
+    for (const m of mimes) { try { if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; } } catch (e) {} }
     const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
     const chunks = [];
-    const opts = { videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 };
+    const opts = { videoBitsPerSecond: 7500000, audioBitsPerSecond: 128000 };
     if (mimeType) opts.mimeType = mimeType;
     recorder = new MediaRecorder(mixedStream, opts);
     recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
     if (wrap) wrap.classList.remove('hidden');
     if (fill) fill.style.width = '0%';
-    if (txt) txt.textContent = `Đang ghi bản sạch 1080×1920 (.${ext})...`;
+    if (txt) txt.textContent = `Đang ghi mượt 1080×1920 (.${ext})...`;
     if (btn) btn.disabled = true;
 
     const hookNum = state.activeHookIdx + 1;
     const seriesSlug = slugify(state.seriesTag || 'reels');
-    setExportStatus(`⏳ Đang ghi ${state.totalDuration.toFixed(1)}s (Hook #${hookNum} • bản sạch)...`);
+    setExportStatus(`⏳ Đang ghi ${state.totalDuration.toFixed(1)}s (${state.scenes.length} cảnh)...`);
 
     recorder.onstop = async () => {
       stopSilentKeepAlive();
-      state.isExporting = false;
-      state.exportAudioDest = null;
-      if (txt) txt.textContent = 'Đang đóng gói MP4 chuẩn Shorts / Reels...';
+      state.isExporting = false; state.exportAudioDest = null;
+      if (txt) txt.textContent = 'Đang đóng gói MP4 chuẩn nguyên khối (Shorts/Reels)...';
 
       const rawBlob = new Blob(chunks, { type: mimeType || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       const { blob: fixedBlob, info } = await patchExportedVideoBlob(rawBlob, rawBlob.type, state.totalDuration);
       const mb = (fixedBlob.size / (1024 * 1024)).toFixed(1);
-      const filename = `${seriesSlug}_hook${hookNum}_clean.${ext}`;
+      const filename = `${seriesSlug}_hook${hookNum}_v9.${ext}`;
       triggerBlobDownload(fixedBlob, filename);
 
       if (wrap) wrap.classList.add('hidden');
       if (btn) btn.disabled = false;
 
-      if (info && info.patched) {
-        const durLabel = (info.maxDurationSec || state.totalDuration).toFixed(1);
-        const fmtTag = info.isStandardMp4 ? 'MP4 chuẩn Fast-Start (Shorts/Reels)' : 'đã vá fMP4';
-        setExportStatus(`✅ Đã xuất ${filename} (${durLabel}s • ${mb} MB • ${fmtTag}).`);
-        showToast(`Đã xuất bản sạch Hook #${hookNum} (${durLabel}s)!`);
+      if (info && info.isStandardMp4) {
+        setExportStatus(`✅ Đã xuất ${filename} (${info.maxDurationSec.toFixed(1)}s • ${mb} MB • MP4 chuẩn Fast-Start Shorts/Reels).`);
+        showToast(`Đã xuất MP4 chuẩn (${info.maxDurationSec.toFixed(1)}s)!`);
       } else {
         setExportStatus(`✅ Đã xuất ${filename} (${mb} MB).`);
         showToast(`Đã tải xong ${filename}!`);
@@ -3564,17 +2886,15 @@ async function exportVideo1080p(forceOverride = false) {
       }
       const pct = Math.min(100, Math.round((state.currentTime / state.totalDuration) * 100));
       if (fill) fill.style.width = `${pct}%`;
-      if (txt) txt.textContent = `Đang kết xuất bản sạch 1080×1920... ${pct}%`;
+      if (txt) txt.textContent = `Đang kết xuất 1080×1920... ${pct}%`;
     }, 150);
   } catch (err) {
     if (timer) clearInterval(timer);
     stopSilentKeepAlive();
-    state.isExporting = false;
-    state.exportAudioDest = null;
+    state.isExporting = false; state.exportAudioDest = null;
     if (wrap) wrap.classList.add('hidden');
     if (btn) btn.disabled = false;
     setExportStatus(`⚠️ Lỗi xuất video: ${err.message || err}`);
-    showToast(`Không thể xuất video: ${err.message || err}`);
   }
 }
 
@@ -3582,33 +2902,48 @@ async function handleFixOldVideoFile(file) {
   if (!file) return;
   setExportStatus(`⏳ Đang đóng gói lại ${file.name} sang MP4 chuẩn Shorts/Reels...`);
   try {
-    const ab = await file.arrayBuffer();
-    const stdRes = convertFmp4ToStandardMp4(ab);
-    if (stdRes.converted) {
-      const outName = file.name.replace(/\.mp4$/i, '') + '_shorts.mp4';
-      const mb = (stdRes.bytes.length / (1024 * 1024)).toFixed(1);
-      triggerBlobDownload(new Blob([stdRes.bytes], { type: 'video/mp4' }), outName);
-      setExportStatus(`✅ Đã đổi thành công ${outName} (${stdRes.maxDurationSec.toFixed(2)}s • ${mb} MB • MP4 chuẩn Fast-Start)!`);
-      showToast(`Đã đổi sang MP4 chuẩn Shorts (${stdRes.maxDurationSec.toFixed(1)}s)!`);
-      return;
+    const stdRes = convertFmp4ToStandardMp4(await file.arrayBuffer());
+    if (!stdRes.converted) {
+      setExportStatus(`⚠️ ${stdRes.reason}`);
+      return showToast(stdRes.reason);
     }
-    const res = fixFmp4Duration(ab);
-    if (!res.patched) {
-      setExportStatus(`⚠️ Không xử lý được ${file.name}: ${stdRes.reason || res.reason}`);
-      return showToast(`Không xử lý được: ${stdRes.reason || res.reason}`);
-    }
-    const outName = file.name.replace(/\.mp4$/i, '') + '_fixed.mp4';
-    triggerBlobDownload(new Blob([res.bytes], { type: 'video/mp4' }), outName);
-    setExportStatus(`✅ Đã vá xong ${outName} (${res.maxDurationSec.toFixed(2)}s).`);
-    showToast(`Đã vá xong thời lượng ${res.maxDurationSec.toFixed(1)}s!`);
+    const outName = file.name.replace(/\.mp4$/i, '') + '_shorts.mp4';
+    const mb = (stdRes.bytes.length / (1024 * 1024)).toFixed(1);
+    triggerBlobDownload(new Blob([stdRes.bytes], { type: 'video/mp4' }), outName);
+    setExportStatus(`✅ Đã đổi thành công ${outName} (${stdRes.maxDurationSec.toFixed(2)}s • ${mb} MB • MP4 chuẩn Fast-Start)!`);
+    showToast(`Đã đổi sang MP4 chuẩn Shorts!`);
   } catch (err) {
     setExportStatus(`⚠️ Lỗi xử lý file: ${err.message || err}`);
   }
 }
 
 /* ==========================================================================
-   TAB 2 SCENE EDITOR (5 LAYOUTS • CHAR COUNTERS • VIDEO/IMAGE UPLOAD)
+   TAB 2 SCENE EDITOR (8 VISUAL LAYOUTS • UNLIMITED SCENES)
    ========================================================================== */
+function serializeChartData(arr) {
+  return (arr || []).map(d => `${d.label}:${d.value}${d.unit || ''}`).join('; ');
+}
+function parseChartData(str) {
+  return String(str || '').split(/[;|]/).map(s => s.trim()).filter(Boolean).slice(0, 5).map((part, i) => {
+    const idx = part.lastIndexOf(':');
+    const label = idx > 0 ? part.slice(0, idx).trim() : `Mục ${i + 1}`;
+    const valPart = idx > 0 ? part.slice(idx + 1).trim() : part;
+    const m = valPart.match(/(-?\d+(?:[.,]\d+)?)\s*(.*)/);
+    return { label, value: m ? parseFloat(m[1].replace(',', '.')) : 0, unit: m ? (m[2] || '').trim() : '' };
+  });
+}
+function serializeBranches(arr) {
+  return (arr || []).map(b => b.sub ? `${b.title}:${b.sub}` : b.title).join('; ');
+}
+function parseBranches(str) {
+  return String(str || '').split(/[;|]/).map(s => s.trim()).filter(Boolean).slice(0, 4).map(part => {
+    const idx = part.indexOf(':');
+    return idx > 0
+      ? { title: part.slice(0, idx).trim(), sub: part.slice(idx + 1).trim() }
+      : { title: part, sub: '' };
+  });
+}
+
 function renderSceneEditorList() {
   const host = document.getElementById('sceneList');
   if (!host) return;
@@ -3616,43 +2951,42 @@ function renderSceneEditorList() {
 
   state.scenes.forEach((sc, idx) => {
     const hasMedia = Boolean(sc.mediaType && (sc.videoEl || sc.imageObj));
-    const tLen = (sc.title || '').length;
-    const bodyStr = sc.layout === 'big_stat' ? sc.note
-      : sc.layout === 'chat_prompt' ? sc.prompt
-      : sc.layout === 'before_after' ? `${sc.beforeText} / ${sc.afterText}`
-      : (sc.items || []).join('; ');
-    const bLen = bodyStr.length;
-
     const layoutOpts = LAYOUT_ORDER.map(k =>
       `<option value="${k}" ${sc.layout === k ? 'selected' : ''}>${LAYOUT_LABELS[k]}</option>`
     ).join('');
 
-    let bodyEditorHtml = '';
+    let bodyHtml = '';
     if (sc.layout === 'big_stat') {
-      bodyEditorHtml = `
-        <div class="scene-item-grid">
-          <input type="text" data-field="stat" data-idx="${idx}" placeholder="Con số lớn (vd: 80%, -90%)" value="${escapeAttr(sc.stat)}" />
-          <input type="text" data-field="note" data-idx="${idx}" placeholder="1 dòng giải thích (≤60 kt)" value="${escapeAttr(sc.note)}" />
-        </div>`;
+      bodyHtml = `<div class="scene-item-grid">
+        <input type="text" data-field="stat" data-idx="${idx}" placeholder="Số lớn (vd: 3X, 90%)" value="${escapeAttr(sc.stat)}" />
+        <input type="text" data-field="note" data-idx="${idx}" placeholder="1 dòng giải thích ngắn" value="${escapeAttr(sc.note)}" />
+      </div>`;
+    } else if (sc.layout === 'bar_chart') {
+      bodyHtml = `<input type="text" data-field="chartData" data-idx="${idx}" placeholder="Dạng Nhãn:Số (vd: Làm tay:120p; Hỏi chung:65p; Đúng khung:20p)" value="${escapeAttr(serializeChartData(sc.chartData))}" />`;
+    } else if (sc.layout === 'growth_line') {
+      bodyHtml = `<div class="scene-item-grid">
+        <input type="text" data-field="trendBadge" data-idx="${idx}" placeholder="Nhãn xu hướng (vd: +115% ĐỘ SẮC)" value="${escapeAttr(sc.trendBadge)}" />
+        <input type="text" data-field="chartData" data-idx="${idx}" placeholder="Nhãn:Số (vd: Bản 1:40%; Chốt:96%)" value="${escapeAttr(serializeChartData(sc.chartData))}" />
+      </div>`;
+    } else if (sc.layout === 'tree_branch') {
+      bodyHtml = `<input type="text" data-field="rootLabel" data-idx="${idx}" placeholder="Nút gốc trên cùng" value="${escapeAttr(sc.rootLabel)}" style="margin-bottom:6px;" />
+        <input type="text" data-field="branches" data-idx="${idx}" placeholder="Các nhánh (Nhánh:Mô tả; Nhánh 2:Mô tả)" value="${escapeAttr(serializeBranches(sc.branches))}" />`;
     } else if (sc.layout === 'before_after') {
-      bodyEditorHtml = `
-        <div class="scene-item-grid">
+      bodyHtml = `<div class="scene-item-grid">
           <input type="text" data-field="beforeLabel" data-idx="${idx}" placeholder="Nhãn Trước" value="${escapeAttr(sc.beforeLabel)}" />
           <input type="text" data-field="afterLabel" data-idx="${idx}" placeholder="Nhãn Sau" value="${escapeAttr(sc.afterLabel)}" />
         </div>
         <div class="scene-item-grid">
-          <input type="text" data-field="beforeText" data-idx="${idx}" placeholder="Nội dung Trước (≤60 kt)" value="${escapeAttr(sc.beforeText)}" />
-          <input type="text" data-field="afterText" data-idx="${idx}" placeholder="Nội dung Sau (≤60 kt)" value="${escapeAttr(sc.afterText)}" />
+          <input type="text" data-field="beforeText" data-idx="${idx}" placeholder="Nội dung Trước" value="${escapeAttr(sc.beforeText)}" />
+          <input type="text" data-field="afterText" data-idx="${idx}" placeholder="Nội dung Sau" value="${escapeAttr(sc.afterText)}" />
         </div>`;
     } else if (sc.layout === 'chat_prompt') {
-      bodyEditorHtml = `
-        <input type="text" data-field="chatHeader" data-idx="${idx}" placeholder="Tiêu đề khung chat" value="${escapeAttr(sc.chatHeader)}" style="margin-bottom:6px;" />
-        <textarea rows="3" data-field="prompt" data-idx="${idx}" placeholder="Câu lệnh mẫu dùng ngay (dùng [ngoặc vuông] để tô sáng)">${escapeAttr(sc.prompt)}</textarea>`;
+      bodyHtml = `<input type="text" data-field="chatHeader" data-idx="${idx}" placeholder="Tiêu đề khung chat" value="${escapeAttr(sc.chatHeader)}" style="margin-bottom:6px;" />
+        <textarea rows="3" data-field="prompt" data-idx="${idx}" placeholder="Câu lệnh mẫu (dùng [ngoặc] để tô sáng)">${escapeAttr(sc.prompt)}</textarea>`;
     } else if (sc.layout === 'checklist') {
-      bodyEditorHtml = `
-        <input type="text" data-field="items" data-idx="${idx}" placeholder="Các mục cách nhau dấu chấm phẩy (;)" value="${escapeAttr((sc.items || []).join('; '))}" />`;
+      bodyHtml = `<input type="text" data-field="items" data-idx="${idx}" placeholder="Các mục cách nhau dấu chấm phẩy (;)" value="${escapeAttr((sc.items || []).join('; '))}" />`;
     } else {
-      bodyEditorHtml = `<p class="hint" style="margin:2px 0 6px;">Dùng câu tiêu đề ở trên làm câu chốt lớn + tự động gắn CTA Phần 2 từ Tab 1.</p>`;
+      bodyHtml = `<p class="hint" style="margin:2px 0 4px;">Dùng tiêu đề làm câu chốt + tự gắn CTA Phần tiếp theo ở Tab 1.</p>`;
     }
 
     const div = document.createElement('div');
@@ -3675,20 +3009,12 @@ function renderSceneEditorList() {
         <input type="text" data-field="accent" data-idx="${idx}" placeholder="Cụm tô sáng trong tiêu đề" value="${escapeAttr(sc.accent)}" />
       </div>
       <div class="scene-item-grid-3">
-        <input type="text" data-field="title" data-idx="${idx}" placeholder="Tiêu đề (≤ 40 ký tự)" value="${escapeAttr(sc.title)}" />
-        <input type="number" step="0.1" min="1.5" max="12" data-field="duration" data-idx="${idx}" title="Thời lượng (giây)" value="${Number(sc.duration).toFixed(1)}" />
+        <input type="text" data-field="title" data-idx="${idx}" placeholder="Tiêu đề cảnh" value="${escapeAttr(sc.title)}" />
+        <input type="number" step="0.1" min="1.2" max="45" data-field="duration" data-idx="${idx}" title="Thời lượng (giây)" value="${Number(sc.duration).toFixed(1)}" />
       </div>
-      <div class="char-hint">
-        <span class="${tLen > 40 ? 'char-over' : ''}">Tiêu đề: ${tLen}/40 ký tự</span>
-        <span class="${bLen > 60 && sc.layout !== 'chat_prompt' && sc.layout !== 'checklist' ? 'char-over' : ''}">Thẻ: ${bLen} kt</span>
-      </div>
-      ${bodyEditorHtml}
-      <div style="margin-top:6px;">
-        <label class="field-lbl" style="margin-bottom:3px;">Từ khóa nổi bật phía dưới (cách nhau dấu phẩy):</label>
-        <input type="text" data-field="keywords" data-idx="${idx}" placeholder="Vd: CHỤP MÀN HÌNH, DÙNG NGAY (để trống nếu muốn ẩn)" value="${escapeAttr((sc.keywords || []).join(', '))}" />
-      </div>
+      ${bodyHtml}
       <details class="scene-details">
-        <summary>Ghi chú lời đọc (để đối chiếu kiểm lỗi tự động)</summary>
+        <summary>Lời thoại cảnh #${idx + 1} (dùng để chia nhịp &amp; kiểm lỗi số liệu)</summary>
         <input type="text" data-field="voice" data-idx="${idx}" placeholder="Lời đọc cảnh này" value="${escapeAttr(sc.voice)}" />
       </details>
     `;
@@ -3701,47 +3027,28 @@ function renderSceneEditorList() {
       const i = Number(target.dataset.idx);
       const f = target.dataset.field;
       if (!state.scenes[i]) return;
-      if (f === 'keywords') {
-        state.scenes[i].keywords = target.value.split(',').map(s => s.trim()).filter(Boolean);
-      } else if (f === 'items') {
-        state.scenes[i].items = target.value.split(/[;|]/).map(s => s.trim()).filter(Boolean).slice(0, 4);
-      } else if (f === 'duration') {
-        const d = Math.max(1.5, Math.min(12, parseFloat(target.value) || 4.5));
-        state.scenes[i].duration = d;
-        recalcTimeline();
-      } else {
-        state.scenes[i][f] = target.value;
-      }
-      activeSceneKey = '';
-      state.activeSceneIdx = i;
-      state.sceneProgress = 0.65;
+      if (f === 'items') state.scenes[i].items = target.value.split(/[;|]/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+      else if (f === 'chartData') state.scenes[i].chartData = parseChartData(target.value);
+      else if (f === 'branches') state.scenes[i].branches = parseBranches(target.value);
+      else if (f === 'duration') { state.scenes[i].duration = Math.max(1.2, Math.min(45, parseFloat(target.value) || 4.5)); recalcTimeline(); }
+      else state.scenes[i][f] = target.value;
+      state.activeSceneIdx = i; state.sceneProgress = 0.65;
       state.currentTime = state.scenes[i].startTime + state.scenes[i].duration * 0.65;
-      if (f === 'layout' || f === 'title' || f === 'duration') renderSceneEditorList();
+      if (f === 'layout' || f === 'duration') renderSceneEditorList();
     });
   });
 
-  // Upload real screen-recording video OR real screenshot image
   host.querySelectorAll('input[data-media-idx]').forEach(inp => {
     inp.addEventListener('change', e => {
       const i = Number(e.currentTarget.dataset.mediaIdx);
       const file = e.currentTarget.files && e.currentTarget.files[0];
       if (!file || !state.scenes[i]) return;
       if (file.type.startsWith('video/')) {
-        const url = URL.createObjectURL(file);
         const vid = document.createElement('video');
-        vid.src = url;
-        vid.muted = true;
-        vid.loop = true;
-        vid.playsInline = true;
-        vid.setAttribute('playsinline', '');
+        vid.src = URL.createObjectURL(file); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.setAttribute('playsinline', '');
         vid.onloadeddata = () => {
-          state.scenes[i].mediaType = 'video';
-          state.scenes[i].videoEl = vid;
-          state.scenes[i].imageObj = null;
-          activeSceneKey = '';
-          state.activeSceneIdx = i;
-          state.sceneProgress = 0.5;
-          renderSceneEditorList();
+          state.scenes[i].mediaType = 'video'; state.scenes[i].videoEl = vid; state.scenes[i].imageObj = null;
+          state.activeSceneIdx = i; state.sceneProgress = 0.5; renderSceneEditorList();
           showToast(`Đã gắn clip quay màn hình thật vào Cảnh #${i + 1}!`);
         };
         vid.load();
@@ -3750,13 +3057,8 @@ function renderSceneEditorList() {
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            state.scenes[i].mediaType = 'image';
-            state.scenes[i].imageObj = img;
-            state.scenes[i].videoEl = null;
-            activeSceneKey = '';
-            state.activeSceneIdx = i;
-            state.sceneProgress = 0.5;
-            renderSceneEditorList();
+            state.scenes[i].mediaType = 'image'; state.scenes[i].imageObj = img; state.scenes[i].videoEl = null;
+            state.activeSceneIdx = i; state.sceneProgress = 0.5; renderSceneEditorList();
             showToast(`Đã gắn ảnh thật vào Cảnh #${i + 1}!`);
           };
           img.src = ev.target.result;
@@ -3769,13 +3071,10 @@ function renderSceneEditorList() {
   host.querySelectorAll('button[data-remove-media-idx]').forEach(btn => {
     btn.addEventListener('click', e => {
       const i = Number(e.currentTarget.dataset.removeMediaIdx);
-      const sc = state.scenes[i];
-      if (!sc) return;
+      const sc = state.scenes[i]; if (!sc) return;
       if (sc.videoEl) { try { sc.videoEl.pause(); URL.revokeObjectURL(sc.videoEl.src); } catch (err) {} }
       sc.mediaType = null; sc.videoEl = null; sc.imageObj = null;
-      activeSceneKey = '';
       renderSceneEditorList();
-      showToast(`Đã gỡ clip/ảnh ở Cảnh #${i + 1}.`);
     });
   });
 
@@ -3785,9 +3084,7 @@ function renderSceneEditorList() {
       if (state.scenes.length <= 2) return;
       state.scenes.splice(i, 1);
       state.activeSceneIdx = Math.min(state.activeSceneIdx, state.scenes.length - 1);
-      activeSceneKey = '';
-      recalcTimeline();
-      renderSceneEditorList();
+      recalcTimeline(); renderSceneEditorList();
     });
   });
 
@@ -3795,12 +3092,9 @@ function renderSceneEditorList() {
     btn.addEventListener('click', e => {
       const i = Number(e.currentTarget.dataset.previewIdx);
       stopPlayback();
-      activeSceneKey = '';
-      state.activeSceneIdx = i;
-      state.sceneProgress = 0.68;
+      state.activeSceneIdx = i; state.sceneProgress = 0.68;
       state.currentTime = state.scenes[i].startTime + state.scenes[i].duration * 0.68;
-      triggerSceneCameraCut(i);
-      playSfx('pop');
+      triggerSceneCameraCut(i); playSfx('pop');
     });
   });
 }
@@ -3808,29 +3102,25 @@ function renderSceneEditorList() {
 let rotateOffset = 0;
 function rotateAllLayoutsWithoutRepeat() {
   rotateOffset++;
-  const midPool = ['before_after', 'chat_prompt', 'checklist', 'big_stat'];
+  const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist'];
   let prev = '';
   state.scenes.forEach((sc, idx) => {
-    if (idx === state.scenes.length - 1) {
-      sc.layout = 'closing_quote';
-    } else if (idx === 0) {
-      sc.layout = 'big_stat';
-    } else {
-      let cand = midPool[(idx + rotateOffset) % midPool.length];
-      if (cand === prev) cand = midPool[(idx + rotateOffset + 1) % midPool.length];
+    if (idx === state.scenes.length - 1) sc.layout = 'closing_quote';
+    else if (idx === 0) sc.layout = 'big_stat';
+    else {
+      let cand = visualPool[(idx + rotateOffset) % visualPool.length];
+      if (cand === prev) cand = visualPool[(idx + rotateOffset + 1) % visualPool.length];
       sc.layout = cand;
     }
     prev = sc.layout;
   });
-  activeSceneKey = '';
   renderSceneEditorList();
-  showToast('Đã xoay vòng 5 layout (không lặp 2 cảnh liền kề)!');
+  showToast('Đã xoay vòng 8 kiểu đồ họa (không lặp cảnh liền kề)!');
 }
 
 function loadPreset(presetKey) {
-  const p = PRESETS[presetKey] || PRESETS.prompt_formula;
-  state.seriesTag = p.series;
-  state.nextTopic = p.nextTopic;
+  const p = PRESETS[presetKey] || PRESETS.ai_growth_demo;
+  state.seriesTag = p.series; state.nextTopic = p.nextTopic;
   state.hookVariants = p.hookVariants.map(v => Object.assign({}, v));
   state.activeHookIdx = 0;
 
@@ -3839,12 +3129,9 @@ function loadPreset(presetKey) {
   if (sInp) sInp.value = p.series;
   if (nInp) nInp.value = p.nextTopic;
 
-  // Apply preset's unified theme
   if (p.theme && THEMES[p.theme]) {
     state.theme = p.theme;
-    document.querySelectorAll('.theme-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.theme === p.theme);
-    });
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === p.theme));
     updateThreeTheme(p.theme);
   }
 
@@ -3857,17 +3144,16 @@ function loadPreset(presetKey) {
     prev = sc.layout;
     return sc;
   });
-  state.activeSceneIdx = 0;
-  state.sceneProgress = 0.55;
-  state.currentTime = 0;
-  activeSceneKey = '';
+  state.activeSceneIdx = 0; state.sceneProgress = 0.55; state.currentTime = 0;
 
-  if (state.audioBuffer) syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
-  else recalcTimeline();
+  if (state.audioBuffer) {
+    if (!autoSyncScenesBySilence(state.audioBuffer, getSelectedSpeed())) {
+      syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
+    }
+  } else recalcTimeline();
 
-  renderHookVariants();
-  renderSceneEditorList();
-  showToast(`Đã nạp ${p.series} (${state.totalDuration.toFixed(0)}s • ${p.hookVariants.length} Hook)!`);
+  renderHookVariants(); renderSceneEditorList();
+  showToast(`Đã nạp ${p.series} (${state.scenes.length} cảnh • ${state.totalDuration.toFixed(0)}s)!`);
 }
 
 function applyScriptFromBox() {
@@ -3875,15 +3161,15 @@ function applyScriptFromBox() {
   const parsed = parseScriptText(inputEl ? inputEl.value : '');
   if (!parsed.length) return showToast('Chưa có nội dung kịch bản để nạp!');
   state.scenes = parsed;
-  state.activeSceneIdx = 0;
-  state.sceneProgress = 0.55;
-  state.currentTime = 0;
-  activeSceneKey = '';
-  if (state.audioBuffer) syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
-  else recalcTimeline();
+  state.activeSceneIdx = 0; state.sceneProgress = 0.55; state.currentTime = 0;
+  if (state.audioBuffer) {
+    if (!autoSyncScenesBySilence(state.audioBuffer, getSelectedSpeed())) {
+      syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
+    }
+  } else recalcTimeline();
   generateHookVariantsFromCurrentScript();
   renderSceneEditorList();
-  showToast(`Đã nạp ${parsed.length} cảnh & tự sinh 4 Hook A/B!`);
+  showToast(`Đã nạp ${parsed.length} cảnh (${state.totalDuration.toFixed(0)}s)!`);
 }
 
 function copyTextWithFallback(text) {
@@ -3893,8 +3179,7 @@ function copyTextWithFallback(text) {
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
         document.body.appendChild(ta); ta.focus(); ta.select();
-        const ok = document.execCommand('copy'); ta.remove();
-        return ok;
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
       } catch (e) { return false; }
     });
   }
@@ -3937,15 +3222,11 @@ function bootApp() {
   if (sInp) sInp.addEventListener('input', e => { state.seriesTag = e.target.value; });
 
   const nInp = document.getElementById('nextTopicInput');
-  if (nInp) nInp.addEventListener('input', e => { state.nextTopic = e.target.value; activeSceneKey = ''; });
+  if (nInp) nInp.addEventListener('input', e => { state.nextTopic = e.target.value; });
 
   const chkClean = document.getElementById('chkCleanNoWatermark');
   const wmRow = document.getElementById('optionalWatermarkRow');
-  if (chkClean && wmRow) {
-    chkClean.addEventListener('change', () => {
-      wmRow.classList.toggle('hidden', chkClean.checked);
-    });
-  }
+  if (chkClean && wmRow) chkClean.addEventListener('change', () => wmRow.classList.toggle('hidden', chkClean.checked));
 
   const btnGenHooks = document.getElementById('btnGenHooks');
   if (btnGenHooks) btnGenHooks.addEventListener('click', generateHookVariantsFromCurrentScript);
@@ -3969,34 +3250,46 @@ function bootApp() {
   const btnRotate = document.getElementById('btnRotateLayouts');
   if (btnRotate) btnRotate.addEventListener('click', rotateAllLayoutsWithoutRepeat);
 
-  const btnFit25 = document.getElementById('btnFit25s');
-  if (btnFit25) btnFit25.addEventListener('click', () => fitScenesTo25s(true));
+  const btnAutoSpeech = document.getElementById('btnAutoSpeechTime');
+  if (btnAutoSpeech) btnAutoSpeech.addEventListener('click', () => {
+    state.scenes.forEach(s => { s.duration = estimateSpeechDuration(s.voice || s.title); });
+    recalcTimeline(); renderSceneEditorList();
+    showToast(`Đã tự tính thời lượng theo số từ thoại (${state.totalDuration.toFixed(1)}s)!`);
+  });
 
   const btnAdd = document.getElementById('btnAddScene');
   if (btnAdd) btnAdd.addEventListener('click', () => {
     const insertAt = Math.max(1, state.scenes.length - 1);
     const prev = state.scenes[insertAt - 1]?.layout || '';
     const sc = normalizeScene({
-      title: 'Mục mới ngắn gọn (≤40 kt)',
-      note: 'Giải thích ngắn dưới 60 ký tự',
-      items: ['Bước 1 ngắn gọn', 'Bước 2 áp dụng', 'Bước 3 kiểm tra'],
-      duration: 4.5
+      title: 'Cảnh đồ họa mới',
+      note: 'Giải thích ngắn gọn dễ hiểu',
+      duration: 5.0
     }, insertAt, state.scenes.length + 1, prev);
     state.scenes.splice(insertAt, 0, sc);
     state.activeSceneIdx = insertAt;
-    activeSceneKey = '';
-    recalcTimeline();
-    renderSceneEditorList();
+    recalcTimeline(); renderSceneEditorList();
+    showToast(`Đã thêm Cảnh #${insertAt + 1} (tổng ${state.scenes.length} cảnh)!`);
   });
 
   const speedSel = document.getElementById('voiceSpeed');
   if (speedSel) speedSel.addEventListener('change', () => {
     state.playbackRate = getSelectedSpeed();
     if (state.audioBuffer) {
-      syncScenesToAudioDuration(state.audioBuffer.duration, state.playbackRate);
+      if (!autoSyncScenesBySilence(state.audioBuffer, state.playbackRate)) {
+        syncScenesToAudioDuration(state.audioBuffer.duration, state.playbackRate);
+      }
       renderSceneEditorList();
       setAudioStatus(`✅ Đã nạp "${state.audioFileName}" (${(state.audioBuffer.duration / state.playbackRate).toFixed(1)}s @ ${state.playbackRate}x).`, true);
     }
+  });
+
+  const btnResync = document.getElementById('btnResyncSilence');
+  if (btnResync) btnResync.addEventListener('click', () => {
+    if (!state.audioBuffer) return showToast('Hãy nạp file âm thanh trước!');
+    const ok = autoSyncScenesBySilence(state.audioBuffer, getSelectedSpeed());
+    renderSceneEditorList();
+    showToast(ok ? 'Đã khớp lại mốc cảnh theo khoảng lặng sóng âm!' : 'Không thấy khoảng lặng rõ, đã chia tỷ lệ theo độ dài câu.');
   });
 
   const scrub = document.getElementById('timelineScrub');
@@ -4011,17 +3304,24 @@ function bootApp() {
 
   const btnCopyPrompt = document.getElementById('btnCopyPrompt');
   if (btnCopyPrompt) btnCopyPrompt.addEventListener('click', async () => {
-    const promptText = `Hãy viết kịch bản video ngắn 20-30 giây (đúng 1 ý chính, gồm 4-5 cảnh, tiêu đề mỗi cảnh ≤ 40 ký tự, nội dung thẻ ≤ 60 ký tự, có 1 prompt mẫu hoặc checklist dùng được ngay). Chỉ dùng 5 layout sau và KHÔNG lặp 2 cảnh liền kề: big_stat, before_after, chat_prompt, checklist, closing_quote. Trả về đúng mảng JSON:
-[
-  { "layout": "big_stat", "stat": "80%", "title": "Tiêu đề hook ≤40 ký tự", "accent": "từ nhấn", "note": "1 dòng giải thích ≤60 ký tự", "keywords": ["TỪ KHÓA 1", "TỪ KHÓA 2"], "duration": 4.5, "voice": "Lời đọc 10-13 từ" },
-  { "layout": "before_after", "title": "Tiêu đề ≤40 kt", "accent": "từ nhấn", "beforeLabel": "TRƯỚC", "beforeText": "≤60 kt", "afterLabel": "SAU", "afterText": "≤60 kt", "duration": 5.5, "voice": "Lời đọc" },
-  { "layout": "chat_prompt", "title": "Tiêu đề ≤40 kt", "accent": "từ nhấn", "chatHeader": "PROMPT DÙNG NGAY", "prompt": "Câu prompt có [biến] để copy ngay", "duration": 6.5, "voice": "Lời đọc" },
-  { "layout": "checklist", "title": "Tiêu đề ≤40 kt", "accent": "từ nhấn", "items": ["Mục 1", "Mục 2", "Mục 3"], "duration": 5.0, "voice": "Lời đọc" },
-  { "layout": "closing_quote", "title": "1 câu chốt mạnh ≤35 kt", "accent": "từ nhấn", "duration": 4.0, "voice": "Câu chốt + Theo dõi để xem phần 2..." }
-]
-Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
+    const promptText = `Hãy viết kịch bản video ngắn hoặc dài (tùy ý 5–20 cảnh cho video 25s đến 2 phút) theo đúng mảng JSON sau. Xoay vòng đa dạng 8 kiểu đồ họa và KHÔNG lặp 2 cảnh liền kề: big_stat, bar_chart, growth_line, tree_branch, before_after, chat_prompt, checklist, closing_quote.
+Ví dụ từng kiểu:
+- big_stat: { "layout": "big_stat", "stat": "3X", "title": "Tiêu đề ngắn", "accent": "từ nhấn", "note": "1 dòng giải thích", "voice": "Lời đọc" }
+- bar_chart: { "layout": "bar_chart", "title": "Tiêu đề", "chartData": [{"label":"Cũ","value":120,"unit":"p"},{"label":"Mới","value":20,"unit":"p"}], "voice": "Lời đọc" }
+- growth_line: { "layout": "growth_line", "title": "Tiêu đề", "trendBadge": "+115%", "chartData": [{"label":"B1","value":40,"unit":"%"},{"label":"B2","value":95,"unit":"%"}], "voice": "Lời đọc" }
+- tree_branch: { "layout": "tree_branch", "title": "Tiêu đề", "rootLabel": "GỐC", "branches": [{"title":"Nhánh 1","sub":"Ý ngắn"},{"title":"Nhánh 2","sub":"Ý ngắn"},{"title":"Nhánh 3","sub":"Ý ngắn"}], "voice": "Lời đọc" }
+- before_after / chat_prompt / checklist / closing_quote như chuẩn cũ.
+Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 30 GIÂY HOẶC 2 PHÚT)]`;
     const ok = await copyTextWithFallback(promptText);
-    showToast(ok ? 'Đã copy Prompt chuẩn v8!' : 'Không tự copy được.');
+    showToast(ok ? 'Đã copy Prompt chuẩn v9 (hỗ trợ biểu đồ, nhánh cây & video dài)!' : 'Không tự copy được.');
+  });
+
+  const btnCopyVoice = document.getElementById('btnCopyVoiceover');
+  if (btnCopyVoice) btnCopyVoice.addEventListener('click', async () => {
+    if (!state.scenes.length) return showToast('Chưa có kịch bản!');
+    const voiceText = state.scenes.map(s => (s.voice || s.title || '').trim()).filter(Boolean).join('\n\n');
+    const ok = await copyTextWithFallback(voiceText);
+    showToast(ok ? 'Đã copy toàn bộ lời thoại (dán thẳng vào ElevenLabs)!' : 'Không tự copy được.');
   });
 
   const btnMic = document.getElementById('btnRecordMic');
@@ -4057,29 +3357,18 @@ Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
     e.currentTarget.value = '';
   });
 
-  // 1-click Copy Voiceover for ElevenLabs
-  const btnCopyVoice = document.getElementById('btnCopyVoiceover');
-  if (btnCopyVoice) btnCopyVoice.addEventListener('click', async () => {
-    if (!state.scenes.length) return showToast('Chưa có kịch bản để copy thoại!');
-    const voiceText = state.scenes.map(s => (s.voice || s.title || '').trim()).filter(Boolean).join('\n\n');
-    const ok = await copyTextWithFallback(voiceText);
-    showToast(ok ? 'Đã copy toàn bộ lời thoại (dán thẳng vào ElevenLabs)!' : 'Không tự copy được.');
-  });
-
-  // Safe localStorage auto-save so refreshing Chrome never loses your script
+  // Auto-save draft
   function saveDraftSafe() {
     try {
-      const payload = {
+      localStorage.setItem('rs3d_v9_draft', JSON.stringify({
         theme: state.theme,
         seriesTag: state.seriesTag,
         nextTopic: state.nextTopic,
-        kwColor: document.getElementById('keywordColorMode')?.value || 'white',
         scriptRaw: document.getElementById('scriptInput')?.value || ''
-      };
-      localStorage.setItem('rs3d_v8_draft', JSON.stringify(payload));
+      }));
     } catch (e) {}
   }
-  ['seriesTagInput', 'nextTopicInput', 'scriptInput', 'keywordColorMode'].forEach(id => {
+  ['seriesTagInput', 'nextTopicInput', 'scriptInput'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', saveDraftSafe);
   });
@@ -4088,7 +3377,7 @@ Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
   initThreeStage();
   let restored = false;
   try {
-    const rawDraft = localStorage.getItem('rs3d_v8_draft');
+    const rawDraft = localStorage.getItem('rs3d_v9_draft');
     if (rawDraft) {
       const d = JSON.parse(rawDraft);
       if (d && d.scriptRaw && d.scriptRaw.trim().length > 10) {
@@ -4097,16 +3386,8 @@ Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
           document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === d.theme));
           updateThreeTheme(d.theme);
         }
-        if (d.seriesTag) {
-          state.seriesTag = d.seriesTag;
-          if (sInp) sInp.value = d.seriesTag;
-        }
-        if (d.nextTopic) {
-          state.nextTopic = d.nextTopic;
-          if (nInp) nInp.value = d.nextTopic;
-        }
-        const kwSel = document.getElementById('keywordColorMode');
-        if (kwSel && d.kwColor) kwSel.value = d.kwColor;
+        if (d.seriesTag !== undefined) { state.seriesTag = d.seriesTag; if (sInp) sInp.value = d.seriesTag; }
+        if (d.nextTopic !== undefined) { state.nextTopic = d.nextTopic; if (nInp) nInp.value = d.nextTopic; }
         const scInp = document.getElementById('scriptInput');
         if (scInp) scInp.value = d.scriptRaw;
         applyScriptFromBox();
@@ -4115,24 +3396,14 @@ Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
     }
   } catch (e) {}
   if (!restored) {
-    try { loadPreset('prompt_formula'); } catch (e) { setExportStatus(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
-  }
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => { activeSceneKey = ''; }).catch(() => {});
+    try { loadPreset('ai_growth_demo'); } catch (e) { setExportStatus(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
   }
 
   window.addEventListener('error', e => setExportStatus(`⚠️ Lỗi JS: ${e.message || 'Không rõ'}`));
-  window.addEventListener('unhandledrejection', e => {
-    const reason = e.reason && e.reason.message ? e.reason.message : String(e.reason || 'Lỗi tác vụ');
-    setExportStatus(`⚠️ Lỗi tác vụ: ${reason}`);
-  });
+  window.addEventListener('unhandledrejection', e => setExportStatus(`⚠️ Lỗi tác vụ: ${e.reason?.message || e.reason || 'Không rõ'}`));
 
   state.rafId = requestAnimationFrame(animationLoop);
 }
 
-if (document.readyState === 'loading') {
-  window.addEventListener('DOMContentLoaded', bootApp);
-} else {
-  bootApp();
-}
+if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', bootApp);
+else bootApp();
