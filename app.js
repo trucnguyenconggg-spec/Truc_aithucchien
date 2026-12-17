@@ -1,867 +1,417 @@
 /* ==========================================================================
-   REELS STUDIO 3D — Depth Motion Engine (v7 Complete)
-   - 52 distinct keyword-matched vector/3D illustrations drawn on high-DPI
-     canvases (zero external image/CORS dependency; variety grows across topics)
-   - 10 diverse 3D & spatial presentation styles with anti-repetition variety
-     and 1-click "Đổi cách trình bày" reshuffler
-   - Direct user audio file import (.mp3, .wav, .m4a, .ogg, .aac) with
-     automatic scene duration sync & full audio + 8-SFX mixdown in exported
-     video (no Gemini TTS/API key needed, no CapCut needed)
-   - Pure-JS fMP4 header duration patcher (mvhd, tkhd, mdhd, mehd + mfra/tfra)
-     + WebM duration fallback to fix Android/Gallery "~3s duration" bug
-   - ZERO progress bar & ZERO boxed sentence subtitles inside exported video
-     (clean bare 1-3 word keywords only)
+   REELS STUDIO 3D v8 — Kinetic Depth Engine
+   - Deep multi-layer Three.js 3D space (dual floor+ceiling perspective grids,
+     drifting volumetric light beams, 3D glass monoliths, expanding shockwave,
+     foreground+background bokeh parallax, 2s hook punch & mid-video zoom)
+   - Strictly 5 rotated non-slide kinetic layouts (big_stat, before_after,
+     chat_prompt, checklist, closing_quote) — never repeating back-to-back
+   - Strict unified theme color harmony (zero off-tone pink/red clashes)
+   - Strict 18% top / 20% bottom platform safe zones (preview guide toggle)
+   - Full contrast held to the very last frame of each scene (no fade-outs)
+   - Real screen-recording video (.mp4/.webm) & image support per scene
+   - Real human voice (in-browser mic recording OR audio file import)
+   - Clean watermark-free export + 3–5 A/B Hook variants + fMP4 duration fix
    ========================================================================== */
 
 const THEMES = {
   cyan: {
-    name: 'Sapphire AI',
-    bgOuter: '#010716',
-    bgMid: '#041a4a',
-    bgCenter: '#0b3e96',
-    fogHex: 0x031131,
+    name: 'Obsidian Cyan',
+    bgOuter: '#020612',
+    bgMid: '#061834',
+    bgCenter: '#0d3b7a',
+    fogHex: 0x030c1f,
     primary: '#38bdf8',
     primaryHex: 0x38bdf8,
-    accent: '#60a5fa',
-    accentBright: '#7dd3fc',
-    secondary: '#3b82f6',
-    secondaryHex: 0x3b82f6,
-    slabHex: 0x0b2554,
-    danger: '#fb7185',
-    warn: '#fbbf24',
-    cardBg: '#07142c',
-    cardBgTop: '#0d2247',
-    cardBorder: 'rgba(96, 165, 250, 0.44)',
-    gridColor: 'rgba(56, 189, 248, 0.36)',
-    ctaFrom: '#0ea5e9',
-    ctaTo: '#2563eb'
+    bright: '#7dd3fc',
+    deep: '#0284c7',
+    deepHex: 0x0284c7,
+    slabHex: 0x08224a,
+    cardBg: '#071329',
+    cardBgTop: '#0d2244',
+    cardBorder: 'rgba(56, 189, 248, 0.52)',
+    mutedBg: '#0c1526',
+    mutedBorder: 'rgba(148, 163, 184, 0.34)',
+    mutedLabel: '#94a3b8',
+    gridColor: 'rgba(56, 189, 248, 0.34)',
+    beamColor: 'rgba(56, 189, 248, 0.14)'
   },
   emerald: {
-    name: 'Emerald Gold',
-    bgOuter: '#020e0b',
-    bgMid: '#052b21',
-    bgCenter: '#0a5e47',
-    fogHex: 0x031a14,
+    name: 'Emerald Slate',
+    bgOuter: '#020b08',
+    bgMid: '#05231a',
+    bgCenter: '#0b523d',
+    fogHex: 0x02140e,
     primary: '#10b981',
     primaryHex: 0x10b981,
-    accent: '#34d399',
-    accentBright: '#6ee7b7',
-    secondary: '#fbbf24',
-    secondaryHex: 0xfbbf24,
-    slabHex: 0x0a3b2e,
-    danger: '#fb7185',
-    warn: '#fbbf24',
-    cardBg: '#061f19',
-    cardBgTop: '#0c332a',
-    cardBorder: 'rgba(52, 211, 153, 0.44)',
-    gridColor: 'rgba(16, 185, 129, 0.36)',
-    ctaFrom: '#10b981',
-    ctaTo: '#059669'
+    bright: '#6ee7b7',
+    deep: '#059669',
+    deepHex: 0x059669,
+    slabHex: 0x083528,
+    cardBg: '#051a14',
+    cardBgTop: '#0a2d23',
+    cardBorder: 'rgba(16, 185, 129, 0.54)',
+    mutedBg: '#0d1916',
+    mutedBorder: 'rgba(148, 163, 184, 0.34)',
+    mutedLabel: '#94a3b8',
+    gridColor: 'rgba(16, 185, 129, 0.34)',
+    beamColor: 'rgba(16, 185, 129, 0.14)'
   },
-  crimson: {
-    name: 'Crimson Pulse',
-    bgOuter: '#100309',
-    bgMid: '#2e0819',
-    bgCenter: '#661233',
-    fogHex: 0x1c0510,
-    primary: '#fb7185',
-    primaryHex: 0xfb7185,
-    accent: '#fda4af',
-    accentBright: '#fecdd3',
-    secondary: '#f59e0b',
-    secondaryHex: 0xf59e0b,
-    slabHex: 0x450d23,
-    danger: '#f43f5e',
-    warn: '#fbbf24',
-    cardBg: '#1c0812',
-    cardBgTop: '#2e0e1e',
-    cardBorder: 'rgba(251, 113, 133, 0.46)',
-    gridColor: 'rgba(251, 113, 133, 0.34)',
-    ctaFrom: '#f43f5e',
-    ctaTo: '#e11d48'
+  amber: {
+    name: 'Amber Gold',
+    bgOuter: '#0a0703',
+    bgMid: '#211606',
+    bgCenter: '#52340a',
+    fogHex: 0x120c04,
+    primary: '#f59e0b',
+    primaryHex: 0xf59e0b,
+    bright: '#fde68a',
+    deep: '#d97706',
+    deepHex: 0xd97706,
+    slabHex: 0x3b2507,
+    cardBg: '#171006',
+    cardBgTop: '#261a09',
+    cardBorder: 'rgba(245, 158, 11, 0.54)',
+    mutedBg: '#191613',
+    mutedBorder: 'rgba(168, 162, 158, 0.34)',
+    mutedLabel: '#a8a29e',
+    gridColor: 'rgba(245, 158, 11, 0.30)',
+    beamColor: 'rgba(245, 158, 11, 0.13)'
+  },
+  cobalt: {
+    name: 'Cobalt Indigo',
+    bgOuter: '#050514',
+    bgMid: '#101238',
+    bgCenter: '#272a7a',
+    fogHex: 0x090922,
+    primary: '#818cf8',
+    primaryHex: 0x818cf8,
+    bright: '#c7d2fe',
+    deep: '#4f46e5',
+    deepHex: 0x4f46e5,
+    slabHex: 0x1e205e,
+    cardBg: '#0b0d26',
+    cardBgTop: '#141742',
+    cardBorder: 'rgba(129, 140, 248, 0.54)',
+    mutedBg: '#121528',
+    mutedBorder: 'rgba(148, 163, 184, 0.34)',
+    mutedLabel: '#94a3b8',
+    gridColor: 'rgba(129, 140, 248, 0.34)',
+    beamColor: 'rgba(129, 140, 248, 0.14)'
   }
 };
 
 /* ==========================================================================
-   52 DISTINCT TOPIC ILLUSTRATIONS (Keyword-matched, zero external image needed)
+   5 STRICT LAYOUTS & PRESETS (20–30s • 1 Core Idea • Immediately Usable)
    ========================================================================== */
-const ICON_CATALOG = [
-  { key: 'shield_lock', label: 'Khiên khóa bảo mật', kw: ['bảo mật', 'khóa', 'riêng tư', 'an toàn', 'mật khẩu', 'lộ dữ liệu', 'rò rỉ', 'bảo vệ'] },
-  { key: 'alert_triangle', label: 'Cảnh báo nguy cơ', kw: ['cảnh báo', 'lỗi', 'sai', 'nguy hiểm', 'bẫy', 'rác', 'workslop', 'cảnh giác', 'nhầm'] },
-  { key: 'clock_speed', label: 'Đồng hồ tốc độ', kw: ['nhanh', 'tốc độ', 'giờ', 'phút', 'giây', 'thời gian', 'trễ', 'nhanh gọn', 'tiến độ'] },
-  { key: 'money_bag', label: 'Quỹ & dòng tiền', kw: ['tiền', 'lương', 'thu nhập', 'ví', 'chi tiêu', 'lãi', 'vốn', 'giá', 'ngân sách', 'tài chính'] },
-  { key: 'chart_growth', label: 'Biểu đồ tăng trưởng', kw: ['tăng', 'giảm', 'biểu đồ', 'tăng trưởng', 'hiệu suất', 'tỷ lệ', 'chỉ số', 'doanh thu', 'đo lường'] },
-  { key: 'brain_ai', label: 'Trí tuệ & suy luận', kw: ['ai', 'trí tuệ', 'thông minh', 'prompt', 'mô hình', 'suy luận', 'ý tưởng', 'tư duy'] },
-  { key: 'link_chain', label: 'Liên kết & kết nối', kw: ['kết nối', 'nối', 'mcp', 'tích hợp', 'luồng', 'đồng bộ', 'hệ thống', 'liên kết'] },
-  { key: 'doc_pdf', label: 'Tài liệu & trang báo cáo', kw: ['pdf', 'tài liệu', 'báo cáo', 'trang', 'văn bản', 'hợp đồng', 'hồ sơ', 'sổ'] },
-  { key: 'mail_inbox', label: 'Hộp thư & tin nhắn', kw: ['email', 'thư', 'gửi', 'phản hồi', 'tin nhắn', 'sếp', 'khách', 'hộp thư'] },
-  { key: 'target_bull', label: 'Tâm đích trọng tâm', kw: ['mục tiêu', 'chốt', 'đích', 'trọng tâm', 'hiệu quả', 'chuẩn', 'tập trung'] },
-  { key: 'gear_auto', label: 'Bánh răng tự động', kw: ['tự động', 'quy trình', 'máy móc', 'vận hành', 'công cụ', 'lặp lại', 'chạy'] },
-  { key: 'eye_scan', label: 'Mắt quét kiểm tra', kw: ['xem', 'kiểm tra', 'rà', 'soi', 'phát hiện', 'chú ý', 'nhìn', 'đọc'] },
-  { key: 'rocket_launch', label: 'Tên lửa bứt phá', kw: ['bứt phá', 'khởi đầu', 'phóng', 'tăng tốc', 'mở rộng', 'launch', 'nhảy vọt'] },
-  { key: 'check_badge', label: 'Dấu tích chuẩn xác', kw: ['đúng', 'xác nhận', 'hoàn thành', 'duyệt', 'đạt', 'chuẩn xác', 'thành công'] },
-  { key: 'cross_reject', label: 'Dấu gạch loại bỏ', kw: ['sai lầm', 'bỏ', 'xóa', 'dừng', 'tránh', 'từ chối', 'hỏng', 'cấm'] },
-  { key: 'vs_duel', label: 'Đối đầu so sánh', kw: ['so sánh', 'đối đầu', 'đấu', 'khác biệt', 'trái ngược', 'chọn', 'cũ', 'mới'] },
-  { key: 'puzzle_piece', label: 'Mảnh ghép cấu trúc', kw: ['ghép', 'thành phần', 'mảnh ghép', 'cấu trúc', 'nền tảng', 'bộ khung'] },
-  { key: 'magnifying_glass', label: 'Kính lúp phân tích', kw: ['tìm', 'tra cứu', 'phân tích', 'nghiên cứu', 'khám phá', 'đối chiếu'] },
-  { key: 'cloud_sync', label: 'Đám mây lưu trữ', kw: ['đám mây', 'lưu trữ', 'drive', 'sheets', 'sao lưu', 'trực tuyến', 'kho'] },
-  { key: 'hourglass_wait', label: 'Đồng hồ cát chờ đợi', kw: ['chờ', 'kiên nhẫn', 'tích lũy', 'thời gian chờ', 'kéo dài', 'chậm'] },
-  { key: 'megaphone_hook', label: 'Loa thông báo & hook', kw: ['lan tỏa', 'thông báo', 'thu hút', 'kêu gọi', 'chia sẻ', 'công bố'] },
-  { key: 'flame_hot', label: 'Ngọn lửa xu hướng', kw: ['nóng', 'xu hướng', 'bùng nổ', 'cao điểm', 'mạnh mẽ', 'gắt'] },
-  { key: 'crown_pro', label: 'Vương miện chất lượng', kw: ['chuyên gia', 'đỉnh cao', 'chất lượng', 'uy tín', 'dẫn đầu', 'chuẩn mực'] },
-  { key: 'compass_guide', label: 'La bàn định hướng', kw: ['định hướng', 'lộ trình', 'dẫn đường', 'phương pháp', 'hướng đi'] },
-  { key: 'filter_funnel', label: 'Phễu sàng lọc', kw: ['lọc', 'chọn lọc', 'tinh gọn', 'cô đọng', 'sàng lọc', 'rút gọn'] },
-  { key: 'scale_balance', label: 'Cán cân đánh đổi', kw: ['cân bằng', 'đánh đổi', 'tỷ lệ', 'hài hòa', 'công bằng', 'so đo'] },
-  { key: 'database_stack', label: 'Ngăn xếp dữ liệu', kw: ['dữ liệu', 'kho', 'bảng', 'lưu trữ', 'cấu trúc', 'số liệu'] },
-  { key: 'bug_glitch', label: 'Bọ lỗi hệ thống', kw: ['bọ', 'glitch', 'nhiễu', 'xung đột', 'trục trặc', 'treo'] },
-  { key: 'key_unlock', label: 'Chìa khóa mở lối', kw: ['mở khóa', 'bí quyết', 'chìa khóa', 'truy cập', 'giải mã', 'cách làm'] },
-  { key: 'trophy_win', label: 'Cúp thành quả', kw: ['thành quả', 'chiến thắng', 'kết quả', 'phần thưởng', 'về đích'] },
-  { key: 'sleep_z', label: 'Mệt mỏi quá tải', kw: ['mệt', 'buồn ngủ', 'kiệt sức', 'quá tải', 'hoa mắt', 'ngủ'] },
-  { key: 'phone_metric', label: 'Màn hình chỉ số', kw: ['điện thoại', 'lượt xem', 'tương tác', 'kênh', 'video', 'reels', 'view'] },
-  { key: 'code_brackets', label: 'Khối mã & lệnh', kw: ['mã', 'lập trình', 'script', 'json', 'cấu hình', 'api', 'lệnh'] },
-  { key: 'layers_stack', label: 'Đa tầng chiều sâu', kw: ['tầng', 'lớp', 'chiều sâu', 'đa lớp', 'phối cảnh', '3d'] },
-  { key: 'star_sparkle', label: 'Ngôi sao điểm nhấn', kw: ['nổi bật', 'điểm sáng', 'đặc biệt', 'ấn tượng', 'tỏa sáng', 'wow'] },
-  { key: 'wave_audio', label: 'Sóng âm & nhịp đọc', kw: ['âm thanh', 'giọng đọc', 'nhịp', 'sóng', 'tần số', 'nghe', 'thoại'] },
-  { key: 'calendar_plan', label: 'Lịch trình & mốc hạn', kw: ['lịch', 'kế hoạch', 'ngày', 'tuần', 'lịch trình', 'hạn', 'tháng'] },
-  { key: 'handshake_deal', label: 'Bắt tay tin cậy', kw: ['hợp tác', 'niềm tin', 'cam kết', 'đồng hành', 'khách hàng', 'chân thành'] },
-  { key: 'light_bulb', label: 'Bóng đèn ý tưởng', kw: ['ý tưởng', 'sáng kiến', 'giải pháp', 'lóe sáng', 'mẹo', 'gợi ý'] },
-  { key: 'vault_safe', label: 'Két an toàn', kw: ['két', 'bảo vệ', 'cất giữ', 'dự phòng', 'an toàn tuyệt đối', 'quỹ'] },
-  { key: 'radar_detect', label: 'Radar quét tín hiệu', kw: ['quét', 'theo dõi', 'giám sát', 'nhận diện', 'cảnh giác', 'dò'] },
-  { key: 'zig_zag_path', label: 'Đường zic-zac biến động', kw: ['đường vòng', 'zic zac', 'quanh co', 'biến động', 'dao động'] },
-  { key: 'pie_slice', label: 'Biểu đồ tròn cơ cấu', kw: ['phần trăm', 'cơ cấu', 'tỷ trọng', 'chia phần', '%', 'giỏ'] },
-  { key: 'bookmark_save', label: 'Dấu trang lưu giữ', kw: ['lưu', 'đánh dấu', 'giữ lại', 'sổ tay', 'ghi nhớ', 'nhắc'] },
-  { key: 'repeat_loop', label: 'Vòng lặp thao tác', kw: ['lặp lại', 'vòng lặp', 'xoay vòng', 'tái sử dụng', 'liên tục'] },
-  { key: 'hammer_build', label: 'Dựng xây & chế tác', kw: ['xây dựng', 'tạo', 'dựng', 'làm ra', 'chế tác', 'thiết lập'] },
-  { key: 'broom_clean', label: 'Chổi dọn gọn gàng', kw: ['dọn dẹp', 'làm sạch', 'loại bỏ', 'gọn gàng', 'sạch', 'loại'] },
-  { key: 'anchor_base', label: 'Mỏ neo cốt lõi', kw: ['cốt lõi', 'gốc', 'trụ cột', 'vững chắc', 'mỏ neo', 'bản chất'] },
-  { key: 'prism_3d', label: 'Lăng kính đa chiều', kw: ['lăng kính', 'khối', 'không gian', 'đa chiều', 'góc nhìn'] },
-  { key: 'timer_alarm', label: 'Đồng hồ đếm ngược', kw: ['nhắc nhở', 'báo thức', 'mốc giờ', 'khẩn cấp', 'đếm ngược'] },
-  { key: 'map_pin', label: 'Điểm ghim tọa độ', kw: ['vị trí', 'điểm chạm', 'bối cảnh', 'khu vực', 'điểm'] },
-  { key: 'diamond_value', label: 'Kim cương giá trị cao', kw: ['giá trị', 'tinh hoa', 'cao cấp', 'cốt yếu', 'xứng đáng'] }
-];
+const LAYOUT_ORDER = ['big_stat', 'before_after', 'chat_prompt', 'checklist', 'closing_quote'];
 
-function detectIconByKeywords(textPool, fallbackIndex = 0) {
-  const txt = String(textPool || '').toLowerCase();
-  let bestKey = '';
-  let bestScore = 0;
-  for (const entry of ICON_CATALOG) {
-    let score = 0;
-    for (const kw of entry.kw) {
-      if (!kw) continue;
-      if (txt.includes(kw)) {
-        score += kw.length >= 4 ? 2 : 1;
-      }
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestKey = entry.key;
-    }
-  }
-  if (bestKey) return bestKey;
-  const idx = Math.abs(Number(fallbackIndex) || 0) % ICON_CATALOG.length;
-  return ICON_CATALOG[idx].key;
-}
+const LAYOUT_LABELS = {
+  big_stat: '1. Số lớn (nửa khung)',
+  before_after: '2. Trước / Sau',
+  chat_prompt: '3. Prompt thật (ô chat)',
+  checklist: '4. Checklist tick từng mục',
+  closing_quote: '5. Câu chốt & CTA Series'
+};
 
-// High-craft vector drawer for all 52 icons on a centered (cx, cy) box of size S
-function drawTopicIllustration(g, iconKey, cx, cy, size, th, elapsedSec) {
-  const s = size * 0.42;
-  const p = 1 + Math.sin(elapsedSec * 3.2) * 0.05;
-  const c1 = th.primary;
-  const c2 = th.accentBright;
-  const c3 = th.secondary;
-  const bad = th.danger;
-  const warn = th.warn;
-
-  g.save();
-  g.translate(cx, cy);
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-
-  // Soft ambient halo behind icon
-  const halo = g.createRadialGradient(0, 0, s * 0.08, 0, 0, s * 1.15);
-  halo.addColorStop(0, c1 + '33');
-  halo.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = halo;
-  g.beginPath(); g.arc(0, 0, s * 1.15, 0, Math.PI * 2); g.fill();
-
-  g.scale(p, p);
-  const w = Math.max(4, s * 0.085);
-
-  switch (iconKey) {
-    case 'shield_lock': {
-      g.fillStyle = c1 + '24'; g.strokeStyle = c2; g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(0, -s * 0.85); g.lineTo(s * 0.72, -s * 0.52);
-      g.quadraticCurveTo(s * 0.68, s * 0.48, 0, s * 0.9);
-      g.quadraticCurveTo(-s * 0.68, s * 0.48, -s * 0.72, -s * 0.52);
-      g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#ffffff';
-      drawRoundRect(g, -s * 0.28, -s * 0.08, s * 0.56, s * 0.46, s * 0.08); g.fill();
-      g.strokeStyle = '#ffffff';
-      g.beginPath(); g.arc(0, -s * 0.1, s * 0.18, Math.PI, 0); g.stroke();
-      break;
-    }
-    case 'alert_triangle': {
-      g.fillStyle = bad + '26'; g.strokeStyle = bad; g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(0, -s * 0.85); g.lineTo(s * 0.88, s * 0.72); g.lineTo(-s * 0.88, s * 0.72);
-      g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#ffffff';
-      drawRoundRect(g, -w * 0.6, -s * 0.36, w * 1.2, s * 0.56, w * 0.5); g.fill();
-      g.beginPath(); g.arc(0, s * 0.44, w * 0.75, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'clock_speed': {
-      g.strokeStyle = c2; g.lineWidth = w; g.fillStyle = c1 + '1E';
-      g.beginPath(); g.arc(0, s * 0.05, s * 0.76, 0, Math.PI * 2); g.fill(); g.stroke();
-      drawRoundRect(g, -s * 0.22, -s * 0.96, s * 0.44, s * 0.16, 6); g.fillStyle = c1; g.fill();
-      const ang = elapsedSec * 3.5;
-      g.strokeStyle = '#ffffff';
-      g.beginPath(); g.moveTo(0, s * 0.05); g.lineTo(Math.cos(ang) * s * 0.48, s * 0.05 + Math.sin(ang) * s * 0.48); g.stroke();
-      g.strokeStyle = warn;
-      g.beginPath(); g.moveTo(0, s * 0.05); g.lineTo(0, -s * 0.35); g.stroke();
-      break;
-    }
-    case 'money_bag': {
-      g.fillStyle = warn + '2A'; g.strokeStyle = warn; g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(-s * 0.25, -s * 0.55); g.lineTo(s * 0.25, -s * 0.55); g.lineTo(s * 0.42, -s * 0.82); g.lineTo(-s * 0.42, -s * 0.82);
-      g.closePath(); g.fill(); g.stroke();
-      g.beginPath();
-      g.bezierCurveTo(s * 0.75, -s * 0.35, s * 0.88, s * 0.85, 0, s * 0.85);
-      g.bezierCurveTo(-s * 0.88, s * 0.85, -s * 0.75, -s * 0.35, -s * 0.25, -s * 0.55);
-      g.fill(); g.stroke();
-      g.font = `900 ${Math.round(s * 0.72)}px "Be Vietnam Pro", sans-serif`;
-      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('$', 0, s * 0.22);
-      break;
-    }
-    case 'chart_growth': {
-      g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = w * 0.65;
-      g.beginPath(); g.moveTo(-s * 0.75, -s * 0.7); g.lineTo(-s * 0.75, s * 0.75); g.lineTo(s * 0.8, s * 0.75); g.stroke();
-      const bars = [0.35, 0.58, 0.88];
-      bars.forEach((h, i) => {
-        const bx = -s * 0.52 + i * s * 0.46;
-        const bh = s * 1.15 * h;
-        g.fillStyle = i === 2 ? c1 : c3 + 'AA';
-        drawRoundRect(g, bx, s * 0.72 - bh, s * 0.3, bh, 8); g.fill();
-      });
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.85;
-      g.beginPath(); g.moveTo(-s * 0.55, s * 0.25); g.lineTo(-s * 0.05, -s * 0.15); g.lineTo(s * 0.65, -s * 0.65); g.stroke();
-      break;
-    }
-    case 'brain_ai': {
-      g.strokeStyle = c2; g.lineWidth = w; g.fillStyle = c1 + '24';
-      g.beginPath(); g.arc(0, 0, s * 0.68, 0, Math.PI * 2); g.fill(); g.stroke();
-      for (let i = 0; i < 6; i++) {
-        const a = (Math.PI * 2 * i) / 6 + elapsedSec * 0.6;
-        g.fillStyle = '#ffffff';
-        g.beginPath(); g.arc(Math.cos(a) * s * 0.36, Math.sin(a) * s * 0.36, s * 0.1, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = c1; g.lineWidth = w * 0.5;
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * s * 0.36, Math.sin(a) * s * 0.36); g.stroke();
-      }
-      break;
-    }
-    case 'link_chain': {
-      g.strokeStyle = c2; g.lineWidth = w * 1.05;
-      g.save(); g.rotate(-0.55);
-      drawRoundRect(g, -s * 0.75, -s * 0.26, s * 0.85, s * 0.52, s * 0.26); g.stroke();
-      drawRoundRect(g, -s * 0.08, -s * 0.26, s * 0.85, s * 0.52, s * 0.26); g.stroke();
-      g.restore();
-      break;
-    }
-    case 'doc_pdf': {
-      g.fillStyle = '#ffffff'; g.strokeStyle = c1; g.lineWidth = w * 0.75;
-      drawRoundRect(g, -s * 0.55, -s * 0.76, s * 1.1, s * 1.52, 14); g.fill(); g.stroke();
-      g.fillStyle = c1;
-      [-0.32, -0.05, 0.22, 0.48].forEach((yy, idx) => {
-        drawRoundRect(g, -s * 0.34, s * yy, s * (idx === 3 ? 0.42 : 0.68), s * 0.11, 5); g.fill();
-      });
-      break;
-    }
-    case 'mail_inbox': {
-      g.fillStyle = c1 + '28'; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.85;
-      drawRoundRect(g, -s * 0.78, -s * 0.52, s * 1.56, s * 1.04, 16); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(-s * 0.74, -s * 0.46); g.lineTo(0, s * 0.08); g.lineTo(s * 0.74, -s * 0.46); g.stroke();
-      break;
-    }
-    case 'target_bull': {
-      [0.82, 0.52, 0.24].forEach((rad, i) => {
-        g.strokeStyle = i === 1 ? '#ffffff' : c1; g.lineWidth = w * 0.75;
-        g.beginPath(); g.arc(0, 0, s * rad, 0, Math.PI * 2); g.stroke();
-      });
-      g.fillStyle = warn; g.beginPath(); g.arc(0, 0, s * 0.14, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'gear_auto': {
-      g.save(); g.rotate(elapsedSec * 1.2);
-      g.strokeStyle = c2; g.lineWidth = w * 0.9; g.fillStyle = c1 + '28';
-      g.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const a = (Math.PI * 2 * i) / 16;
-        const rad = i % 2 === 0 ? s * 0.82 : s * 0.62;
-        if (i === 0) g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        else g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-      }
-      g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.arc(0, 0, s * 0.28, 0, Math.PI * 2); g.fillStyle = '#07142c'; g.fill(); g.stroke();
-      g.restore();
-      break;
-    }
-    case 'eye_scan': {
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.85; g.fillStyle = c1 + '26';
-      g.beginPath();
-      g.moveTo(-s * 0.85, 0);
-      g.quadraticCurveTo(0, -s * 0.65, s * 0.85, 0);
-      g.quadraticCurveTo(0, s * 0.65, -s * 0.85, 0);
-      g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = c1; g.beginPath(); g.arc(0, 0, s * 0.28, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(s * 0.08, -s * 0.08, s * 0.09, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'rocket_launch': {
-      g.save(); g.rotate(-0.65);
-      g.fillStyle = '#ffffff'; g.strokeStyle = c1; g.lineWidth = w * 0.7;
-      g.beginPath();
-      g.moveTo(0, -s * 0.88);
-      g.quadraticCurveTo(s * 0.45, -s * 0.2, s * 0.35, s * 0.45);
-      g.lineTo(-s * 0.35, s * 0.45);
-      g.quadraticCurveTo(-s * 0.45, -s * 0.2, 0, -s * 0.88);
-      g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = bad;
-      g.beginPath(); g.moveTo(-s * 0.22, s * 0.48); g.lineTo(0, s * 0.92); g.lineTo(s * 0.22, s * 0.48); g.closePath(); g.fill();
-      g.restore();
-      break;
-    }
-    case 'check_badge': {
-      g.fillStyle = c1 + '28'; g.strokeStyle = c1; g.lineWidth = w * 0.85;
-      g.beginPath(); g.arc(0, 0, s * 0.76, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 1.1;
-      g.beginPath(); g.moveTo(-s * 0.36, s * 0.02); g.lineTo(-s * 0.08, s * 0.32); g.lineTo(s * 0.42, -s * 0.28); g.stroke();
-      break;
-    }
-    case 'cross_reject': {
-      g.fillStyle = bad + '24'; g.strokeStyle = bad; g.lineWidth = w * 0.85;
-      g.beginPath(); g.arc(0, 0, s * 0.76, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 1.05;
-      g.beginPath();
-      g.moveTo(-s * 0.32, -s * 0.32); g.lineTo(s * 0.32, s * 0.32);
-      g.moveTo(s * 0.32, -s * 0.32); g.lineTo(-s * 0.32, s * 0.32);
-      g.stroke();
-      break;
-    }
-    case 'vs_duel': {
-      g.fillStyle = bad + '55'; drawRoundRect(g, -s * 0.82, -s * 0.55, s * 0.74, s * 1.1, 14); g.fill();
-      g.fillStyle = c1 + '66'; drawRoundRect(g, s * 0.08, -s * 0.55, s * 0.74, s * 1.1, 14); g.fill();
-      g.font = `900 ${Math.round(s * 0.48)}px "Be Vietnam Pro", sans-serif`;
-      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('VS', 0, 2);
-      break;
-    }
-    case 'puzzle_piece': {
-      g.fillStyle = c1 + '38'; g.strokeStyle = c2; g.lineWidth = w * 0.8;
-      drawRoundRect(g, -s * 0.62, -s * 0.62, s * 1.24, s * 1.24, 18); g.fill(); g.stroke();
-      g.fillStyle = warn; g.beginPath(); g.arc(s * 0.62, 0, s * 0.2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = c3; g.beginPath(); g.arc(0, -s * 0.62, s * 0.2, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'magnifying_glass': {
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.95; g.fillStyle = c1 + '22';
-      g.beginPath(); g.arc(-s * 0.14, -s * 0.14, s * 0.52, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.strokeStyle = c1; g.lineWidth = w * 1.25;
-      g.beginPath(); g.moveTo(s * 0.24, s * 0.24); g.lineTo(s * 0.78, s * 0.78); g.stroke();
-      break;
-    }
-    case 'cloud_sync': {
-      g.fillStyle = c1 + '34'; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.8;
-      g.beginPath();
-      g.arc(-s * 0.36, s * 0.12, s * 0.36, Math.PI * 0.5, Math.PI * 1.5);
-      g.arc(0, -s * 0.22, s * 0.44, Math.PI, 0);
-      g.arc(s * 0.42, s * 0.12, s * 0.34, Math.PI * 1.5, Math.PI * 0.5);
-      g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-    case 'hourglass_wait': {
-      g.strokeStyle = warn; g.lineWidth = w * 0.85; g.fillStyle = warn + '24';
-      g.beginPath();
-      g.moveTo(-s * 0.55, -s * 0.72); g.lineTo(s * 0.55, -s * 0.72); g.lineTo(0, 0); g.lineTo(s * 0.55, s * 0.72); g.lineTo(-s * 0.55, s * 0.72); g.lineTo(0, 0);
-      g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-    case 'megaphone_hook': {
-      g.fillStyle = c1 + '35'; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.8;
-      g.beginPath();
-      g.moveTo(-s * 0.65, -s * 0.22); g.lineTo(s * 0.55, -s * 0.68); g.lineTo(s * 0.55, s * 0.68); g.lineTo(-s * 0.65, s * 0.22);
-      g.closePath(); g.fill(); g.stroke();
-      drawRoundRect(g, -s * 0.48, s * 0.18, s * 0.26, s * 0.54, 8); g.fillStyle = warn; g.fill();
-      break;
-    }
-    case 'flame_hot': {
-      g.fillStyle = bad + '55'; g.strokeStyle = warn; g.lineWidth = w * 0.8;
-      g.beginPath();
-      g.moveTo(0, -s * 0.88);
-      g.bezierCurveTo(s * 0.75, -s * 0.2, s * 0.68, s * 0.82, 0, s * 0.82);
-      g.bezierCurveTo(-s * 0.68, s * 0.82, -s * 0.75, -s * 0.2, 0, -s * 0.88);
-      g.fill(); g.stroke();
-      break;
-    }
-    case 'crown_pro': {
-      g.fillStyle = warn + '44'; g.strokeStyle = warn; g.lineWidth = w * 0.85;
-      g.beginPath();
-      g.moveTo(-s * 0.75, s * 0.52); g.lineTo(-s * 0.82, -s * 0.42); g.lineTo(-s * 0.32, s * 0.02);
-      g.lineTo(0, -s * 0.62); g.lineTo(s * 0.32, s * 0.02); g.lineTo(s * 0.82, -s * 0.42); g.lineTo(s * 0.75, s * 0.52);
-      g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-    case 'compass_guide': {
-      g.strokeStyle = c2; g.lineWidth = w * 0.8; g.fillStyle = c1 + '1E';
-      g.beginPath(); g.arc(0, 0, s * 0.76, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.save(); g.rotate(Math.sin(elapsedSec * 1.6) * 0.5);
-      g.fillStyle = bad; g.beginPath(); g.moveTo(0, -s * 0.52); g.lineTo(s * 0.2, 0); g.lineTo(-s * 0.2, 0); g.closePath(); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, s * 0.52); g.lineTo(s * 0.2, 0); g.lineTo(-s * 0.2, 0); g.closePath(); g.fill();
-      g.restore();
-      break;
-    }
-    case 'filter_funnel': {
-      g.fillStyle = c1 + '30'; g.strokeStyle = c2; g.lineWidth = w * 0.8;
-      g.beginPath();
-      g.moveTo(-s * 0.78, -s * 0.68); g.lineTo(s * 0.78, -s * 0.68);
-      g.lineTo(s * 0.22, s * 0.05); g.lineTo(s * 0.22, s * 0.75); g.lineTo(-s * 0.22, s * 0.75); g.lineTo(-s * 0.22, s * 0.05);
-      g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-    case 'scale_balance': {
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.8;
-      g.beginPath(); g.moveTo(0, -s * 0.65); g.lineTo(0, s * 0.75); g.moveTo(-s * 0.45, s * 0.75); g.lineTo(s * 0.45, s * 0.75); g.stroke();
-      g.save(); g.translate(0, -s * 0.35); g.rotate(Math.sin(elapsedSec * 2) * 0.18);
-      g.beginPath(); g.moveTo(-s * 0.72, 0); g.lineTo(s * 0.72, 0); g.stroke();
-      g.fillStyle = c1; g.beginPath(); g.arc(-s * 0.72, s * 0.22, s * 0.22, 0, Math.PI); g.fill();
-      g.fillStyle = warn; g.beginPath(); g.arc(s * 0.72, s * 0.22, s * 0.22, 0, Math.PI); g.fill();
-      g.restore();
-      break;
-    }
-    case 'database_stack': {
-      [-0.42, 0, 0.42].forEach((yy, i) => {
-        g.fillStyle = i === 2 ? c1 + '66' : th.cardBgTop;
-        g.strokeStyle = c2; g.lineWidth = w * 0.7;
-        g.beginPath(); g.ellipse(0, s * yy, s * 0.72, s * 0.26, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      });
-      break;
-    }
-    case 'bug_glitch': {
-      g.fillStyle = bad + '40'; g.strokeStyle = bad; g.lineWidth = w * 0.8;
-      g.beginPath(); g.ellipse(0, s * 0.08, s * 0.45, s * 0.62, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.beginPath(); g.arc(0, -s * 0.56, s * 0.28, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.strokeStyle = '#ffffff';
-      [-0.35, 0.08, 0.48].forEach(ly => {
-        g.beginPath(); g.moveTo(-s * 0.8, s * ly); g.lineTo(s * 0.8, s * ly); g.stroke();
-      });
-      break;
-    }
-    case 'key_unlock': {
-      g.strokeStyle = warn; g.fillStyle = warn + '2E'; g.lineWidth = w * 0.85;
-      g.beginPath(); g.arc(-s * 0.35, -s * 0.15, s * 0.42, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(s * 0.06, -s * 0.05); g.lineTo(s * 0.82, s * 0.22); g.lineTo(s * 0.82, s * 0.52);
-      g.moveTo(s * 0.52, s * 0.12); g.lineTo(s * 0.52, s * 0.46); g.stroke();
-      break;
-    }
-    case 'trophy_win': {
-      g.fillStyle = warn + '44'; g.strokeStyle = warn; g.lineWidth = w * 0.8;
-      drawRoundRect(g, -s * 0.52, -s * 0.68, s * 1.04, s * 0.88, 22); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(0, s * 0.2); g.lineTo(0, s * 0.65); g.moveTo(-s * 0.45, s * 0.65); g.lineTo(s * 0.45, s * 0.65); g.stroke();
-      break;
-    }
-    case 'sleep_z': {
-      g.strokeStyle = '#e2e8f0'; g.lineWidth = w * 0.85;
-      g.beginPath(); g.moveTo(-s * 0.65, -s * 0.12); g.lineTo(-s * 0.15, -s * 0.12);
-      g.moveTo(s * 0.15, -s * 0.12); g.lineTo(s * 0.65, -s * 0.12);
-      g.moveTo(-s * 0.35, s * 0.35); g.lineTo(s * 0.35, s * 0.35); g.stroke();
-      g.font = `900 ${Math.round(s * 0.42)}px "JetBrains Mono", monospace`;
-      g.fillStyle = c1; g.fillText('Zzz', s * 0.35, -s * 0.48 + Math.sin(elapsedSec * 3) * 6);
-      break;
-    }
-    case 'phone_metric': {
-      g.fillStyle = th.cardBgTop; g.strokeStyle = c1; g.lineWidth = w * 0.8;
-      drawRoundRect(g, -s * 0.52, -s * 0.82, s * 1.04, s * 1.64, 24); g.fill(); g.stroke();
-      g.fillStyle = '#ffffff';
-      g.beginPath(); g.moveTo(-s * 0.16, -s * 0.25); g.lineTo(s * 0.24, 0); g.lineTo(-s * 0.16, s * 0.25); g.closePath(); g.fill();
-      break;
-    }
-    case 'code_brackets': {
-      g.strokeStyle = c1; g.lineWidth = w * 0.95;
-      g.beginPath();
-      g.moveTo(-s * 0.35, -s * 0.55); g.lineTo(-s * 0.78, 0); g.lineTo(-s * 0.35, s * 0.55);
-      g.moveTo(s * 0.35, -s * 0.55); g.lineTo(s * 0.78, 0); g.lineTo(s * 0.35, s * 0.55);
-      g.stroke();
-      g.strokeStyle = warn;
-      g.beginPath(); g.moveTo(s * 0.14, -s * 0.48); g.lineTo(-s * 0.14, s * 0.48); g.stroke();
-      break;
-    }
-    case 'layers_stack': {
-      [-0.36, 0, 0.36].forEach((yy, i) => {
-        g.fillStyle = i === 0 ? c1 + '55' : (i === 1 ? c3 + '44' : '#ffffff28');
-        g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.65;
-        g.beginPath();
-        g.moveTo(0, s * (yy - 0.35)); g.lineTo(s * 0.78, s * yy); g.lineTo(0, s * (yy + 0.35)); g.lineTo(-s * 0.78, s * yy);
-        g.closePath(); g.fill(); g.stroke();
-      });
-      break;
-    }
-    case 'star_sparkle': {
-      g.fillStyle = warn; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.65;
-      g.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const a = (Math.PI * i) / 5 - Math.PI / 2;
-        const rad = i % 2 === 0 ? s * 0.85 : s * 0.36;
-        if (i === 0) g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        else g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-      }
-      g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-    case 'wave_audio': {
-      [0.35, 0.68, 1.0, 0.74, 0.42].forEach((amp, i) => {
-        const bx = -s * 0.68 + i * s * 0.34;
-        const bh = s * 1.2 * amp * (0.75 + 0.25 * Math.sin(elapsedSec * 6 + i));
-        g.fillStyle = i === 2 ? c1 : '#ffffff';
-        drawRoundRect(g, bx - s * 0.09, -bh / 2, s * 0.18, bh, 8); g.fill();
-      });
-      break;
-    }
-    case 'calendar_plan': {
-      g.fillStyle = '#ffffff'; g.strokeStyle = c1; g.lineWidth = w * 0.75;
-      drawRoundRect(g, -s * 0.68, -s * 0.56, s * 1.36, s * 1.24, 16); g.fill(); g.stroke();
-      g.fillStyle = bad;
-      drawRoundRect(g, -s * 0.68, -s * 0.56, s * 1.36, s * 0.36, 14); g.fill();
-      g.fillStyle = c1;
-      drawRoundRect(g, -s * 0.22, s * 0.08, s * 0.44, s * 0.34, 8); g.fill();
-      break;
-    }
-    case 'handshake_deal': {
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.85; g.fillStyle = c1 + '35';
-      drawRoundRect(g, -s * 0.75, -s * 0.28, s * 1.5, s * 0.56, 24); g.fill(); g.stroke();
-      g.fillStyle = warn; g.beginPath(); g.arc(0, 0, s * 0.18, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'light_bulb': {
-      g.fillStyle = warn + '44'; g.strokeStyle = warn; g.lineWidth = w * 0.85;
-      g.beginPath(); g.arc(0, -s * 0.18, s * 0.54, 0, Math.PI * 2); g.fill(); g.stroke();
-      drawRoundRect(g, -s * 0.24, s * 0.34, s * 0.48, s * 0.42, 8); g.fillStyle = '#e2e8f0'; g.fill();
-      break;
-    }
-    case 'vault_safe': {
-      g.fillStyle = th.cardBgTop; g.strokeStyle = c2; g.lineWidth = w * 0.85;
-      drawRoundRect(g, -s * 0.72, -s * 0.68, s * 1.44, s * 1.36, 20); g.fill(); g.stroke();
-      g.beginPath(); g.arc(0, 0, s * 0.36, 0, Math.PI * 2); g.strokeStyle = c1; g.stroke();
-      break;
-    }
-    case 'radar_detect': {
-      [0.82, 0.52, 0.22].forEach(r => {
-        g.strokeStyle = c1 + '88'; g.lineWidth = w * 0.55;
-        g.beginPath(); g.arc(0, 0, s * r, 0, Math.PI * 2); g.stroke();
-      });
-      g.save(); g.rotate(elapsedSec * 2.2);
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.75;
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(s * 0.8, 0); g.stroke();
-      g.restore();
-      break;
-    }
-    case 'zig_zag_path': {
-      g.strokeStyle = c1; g.lineWidth = w * 1.05;
-      g.beginPath();
-      g.moveTo(-s * 0.75, s * 0.45); g.lineTo(-s * 0.25, -s * 0.42);
-      g.lineTo(s * 0.25, s * 0.42); g.lineTo(s * 0.75, -s * 0.45);
-      g.stroke();
-      break;
-    }
-    case 'pie_slice': {
-      g.fillStyle = c1; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s * 0.74, -Math.PI * 0.5, Math.PI * 0.35); g.closePath(); g.fill();
-      g.fillStyle = warn; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s * 0.74, Math.PI * 0.35, Math.PI * 1.1); g.closePath(); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s * 0.74, Math.PI * 1.1, Math.PI * 1.5); g.closePath(); g.fill();
-      break;
-    }
-    case 'bookmark_save': {
-      g.fillStyle = c1; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.75;
-      g.beginPath();
-      g.moveTo(-s * 0.52, -s * 0.78); g.lineTo(s * 0.52, -s * 0.78);
-      g.lineTo(s * 0.52, s * 0.82); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.52, s * 0.82);
-      g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-    case 'repeat_loop': {
-      g.strokeStyle = c1; g.lineWidth = w * 0.85;
-      g.beginPath(); g.arc(0, 0, s * 0.62, 0.2, Math.PI * 1.75); g.stroke();
-      g.fillStyle = '#ffffff';
-      g.beginPath(); g.moveTo(s * 0.52, -s * 0.35); g.lineTo(s * 0.82, -s * 0.05); g.lineTo(s * 0.35, -s * 0.02); g.closePath(); g.fill();
-      break;
-    }
-    case 'hammer_build': {
-      g.save(); g.rotate(-0.45);
-      drawRoundRect(g, -s * 0.65, -s * 0.68, s * 1.3, s * 0.42, 10); g.fillStyle = warn; g.fill();
-      drawRoundRect(g, -s * 0.14, -s * 0.26, s * 0.28, s * 1.12, 8); g.fillStyle = '#ffffff'; g.fill();
-      g.restore();
-      break;
-    }
-    case 'broom_clean': {
-      g.strokeStyle = warn; g.lineWidth = w * 0.85;
-      g.beginPath(); g.moveTo(-s * 0.55, -s * 0.72); g.lineTo(s * 0.15, s * 0.12); g.stroke();
-      g.fillStyle = c1 + '66'; g.strokeStyle = '#ffffff';
-      g.beginPath(); g.moveTo(-s * 0.12, s * 0.05); g.lineTo(s * 0.45, s * 0.18); g.lineTo(s * 0.65, s * 0.78); g.lineTo(-s * 0.45, s * 0.68); g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-    case 'anchor_base': {
-      g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.85;
-      g.beginPath(); g.arc(0, -s * 0.52, s * 0.2, 0, Math.PI * 2); g.moveTo(0, -s * 0.32); g.lineTo(0, s * 0.75); g.moveTo(-s * 0.42, -s * 0.15); g.lineTo(s * 0.42, -s * 0.15); g.stroke();
-      g.strokeStyle = c1; g.beginPath(); g.arc(0, s * 0.18, s * 0.58, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
-      break;
-    }
-    case 'prism_3d': {
-      g.fillStyle = c1 + '38'; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.8;
-      g.beginPath(); g.moveTo(0, -s * 0.82); g.lineTo(s * 0.78, s * 0.62); g.lineTo(-s * 0.78, s * 0.62); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = warn; g.beginPath(); g.moveTo(0, -s * 0.82); g.lineTo(0, s * 0.62); g.stroke();
-      break;
-    }
-    case 'timer_alarm': {
-      g.strokeStyle = bad; g.lineWidth = w * 0.85; g.fillStyle = bad + '26';
-      g.beginPath(); g.arc(0, s * 0.08, s * 0.68, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.strokeStyle = '#ffffff'; g.beginPath(); g.moveTo(0, s * 0.08); g.lineTo(0, -s * 0.28); g.lineTo(s * 0.28, s * 0.08); g.stroke();
-      break;
-    }
-    case 'map_pin': {
-      g.fillStyle = bad; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.75;
-      g.beginPath(); g.arc(0, -s * 0.22, s * 0.52, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(0, s * 0.88); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, -s * 0.22, s * 0.2, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'diamond_value':
-    default: {
-      g.fillStyle = c1 + '44'; g.strokeStyle = c2; g.lineWidth = w * 0.85;
-      g.beginPath();
-      g.moveTo(-s * 0.45, -s * 0.65); g.lineTo(s * 0.45, -s * 0.65); g.lineTo(s * 0.82, -s * 0.15);
-      g.lineTo(0, s * 0.86); g.lineTo(-s * 0.82, -s * 0.15);
-      g.closePath(); g.fill(); g.stroke();
-      break;
-    }
-  }
-
-  g.restore();
-}
-
-/* ==========================================================================
-   PRESETS — Diverse Topics & Varied Presentation Rhythms (No Fixed Mold)
-   10 layouts: editorial_card | split_clash | tag_cloud | mood_focus |
-               browser_frame | bar_3d | node_3d | spotlight_stat |
-               ribbon_list | wow_cta
-   ========================================================================== */
 const PRESETS = {
-  workslop_ai: [
-    {
-      badge: 'CẢNH BÁO',
-      title: 'Dùng AI cho nhanh… lại thêm việc?',
-      accent: 'thêm việc?',
-      layout: 'editorial_card',
-      icon: 'alert_triangle',
-      windowTitle: 'Khảo sát Zapier 12/2026',
-      prompt: 'Giao AI làm hết để đỡ tốn thời gian ngồi gõ...',
-      subTitle: 'Thực tế văn phòng',
-      subNote: '48% mất 3+ giờ/tuần sửa lỗi',
-      stamp: 'RÁC AI ĐẸP MÃ',
-      keywords: ['48% DÂN VP', 'MẤT 3+ GIỜ'],
-      voice: 'Dùng AI cho nhanh, mà gần nửa mất ba tiếng sửa mỗi tuần!'
-    },
-    {
-      badge: 'STANFORD & BETTERUP',
-      title: 'Bẫy rác AI đẹp mã',
-      accent: 'rác AI',
-      layout: 'mood_focus',
-      icon: 'bug_glitch',
-      stat: '40%',
-      keywords: ['WORKSLOP', 'ĐẸP MÀ RỖNG'],
-      voice: 'Stanford gọi đây là rác AI: nhìn bóng bẩy nhưng rỗng ruột.'
-    },
-    {
-      badge: 'ZAPIER 2026',
-      title: '68% đã gặp sự cố vì AI',
-      accent: '68%',
-      layout: 'tag_cloud',
-      icon: 'shield_lock',
-      prompt: 'Đưa nguyên bản nháp AI chưa kiểm tra vào công việc:',
-      tags: ['[20% lộ dữ liệu]', '[19% khách chê]', '[19% sai số]', '[17% trễ hạn]'],
-      keywords: ['68% SỰ CỐ', 'SAI & LỘ FILE'],
-      voice: 'Bốn lỗi hay gặp nhất: lộ dữ liệu, sai số, trễ hạn, khách chê.'
-    },
-    {
-      badge: 'ĐỐI CHIẾU',
-      title: 'Viết hết vs Chỉ sửa nháp',
-      accent: 'Chỉ sửa nháp',
-      layout: 'split_clash',
-      icon: 'mail_inbox',
-      leftTitle: 'Giao AI viết 100%',
-      leftNote: 'Khô khan, sếp & khách mất niềm tin',
-      rightTitle: 'AI chỉ sửa nháp',
-      rightNote: 'Giữ ý thật, tự nhiên & thuyết phục',
-      tags: ['[đúng ý bạn]', '[có chiều sâu]', '[tin cậy]'],
-      keywords: ['MẤT NIỀM TIN', 'GIỮ CHẤT THẬT'],
-      voice: 'Để AI viết hết nghe rất giả, tự chốt ý mới giữ chất riêng.'
-    },
-    {
-      badge: 'CARDON & COMAN 2025',
-      title: 'Độ chân thành tụt gấp đôi',
-      accent: 'tụt gấp đôi',
-      layout: 'bar_3d',
-      icon: 'chart_growth',
-      stat: 'X2 TIN CẬY',
-      items: ['AI viết hết: 40%', 'Tự viết, AI sửa: 83%'],
-      keywords: ['TỤT CÒN 40%', 'TỰ VIẾT: 83%'],
-      voice: 'Lộ mùi AI chỉ còn 40% tin tưởng, tự biên tập đạt 83%.'
-    },
-    {
-      badge: 'CÁCH THOÁT BẪY',
-      title: '3 bước dọn sạch rác AI',
-      accent: 'rác AI',
-      layout: 'node_3d',
-      icon: 'broom_clean',
-      items: ['1. Đưa dữ liệu gốc', '2. Cấm bịa, đòi nguồn', '3. Rà lại trước khi gửi'],
-      keywords: ['DỮ LIỆU GỐC', 'NGƯỜI CHỐT Ý'],
-      voice: 'Đưa dữ liệu thật, bắt AI trích nguồn và rà trước khi gửi.'
-    },
-    {
-      badge: 'ĐIỂM MÙ',
-      title: 'Mỗi tầng là một lớp lọc',
-      accent: 'lớp lọc',
-      layout: 'ribbon_list',
-      icon: 'layers_stack',
-      items: ['Khóa file nhạy cảm', 'Soi lại số liệu & tên riêng', 'Giữ giọng văn người thật'],
-      keywords: ['LỌC 3 LỚP', 'CHẮC TAY'],
-      voice: 'Tách rõ từng lớp kiểm tra để không lọt lỗi ra ngoài.'
-    },
-    {
-      badge: 'QUY TẮC VÀNG',
-      title: 'AI làm nháp, bạn chốt ý!',
-      accent: 'bạn chốt ý!',
-      layout: 'wow_cta',
-      icon: 'diamond_value',
-      stat: '37%',
-      offerLabel: 'Workday 2026: bay mất',
-      offerBig: '37% GIỜ',
-      offerSub: 'VÌ KHÔNG KIỂM TRA',
-      cta: 'Lưu nhắc mình mỗi ngày →',
-      ribbon: 'Dùng thông minh!',
-      keywords: ['LƯU NGAY', 'CHỐT Ý CUỐI'],
-      voice: 'Đừng mất 37% giờ đi sửa lại. Lưu ngay quy tắc này nhé!'
-    }
-  ],
-  finance_rule: [
-    {
-      badge: 'THỰC TẾ',
-      title: 'Lương về là hết sạch?!',
-      accent: 'hết sạch?!',
-      layout: 'spotlight_stat',
-      icon: 'money_bag',
-      stat: '0đ',
-      subNote: 'Cuối tháng ví chạm đáy vì tiêu trước giữ sau',
-      keywords: ['TIÊU TRƯỚC', 'HẾT TIỀN'],
-      voice: 'Thu nhập tăng nhưng cuối tháng vẫn hết sạch vì tiêu trước khi giữ.'
-    },
-    {
-      badge: 'CÔNG THỨC',
-      title: 'Tách ngay 3 giỏ tiền',
-      accent: '3 giỏ tiền',
-      layout: 'tag_cloud',
-      icon: 'pie_slice',
-      prompt: 'Ngay phút nhận lương, tự động chia đúng tỷ lệ:',
-      tags: ['[50% Thiết yếu]', '[30% Cá nhân]', '[20% Tích lũy]', '[Tự động]'],
-      keywords: ['50 / 30 / 20', 'CHIA NGAY'],
-      voice: 'Hãy áp dụng ngay công thức năm mươi, ba mươi, hai mươi cố định.'
-    },
-    {
-      badge: 'SO SÁNH',
-      title: 'Tiêu dư vs Giữ trước',
-      accent: 'Giữ trước',
-      layout: 'split_clash',
-      icon: 'scale_balance',
-      leftTitle: 'Tiêu xong mới giữ',
-      leftNote: 'Cuối tháng còn đúng 0đ',
-      rightTitle: 'Giữ trước 20%',
-      rightNote: 'Tăng đều mỗi tháng',
-      tags: ['[kỷ luật]', '[lãi kép]', '[an tâm]'],
-      keywords: ['GIỮ TRƯỚC', 'TÍCH SẢN'],
-      voice: 'Khác biệt sau ba năm chỉ nằm ở thứ tự chuyển tiền ngày nhận lương.'
-    },
-    {
-      badge: 'LÃI KÉP',
-      title: 'Nhân 3.4 lần sau 3 năm',
-      accent: '3.4 lần',
-      layout: 'bar_3d',
-      icon: 'rocket_launch',
-      stat: '3.4X',
-      items: ['Để tiền nằm yên: 1X', 'Tích lũy đều: 3.4X'],
-      keywords: ['ĐỀU ĐẶN', '3.4X'],
-      voice: 'Kỷ luật tự động giúp quỹ dự phòng tăng gấp hơn ba lần.'
-    },
-    {
-      badge: 'HÀNH ĐỘNG',
-      title: 'Cài tự động ngay hôm nay',
-      accent: 'ngay hôm nay',
-      layout: 'wow_cta',
-      icon: 'vault_safe',
-      stat: '20%',
-      offerLabel: 'Cài trong đúng',
-      offerBig: '2 PHÚT',
-      offerSub: 'CHUYỂN TỰ ĐỘNG',
-      cta: 'Lưu công thức 50/30/20 →',
-      ribbon: 'Kỳ lương tới!',
-      keywords: ['LƯU LẠI', 'THỰC HÀNH'],
-      voice: 'Lưu lại ngay và cài lệnh chuyển tự động cho kỳ lương tới nhé!'
-    }
-  ],
-  habit_focus: [
-    {
-      badge: 'ÁP LỰC',
-      title: 'Cày cả ngày vẫn rỗng?',
-      accent: 'rỗng?',
-      layout: 'mood_focus',
-      icon: 'sleep_z',
-      stat: '80/20',
-      keywords: ['LẶP VẶT', 'MẤT SỨC'],
-      voice: 'Ôm đủ việc vặt cả ngày nhưng việc tạo ra kết quả vẫn đứng yên.'
-    },
-    {
-      badge: 'LỌC VIỆC',
-      title: '3 bước giữ nhịp làm sâu',
-      accent: 'làm sâu',
-      layout: 'node_3d',
-      icon: 'filter_funnel',
-      items: ['1. Liệt kê hết việc hôm nay', '2. Chọn đúng 2 việc lõi', '3. Tắt thông báo làm trước'],
-      keywords: ['CHỌN 2 VIỆC', 'LÀM SÂU'],
-      voice: 'Mỗi sáng lọc ra hai việc cốt lõi và làm ngay đầu giờ.'
-    },
-    {
-      badge: 'NGUYÊN TẮC',
-      title: 'Dồn việc nhỏ về cuối ngày',
-      accent: 'cuối ngày',
-      layout: 'ribbon_list',
-      icon: 'clock_speed',
-      items: ['Sáng sớm: việc khó nhất', 'Trưa: họp & phản hồi ngắn', 'Cuối ngày: gom việc vặt'],
-      keywords: ['ĐÚNG THỜI ĐIỂM', 'NHÀN HƠN'],
-      voice: 'Đặt việc khó vào lúc tỉnh táo nhất để đỡ hao năng lượng.'
-    },
-    {
-      badge: 'CHỐT LẠI',
-      title: 'Ít việc hơn, chất lượng hơn!',
-      accent: 'chất lượng hơn!',
-      layout: 'wow_cta',
-      icon: 'target_bull',
-      stat: '80%',
-      offerLabel: 'Tập trung đúng',
-      offerBig: '20% LÕI',
-      offerSub: 'TẠO PHẦN LỚN KẾT QUẢ',
-      cta: 'Lưu lịch làm việc này →',
-      ribbon: 'Gọn & sâu!',
-      keywords: ['LƯU NGAY', 'GIỮ NHỊP'],
-      voice: 'Ít việc hơn nhưng đúng trọng tâm. Lưu lại áp dụng ngay sáng mai!'
-    }
-  ]
+  prompt_formula: {
+    series: 'Mẹo AI #12',
+    nextTopic: 'Cách ép AI không bịa số liệu',
+    theme: 'cyan',
+    hookVariants: [
+      {
+        label: 'Số lớn (Mặc định)',
+        layout: 'big_stat',
+        stat: '80%',
+        title: '80% viết sai prompt ngay dòng đầu',
+        accent: 'sai prompt',
+        note: 'Hỏi chung chung nên AI trả lời sáo rỗng',
+        keywords: ['SAI DÒNG ĐẦU', 'QUÁ CHUNG'],
+        voice: 'Tám mươi phần trăm viết sai prompt ngay từ dòng đầu tiên.'
+      },
+      {
+        label: 'Câu hỏi chạm nỗi đau',
+        layout: 'big_stat',
+        stat: '3X?',
+        title: 'Hỏi AI mãi vẫn phải tự sửa lại?',
+        accent: 'tự sửa lại?',
+        note: 'Thiếu đúng 3 dòng khóa ngữ cảnh này',
+        keywords: ['HỎI CHUNG', 'SỬA MỆT'],
+        voice: 'Sao hỏi AI mãi mà kết quả vẫn chung chung phải tự viết lại?'
+      },
+      {
+        label: 'Phản trực giác',
+        layout: 'big_stat',
+        stat: '3 DÒNG',
+        title: 'Đừng viết prompt dài cả trang!',
+        accent: 'dài cả trang!',
+        note: 'Chỉ cần đúng 3 dòng khóa là đủ sắc bén',
+        keywords: ['NGẮN GỌN', 'ĐÚNG TRỌNG TÂM'],
+        voice: 'Đừng viết prompt dài lê thê, chỉ cần đúng ba dòng khóa này.'
+      },
+      {
+        label: 'Lợi ích trực diện',
+        layout: 'big_stat',
+        stat: '15 GIÂY',
+        title: 'Chốt prompt chuẩn trong 15 giây',
+        accent: '15 giây',
+        note: 'Áp dụng được ngay cho mọi công cụ AI',
+        keywords: ['15 GIÂY', 'DÙNG NGAY'],
+        voice: 'Mười lăm giây để viết ra một câu prompt dùng được ngay.'
+      }
+    ],
+    scenes: [
+      {
+        layout: 'big_stat',
+        stat: '80%',
+        title: '80% viết sai prompt ngay dòng đầu',
+        accent: 'sai prompt',
+        note: 'Hỏi chung chung nên AI trả lời sáo rỗng',
+        keywords: ['SAI DÒNG ĐẦU', 'QUÁ CHUNG'],
+        duration: 4.5,
+        voice: 'Tám mươi phần trăm viết sai prompt ngay từ dòng đầu tiên.'
+      },
+      {
+        layout: 'before_after',
+        title: 'Đổi cách hỏi, khác hoàn toàn',
+        accent: 'khác hoàn toàn',
+        beforeLabel: 'PROMPT DỞ',
+        beforeText: 'Viết bài quảng cáo giày nam thật hay cho tôi',
+        afterLabel: 'PROMPT CHUẨN',
+        afterText: 'Đóng vai copywriter, viết 3 hook cho nam 25–35 tuổi',
+        keywords: ['PROMPT DỞ', 'PROMPT CHUẨN'],
+        duration: 5.5,
+        voice: 'Hỏi chung thì AI viết văn mẫu, khóa rõ vai trò và tệp khách mới ra việc.'
+      },
+      {
+        layout: 'chat_prompt',
+        title: 'Copy ngay khung prompt 3 dòng',
+        accent: 'prompt 3 dòng',
+        chatHeader: 'PROMPT DÙNG NGAY',
+        prompt: 'Vai trò: [Chuyên gia X]\nMục tiêu: [Viết gì, cho ai]\nĐịnh dạng: [Bảng / 3 ý ngắn, cấm sáo rỗng]',
+        keywords: ['CHỤP MÀN HÌNH', 'DÙNG NGAY'],
+        duration: 6.5,
+        voice: 'Lưu ngay mẫu ba dòng này: vai trò, mục tiêu và định dạng đầu ra.'
+      },
+      {
+        layout: 'checklist',
+        title: '3 bước rà lại trước khi gửi',
+        accent: 'trước khi gửi',
+        items: [
+          'Nêu rõ đối tượng người đọc',
+          'Chốt độ dài hoặc dạng bảng',
+          'Cấm dùng từ ngữ sáo rỗng'
+        ],
+        keywords: ['RÕ TỆP', 'CHỐT ĐỊNH DẠNG'],
+        duration: 5.0,
+        voice: 'Kiểm tra đủ ba mục: rõ người đọc, rõ định dạng và cấm viết sáo rỗng.'
+      },
+      {
+        layout: 'closing_quote',
+        title: 'Prompt rõ, kết quả sắc.',
+        accent: 'kết quả sắc.',
+        keywords: ['PHẦN 2'],
+        duration: 4.0,
+        voice: 'Prompt càng rõ, đầu ra càng sắc. Theo dõi để xem phần hai cách ép AI không bịa số liệu.'
+      }
+    ]
+  },
+
+  workslop_fix: {
+    series: 'Mẹo AI #13',
+    nextTopic: '3 lệnh biến AI thành biên tập viên',
+    theme: 'amber',
+    hookVariants: [
+      {
+        label: 'Số lớn (Mặc định)',
+        layout: 'big_stat',
+        stat: '3 GIỜ',
+        title: 'Mất 3 giờ/tuần chỉ để sửa lỗi AI?',
+        accent: 'sửa lỗi AI?',
+        note: 'Bẫy rác AI đẹp mã nhưng rỗng ruột',
+        keywords: ['RÁC AI', 'MẤT 3 GIỜ'],
+        voice: 'Dùng AI cho nhanh nhưng nhiều người lại mất ba tiếng mỗi tuần để sửa.'
+      },
+      {
+        label: 'Cảnh báo trực diện',
+        layout: 'big_stat',
+        stat: '48%',
+        title: 'Gần nửa văn phòng dính bẫy AI',
+        accent: 'bẫy AI',
+        note: 'Chép nguyên bản AI khiến báo cáo mất uy tín',
+        keywords: ['48% DÍNH BẪY', 'MẤT UY TÍN'],
+        voice: 'Gần một nửa dân văn phòng đang mất thêm giờ vì chép nguyên bản AI.'
+      },
+      {
+        label: 'Câu hỏi gây tò mò',
+        layout: 'big_stat',
+        stat: '2X?',
+        title: 'Email gửi sếp đang lộ mùi máy?',
+        accent: 'lộ mùi máy?',
+        note: 'Độ tin cậy tụt một nửa khi giao AI viết hết',
+        keywords: ['MÙI MÁY', 'MẤT THIỆN CẢM'],
+        voice: 'Email bạn gửi đi có đang bị sếp và khách nhận ra mùi AI không?'
+      },
+      {
+        label: 'Giải pháp nhanh',
+        layout: 'big_stat',
+        stat: '3 BƯỚC',
+        title: 'Dọn sạch rác AI trong 60 giây',
+        accent: '60 giây',
+        note: 'Giữ chất riêng mà vẫn tận dụng tốc độ AI',
+        keywords: ['DỌN SẠCH', '60 GIÂY'],
+        voice: 'Ba bước lọc nhanh giúp bản nháp AI sạch lỗi và tự nhiên hơn hẳn.'
+      }
+    ],
+    scenes: [
+      {
+        layout: 'big_stat',
+        stat: '3 GIỜ',
+        title: 'Mất 3 giờ/tuần chỉ để sửa lỗi AI?',
+        accent: 'sửa lỗi AI?',
+        note: 'Bẫy rác AI đẹp mã nhưng rỗng ruột',
+        keywords: ['RÁC AI', 'MẤT 3 GIỜ'],
+        duration: 4.5,
+        voice: 'Dùng AI cho nhanh nhưng nhiều người lại mất ba tiếng mỗi tuần để sửa.'
+      },
+      {
+        layout: 'before_after',
+        title: 'Giao hết vs Chỉ nhờ sửa nháp',
+        accent: 'sửa nháp',
+        beforeLabel: 'GIAO AI VIẾT 100%',
+        beforeText: 'Khô khan, sáo rỗng, dễ bịa số liệu',
+        afterLabel: 'TỰ GẠCH Ý, AI BIÊN TẬP',
+        afterText: 'Giữ ý thật, tự nhiên và đáng tin gấp đôi',
+        keywords: ['VIẾT HẾT', 'TỰ CHỐT Ý'],
+        duration: 5.5,
+        voice: 'Để AI viết từ đầu rất dễ giả, tự gạch ý rồi nhờ AI gọt mới giữ chất thật.'
+      },
+      {
+        layout: 'chat_prompt',
+        title: 'Lệnh chống bịa số liệu dùng ngay',
+        accent: 'chống bịa',
+        chatHeader: 'LỆNH LỌC RÁC AI',
+        prompt: 'Chỉ dùng [dữ liệu tôi dán bên dưới].\nThiếu thông tin thì ghi rõ "Chưa có".\nTuyệt đối không tự suy diễn số liệu.',
+        keywords: ['CẤM BỊA', 'DỮ LIỆU THẬT'],
+        duration: 6.5,
+        voice: 'Dán thêm ba dòng này vào cuối lệnh để khóa chặt không cho AI tự bịa.'
+      },
+      {
+        layout: 'checklist',
+        title: 'Checklist 3 bước trước khi gửi',
+        accent: '3 bước',
+        items: [
+          'Đưa dữ liệu gốc của bạn vào trước',
+          'Soi lại toàn bộ con số & tên riêng',
+          'Đọc thành tiếng sửa câu nghe gượng'
+        ],
+        keywords: ['SOI SỐ LIỆU', 'ĐỌC LẠI'],
+        duration: 5.0,
+        voice: 'Nhớ kiểm đủ ba mục: đưa dữ liệu gốc, soi số liệu và đọc lại thành tiếng.'
+      },
+      {
+        layout: 'closing_quote',
+        title: 'AI làm nháp, bạn chốt ý.',
+        accent: 'bạn chốt ý.',
+        keywords: ['PHẦN 2'],
+        duration: 4.0,
+        voice: 'AI làm nháp, bạn là người chốt ý. Theo dõi để xem phần hai ba lệnh biến AI thành biên tập viên.'
+      }
+    ]
+  },
+
+  excel_ai: {
+    series: 'Mẹo AI #14',
+    nextTopic: 'Tự động hóa báo cáo tuần bằng Sheets',
+    theme: 'emerald',
+    hookVariants: [
+      {
+        label: 'Số lớn (Mặc định)',
+        layout: 'big_stat',
+        stat: '-90%',
+        title: 'Cắt 90% thời gian tổng hợp bảng',
+        accent: '90% thời gian',
+        note: 'Từ 2 tiếng lọc tay xuống còn 10 phút',
+        keywords: ['CẮT 90%', '10 PHÚT'],
+        voice: 'Rút chín mươi phần trăm thời gian tổng hợp bảng tính chỉ bằng một quy trình gọn.'
+      },
+      {
+        label: 'Câu hỏi thực tế',
+        layout: 'big_stat',
+        stat: '120p?',
+        title: 'Vẫn lọc tay hàng trăm dòng Excel?',
+        accent: 'hàng trăm dòng',
+        note: 'Chỉ cần chuẩn hóa tiêu đề rồi thả vào AI',
+        keywords: ['LỌC TAY', 'QUÁ LÂU'],
+        voice: 'Chiều thứ sáu nào bạn cũng mất hai tiếng lọc tay từng dòng bảng tính à?'
+      },
+      {
+        label: 'Cảnh báo lỗi',
+        layout: 'big_stat',
+        stat: '1 LỖI',
+        title: '1 ô gộp làm AI đọc sai cả bảng',
+        accent: 'đọc sai cả bảng',
+        note: 'Làm sạch bảng trước khi đưa vào công cụ',
+        keywords: ['BỎ Ô GỘP', 'BẢNG SẠCH'],
+        voice: 'Chỉ một ô gộp tiêu đề cũng đủ làm AI đọc lệch sạch bảng số liệu của bạn.'
+      }
+    ],
+    scenes: [
+      {
+        layout: 'big_stat',
+        stat: '-90%',
+        title: 'Cắt 90% thời gian tổng hợp bảng',
+        accent: '90% thời gian',
+        note: 'Từ 2 tiếng lọc tay xuống còn 10 phút',
+        keywords: ['CẮT 90%', '10 PHÚT'],
+        duration: 4.5,
+        voice: 'Rút chín mươi phần trăm thời gian tổng hợp bảng tính chỉ bằng một quy trình gọn.'
+      },
+      {
+        layout: 'before_after',
+        title: 'Bảng rối vs Bảng chuẩn cho AI',
+        accent: 'Bảng chuẩn',
+        beforeLabel: 'BẢNG RỐI',
+        beforeText: 'Gộp ô lung tung, trộn chữ và số chung cột',
+        afterLabel: 'BẢNG PHẲNG CHUẨN',
+        afterText: '1 dòng tiêu đề duy nhất, mỗi cột 1 kiểu dữ liệu',
+        keywords: ['BỎ GỘP Ô', 'BẢNG PHẲNG'],
+        duration: 5.5,
+        voice: 'Bỏ hết ô gộp và giữ một dòng tiêu đề duy nhất để AI đọc chuẩn trăm phần trăm.'
+      },
+      {
+        layout: 'chat_prompt',
+        title: 'Prompt lọc bất thường dùng ngay',
+        accent: 'lọc bất thường',
+        chatHeader: 'PROMPT PHÂN TÍCH BẢNG',
+        prompt: 'Đọc bảng [CSV/Sheets] này.\nTìm 3 mục tăng giảm bất thường nhất.\nXuất bảng gồm: [Mục | % Biến động | Hành động].',
+        keywords: ['TÌM LỆCH', 'XUẤT BẢNG'],
+        duration: 6.5,
+        voice: 'Dùng nguyên câu lệnh này để AI tự chỉ ra ba điểm bất thường đáng chú ý nhất.'
+      },
+      {
+        layout: 'checklist',
+        title: '3 bước khóa độ chính xác',
+        accent: 'độ chính xác',
+        items: [
+          'Xóa tên khách hàng & thông tin mật',
+          'Yêu cầu AI xuất kèm công thức Excel',
+          'Kiểm tra chéo tổng cuối trên file gốc'
+        ],
+        keywords: ['ẨN DỮ LIỆU MẬT', 'CHÉO TỔNG'],
+        duration: 5.0,
+        voice: 'Luôn ẩn thông tin mật, bắt xuất công thức và kiểm chéo lại tổng cuối.'
+      },
+      {
+        layout: 'closing_quote',
+        title: 'Dữ liệu sạch, AI mới giỏi.',
+        accent: 'AI mới giỏi.',
+        keywords: ['PHẦN 2'],
+        duration: 4.0,
+        voice: 'Dữ liệu sạch thì AI mới giỏi. Theo dõi để xem phần hai tự động hóa báo cáo tuần bằng Sheets.'
+      }
+    ]
+  }
 };
 
 /* ==========================================================================
@@ -869,12 +419,16 @@ const PRESETS = {
    ========================================================================== */
 const state = {
   theme: 'cyan',
+  seriesTag: 'Mẹo AI #12',
+  nextTopic: 'Cách ép AI không bịa số liệu',
+  hookVariants: [],
+  activeHookIdx: 0,
   scenes: [],
   activeSceneIdx: 0,
   sceneProgress: 0.55,
   isPlaying: false,
   isExporting: false,
-  totalDuration: 0,
+  totalDuration: 25.5,
   currentTime: 0,
   playStartWallMs: 0,
   audioStartCtxTime: 0,
@@ -886,12 +440,17 @@ const state = {
   voiceSource: null,
   keepAliveSource: null,
   exportAudioDest: null,
+  micRecorder: null,
+  micStream: null,
+  micChunks: [],
+  isRecordingMic: false,
   rafId: null,
   lastFrameTs: 0,
   lastTriggeredScene: -1,
   lastPopStep: -1,
   isScrubbing: false,
   cameraImpulse: { z: 0, x: 0, y: 0, roll: 0 },
+  shockwave: { active: false, startSec: 0 },
   webglReady: false,
   webglLost: false,
   renderErrorShown: false,
@@ -902,25 +461,31 @@ let compositeCanvas = null;
 let ctx = null;
 let webglCanvas = null;
 
+// Three.js objects
 let renderer = null;
 let scene3d = null;
 let camera = null;
 let backdropMesh = null;
 let backdropCanvas = null;
 let floorGridMesh = null;
-let floorGridCanvas = null;
-let bokehPoints = null;
+let ceilingGridMesh = null;
+let gridTileCanvas = null;
+let bgMonoliths = [];
+let shockRingMesh = null;
+let bgBokehPoints = null;
+let fgBokehPoints = null;
 let bokehTex = null;
 let shadowTex = null;
-let ghostCardLeft = null;
-let ghostCardRight = null;
-let bgGeoGroup = null;
 let stageRoot = null;
 let activeSceneKey = '';
 let activeController = null;
 
-const CAM_Z = 11.0;
-const CAM_FOV = 45;
+const CAM_Z = 11.2;
+const CAM_FOV = 46;
+
+// Strict platform safe zones (1080 x 1920)
+const SAFE_TOP_Y = 346;    // Top 18% excluded (0..346)
+const SAFE_BOT_Y = 1536;   // Bottom 20% excluded (1536..1920)
 
 function initDomRefs() {
   compositeCanvas = document.getElementById('compositeCanvas');
@@ -935,20 +500,72 @@ function initFallbackParticles() {
       x: Math.random() * 1080,
       y: Math.random() * 1920,
       r: 4 + Math.random() * 16,
-      vy: 14 + Math.random() * 34,
-      alpha: 0.05 + Math.random() * 0.14
+      vy: 16 + Math.random() * 38,
+      alpha: 0.06 + Math.random() * 0.16
     });
   }
 }
 
+/* ==========================================================================
+   HELPERS
+   ========================================================================== */
 function escapeAttr(str) {
   return String(str || '')
     .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
     .replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-function reportError(msg) {
-  const el = document.getElementById('exportStatus');
-  if (el) el.textContent = msg;
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+function easeOutBack(t) {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function drawRoundRect(c, x, y, w, h, r) {
+  const sw = Math.max(0, w), sh = Math.max(0, h);
+  const rad = Math.max(0, Math.min(r, sw / 2, sh / 2));
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + sw, y, x + sw, y + sh, rad);
+  c.arcTo(x + sw, y + sh, x, y + sh, rad);
+  c.arcTo(x, y + sh, x, y, rad);
+  c.arcTo(x, y, x + sw, y, rad);
+  c.closePath();
+}
+function wrapLines(c, text, maxWidth) {
+  const paragraphs = String(text || '').split('\n');
+  const all = [];
+  paragraphs.forEach(par => {
+    const words = par.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    let line = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? `${line} ${words[i]}` : words[i];
+      if (c.measureText(test).width > maxWidth && line) {
+        all.push(line);
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line) all.push(line);
+  });
+  return all;
+}
+function slugify(str) {
+  return String(str || 'reels')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'reels';
+}
+function getSelectedSpeed() {
+  const sel = document.getElementById('voiceSpeed');
+  const v = sel ? parseFloat(sel.value) : 1.0;
+  return Number.isFinite(v) && v >= 0.7 && v <= 1.6 ? v : 1.0;
 }
 function setExportStatus(msg) {
   const el = document.getElementById('exportStatus');
@@ -960,7 +577,7 @@ function setAudioStatus(msg, attached = false) {
   const pill = document.getElementById('audioStatusPill');
   if (pill) {
     pill.className = attached ? 'pill pill-ok' : 'pill pill-warn';
-    pill.textContent = attached ? `Audio: ${state.audioFileName || 'Đã nạp'}` : 'Chưa nạp file âm thanh';
+    pill.textContent = attached ? `Giọng: ${state.audioFileName || 'Đã nạp'}` : 'Chưa nạp giọng đọc';
   }
 }
 function updateLibStatusBadge() {
@@ -968,59 +585,24 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Depth Sẵn sàng';
+    el.textContent = '3D Depth v8 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = 'Chế độ 2D SaaS';
+    el.textContent = 'Chế độ 2D Kinetic';
   }
 }
-function getSelectedSpeed() {
-  const sel = document.getElementById('voiceSpeed');
-  const v = sel ? parseFloat(sel.value) : 1.0;
-  return Number.isFinite(v) && v >= 0.7 && v <= 1.6 ? v : 1.0;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
 }
-function makeCanvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
-function drawRoundRect(c, x, y, w, h, r) {
-  const sw = Math.max(0, w);
-  const sh = Math.max(0, h);
-  const rad = Math.max(0, Math.min(r, sw / 2, sh / 2));
-  c.beginPath();
-  c.moveTo(x + rad, y);
-  c.arcTo(x + sw, y, x + sw, y + sh, rad);
-  c.arcTo(x + sw, y + sh, x, y + sh, rad);
-  c.arcTo(x, y + sh, x, y, rad);
-  c.arcTo(x, y, x + sw, y, rad);
-  c.closePath();
-}
-function wrapLines(c, text, maxWidth) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
-  const lines = [];
-  let line = '';
-  for (let i = 0; i < words.length; i++) {
-    const test = line ? `${line} ${words[i]}` : words[i];
-    if (c.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = words[i];
-    } else {
-      line = test;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-function easeOutBack(t) {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
-function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
 /* ==========================================================================
    BINARY CONTAINER PATCHERS: fMP4 (mvhd + tkhd + mdhd + mehd + mfra) & WebM
@@ -1032,9 +614,7 @@ function readU24(bytes, offset) {
   return (bytes[offset] << 16) | (bytes[offset + 1] << 8) | bytes[offset + 2];
 }
 function readU64(dv, offset) {
-  const hi = dv.getUint32(offset, false);
-  const lo = dv.getUint32(offset + 4, false);
-  return hi * 4294967296 + lo;
+  return dv.getUint32(offset, false) * 4294967296 + dv.getUint32(offset + 4, false);
 }
 function writeU64(dv, offset, value) {
   const safe = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
@@ -1070,9 +650,7 @@ function fixFmp4Duration(arrayBuffer) {
   const bytes = srcBytes.slice();
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-  let moov = null;
-  let hasSidx = false;
-  let hasMfra = false;
+  let moov = null, hasSidx = false, hasMfra = false;
   const moofBoxes = [];
   let pos = 0;
   while (pos < len) {
@@ -1084,14 +662,11 @@ function fixFmp4Duration(arrayBuffer) {
     else if (box.type === 'mfra') hasMfra = true;
     pos = box.end;
   }
-
   if (!moov || moofBoxes.length === 0) {
     return { patched: false, reason: 'Không phải fragmented MP4 (thiếu moov/moof)' };
   }
 
-  let mvhdInfo = null;
-  let mvexBox = null;
-  let mehdInfo = null;
+  let mvhdInfo = null, mvexBox = null, mehdInfo = null;
   let safeToShiftMoov = !hasSidx && !hasMfra && moov.hdrLen === 8;
   const tracksById = new Map();
   const trexDefDur = new Map();
@@ -1184,7 +759,6 @@ function fixFmp4Duration(arrayBuffer) {
       trafNum++;
       let trackId = null, tfhdDefDur = 0, tfhdDefFlags = null, hasTfdt = false, baseDecodeTime = 0;
       const truns = [];
-
       walkBox(child.dataStart, child.end, sub => {
         if (sub.type === 'tfhd' && sub.size >= sub.hdrLen + 8) {
           const flags = readU24(bytes, sub.dataStart + 1);
@@ -1236,7 +810,6 @@ function fixFmp4Duration(arrayBuffer) {
           if (hasCto && cur + 4 <= trun.end) cur += 4;
           sumDur += sd;
         }
-
         const effectiveFlags = firstSampleFlags !== null ? firstSampleFlags : tfhdDefFlags;
         const isSync = tInfo.handler !== 'vide' || effectiveFlags === null || !(effectiveFlags & 0x00010000);
         if (sampleCount > 0 && isSync) {
@@ -1310,7 +883,6 @@ function fixFmp4Duration(arrayBuffer) {
       });
       tfraList.push(buf);
     });
-
     if (tfraList.length > 0) {
       const mfraSize = 8 + tfraList.reduce((s, a) => s + a.length, 0) + 16;
       mfraBytes = new Uint8Array(mfraSize);
@@ -1416,15 +988,14 @@ async function patchExportedVideoBlob(blob, mimeType, fallbackDurationSec) {
 }
 
 /* ==========================================================================
-   PROCEDURAL 3D STAGE TEXTURES & THREE.JS SETUP
+   DEEP MULTI-LAYER THREE.JS ENVIRONMENT (TRUE ARCHITECTURAL DEPTH!)
    ========================================================================== */
 function buildSoftShadowTexture() {
   const c = makeCanvas(512, 384);
   const g = c.getContext('2d');
-  g.clearRect(0, 0, 512, 384);
   for (let i = 0; i < 12; i++) {
     const pad = 16 + i * 5.2;
-    g.fillStyle = `rgba(0, 3, 12, ${0.065 + (i / 12) * 0.04})`;
+    g.fillStyle = `rgba(0, 2, 10, ${0.07 + (i / 12) * 0.04})`;
     drawRoundRect(g, pad, pad, 512 - pad * 2, 384 - pad * 2, 38);
     g.fill();
   }
@@ -1438,8 +1009,8 @@ function buildBokehTexture() {
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(64, 64, 2, 64, 64, 60);
   grad.addColorStop(0, 'rgba(255,255,255,0.95)');
-  grad.addColorStop(0.28, 'rgba(210,235,255,0.48)');
-  grad.addColorStop(0.65, 'rgba(120,185,255,0.14)');
+  grad.addColorStop(0.28, 'rgba(220,240,255,0.45)');
+  grad.addColorStop(0.68, 'rgba(130,195,255,0.12)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
@@ -1448,43 +1019,50 @@ function buildBokehTexture() {
   return tex;
 }
 
-function paintBackdropCanvas(c, th) {
+function paintVolumetricBackdrop(c, th, phaseSec = 0) {
   const g = c.getContext('2d');
   const W = c.width, H = c.height;
-  g.fillStyle = th.bgOuter; g.fillRect(0, 0, W, H);
-  const halo = g.createRadialGradient(W * 0.5, H * 0.46, 20, W * 0.5, H * 0.46, W * 0.78);
-  halo.addColorStop(0, th.bgCenter); halo.addColorStop(0.55, th.bgMid); halo.addColorStop(1, th.bgOuter);
-  g.fillStyle = halo; g.fillRect(0, 0, W, H);
-  const topGlow = g.createRadialGradient(W * 0.5, H * 0.14, 10, W * 0.5, H * 0.14, W * 0.45);
-  topGlow.addColorStop(0, th.primary + '28'); topGlow.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = topGlow; g.fillRect(0, 0, W, H);
+  g.fillStyle = th.bgOuter;
+  g.fillRect(0, 0, W, H);
+
+  // Drifting central depth glow
+  const cx = W * (0.5 + Math.sin(phaseSec * 0.35) * 0.08);
+  const cy = H * (0.46 + Math.cos(phaseSec * 0.28) * 0.05);
+  const halo = g.createRadialGradient(cx, cy, 18, cx, cy, W * 0.85);
+  halo.addColorStop(0, th.bgCenter);
+  halo.addColorStop(0.5, th.bgMid);
+  halo.addColorStop(1, th.bgOuter);
+  g.fillStyle = halo;
+  g.fillRect(0, 0, W, H);
+
+  // Diagonal volumetric light shafts sweeping softly across the corridor
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) {
+    const shift = Math.sin(phaseSec * 0.42 + i * 2.4) * W * 0.28;
+    const beam = g.createLinearGradient(shift, 0, shift + W * 0.55, H);
+    beam.addColorStop(0, 'rgba(0,0,0,0)');
+    beam.addColorStop(0.42, th.beamColor);
+    beam.addColorStop(0.58, th.beamColor);
+    beam.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = beam;
+    g.fillRect(0, 0, W, H);
+  }
+  g.restore();
 }
 
-function paintFloorGridTile(c, th) {
+function paintGridTile(c, th) {
   const g = c.getContext('2d');
   const W = c.width, H = c.height;
   g.clearRect(0, 0, W, H);
-  g.strokeStyle = th.gridColor; g.lineWidth = 4;
-  g.beginPath(); g.moveTo(0, 2); g.lineTo(W, 2); g.moveTo(2, 0); g.lineTo(2, H); g.stroke();
-  g.fillStyle = th.accentBright + '99';
+  g.strokeStyle = th.gridColor;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(0, 2); g.lineTo(W, 2);
+  g.moveTo(2, 0); g.lineTo(2, H);
+  g.stroke();
+  g.fillStyle = th.bright + 'AA';
   g.beginPath(); g.arc(2, 2, 5, 0, Math.PI * 2); g.fill();
-}
-
-function buildGhostGlassTex(th) {
-  const c = makeCanvas(320, 220);
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, 320, 220);
-  g.fillStyle = 'rgba(255,255,255,0.04)';
-  drawRoundRect(g, 8, 8, 304, 204, 22); g.fill();
-  g.strokeStyle = th.primary + '44'; g.lineWidth = 2.5; g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.09)';
-  drawRoundRect(g, 28, 30, 90, 10, 5); g.fill();
-  drawRoundRect(g, 28, 62, 220, 14, 7); g.fill();
-  drawRoundRect(g, 28, 92, 170, 12, 6); g.fill();
-  drawRoundRect(g, 28, 128, 264, 58, 12); g.fill();
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  return tex;
 }
 
 function initThreeStage() {
@@ -1504,99 +1082,119 @@ function initThreeStage() {
     scene3d = new THREE.Scene();
     const th = THEMES[state.theme] || THEMES.cyan;
     scene3d.background = new THREE.Color(th.bgOuter);
-    scene3d.fog = new THREE.FogExp2(th.fogHex, 0.055);
+    scene3d.fog = new THREE.FogExp2(th.fogHex, 0.056);
 
-    camera = new THREE.PerspectiveCamera(CAM_FOV, 1080 / 1920, 0.1, 80);
+    camera = new THREE.PerspectiveCamera(CAM_FOV, 1080 / 1920, 0.1, 90);
     camera.position.set(0, 0, CAM_Z);
     camera.lookAt(0, 0, 0);
 
+    // 3-point unified studio lighting
     scene3d.add(new THREE.AmbientLight(0xffffff, 0.72));
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    keyLight.position.set(5, 7, 9);
+    keyLight.position.set(5, 7, 10);
     scene3d.add(keyLight);
 
-    const rimLight = new THREE.PointLight(th.primaryHex, 2.5, 32);
-    rimLight.position.set(-4.8, 3.2, 5); rimLight.name = 'rimLight';
+    const rimLight = new THREE.PointLight(th.primaryHex, 2.8, 36);
+    rimLight.position.set(-5, 3, 5.5); rimLight.name = 'rimLight';
     scene3d.add(rimLight);
 
-    const fillLight = new THREE.PointLight(th.secondaryHex, 1.8, 28);
-    fillLight.position.set(5.2, -3.5, 4); fillLight.name = 'fillLight';
+    const fillLight = new THREE.PointLight(th.deepHex, 2.0, 32);
+    fillLight.position.set(5.2, -3.2, 4.5); fillLight.name = 'fillLight';
     scene3d.add(fillLight);
 
     shadowTex = buildSoftShadowTexture();
     bokehTex = buildBokehTexture();
 
+    // Layer 0: Volumetric sweeping backdrop plane
     backdropCanvas = makeCanvas(540, 960);
-    paintBackdropCanvas(backdropCanvas, th);
+    paintVolumetricBackdrop(backdropCanvas, th, 0);
     backdropMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(26, 46),
+      new THREE.PlaneGeometry(32, 56),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(backdropCanvas), fog: false, depthWrite: false })
     );
-    backdropMesh.position.set(0, 0, -16);
+    backdropMesh.position.set(0, 0, -20);
     scene3d.add(backdropMesh);
 
-    floorGridCanvas = makeCanvas(128, 128);
-    paintFloorGridTile(floorGridCanvas, th);
-    const gridTex = new THREE.CanvasTexture(floorGridCanvas);
-    gridTex.wrapS = THREE.RepeatWrapping; gridTex.wrapT = THREE.RepeatWrapping; gridTex.repeat.set(14, 18);
+    // Layer 1: Dual Perspective Corridor (Floor + Ceiling Grids!)
+    gridTileCanvas = makeCanvas(128, 128);
+    paintGridTile(gridTileCanvas, th);
+    const floorTex = new THREE.CanvasTexture(gridTileCanvas);
+    floorTex.wrapS = THREE.RepeatWrapping; floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(14, 22);
     floorGridMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(22, 28),
-      new THREE.MeshBasicMaterial({ map: gridTex, transparent: true, opacity: 0.72, fog: true, depthWrite: false })
+      new THREE.PlaneGeometry(24, 34),
+      new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, opacity: 0.78, fog: true, depthWrite: false })
     );
-    floorGridMesh.rotation.x = -Math.PI * 0.44;
-    floorGridMesh.position.set(0, -3.45, -4.5);
+    floorGridMesh.rotation.x = -Math.PI * 0.45;
+    floorGridMesh.position.set(0, -3.55, -5.5);
     scene3d.add(floorGridMesh);
 
-    bgGeoGroup = new THREE.Group();
-    const torusBg = new THREE.Mesh(
-      new THREE.TorusGeometry(3.8, 0.025, 10, 72),
-      new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.16 })
+    const ceilTex = new THREE.CanvasTexture(gridTileCanvas);
+    ceilTex.wrapS = THREE.RepeatWrapping; ceilTex.wrapT = THREE.RepeatWrapping;
+    ceilTex.repeat.set(12, 18);
+    ceilingGridMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 34),
+      new THREE.MeshBasicMaterial({ map: ceilTex, transparent: true, opacity: 0.34, fog: true, depthWrite: false })
     );
-    torusBg.position.set(0, 0.25, -5.8); torusBg.name = 'torusBg';
-    bgGeoGroup.add(torusBg);
+    ceilingGridMesh.rotation.x = Math.PI * 0.45;
+    ceilingGridMesh.position.set(0, 3.85, -6.2);
+    scene3d.add(ceilingGridMesh);
 
-    const octL = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.65, 0),
-      new THREE.MeshBasicMaterial({ color: th.primaryHex, wireframe: true, transparent: true, opacity: 0.16 })
+    // Layer 2: 3D Architectural Glass Monoliths (deep & mid parallax pillars)
+    bgMonoliths = [];
+    const pillarSpecs = [
+      { x: -3.2, y: 0.6, z: -6.2, w: 0.9, h: 6.4, d: 0.9, ry: 0.35 },
+      { x: 3.35, y: -0.4, z: -7.4, w: 1.0, h: 7.0, d: 1.0, ry: -0.42 },
+      { x: -4.4, y: -1.1, z: -10.8, w: 1.3, h: 8.2, d: 1.3, ry: 0.25 },
+      { x: 4.5, y: 1.2, z: -11.6, w: 1.2, h: 7.8, d: 1.2, ry: -0.28 }
+    ];
+    pillarSpecs.forEach((sp, i) => {
+      const pGrp = new THREE.Group();
+      const boxGeo = new THREE.BoxGeometry(sp.w, sp.h, sp.d);
+      const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({
+        color: th.slabHex, roughness: 0.25, metalness: 0.7, transparent: true, opacity: 0.38
+      }));
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(boxGeo),
+        new THREE.LineBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.36 })
+      );
+      pGrp.add(body); pGrp.add(edges);
+      pGrp.position.set(sp.x, sp.y, sp.z);
+      pGrp.rotation.y = sp.ry;
+      pGrp.userData = { baseY: sp.y, baseRy: sp.ry, idx: i, body, edges };
+      scene3d.add(pGrp);
+      bgMonoliths.push(pGrp);
+    });
+
+    // Layer 3: Expanding 3D Hook & Mid-Rhythm Shockwave Ring
+    shockRingMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(2.1, 0.04, 14, 72),
+      new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
     );
-    octL.position.set(-2.9, 2.75, -5.2); octL.name = 'octL';
-    bgGeoGroup.add(octL);
+    shockRingMesh.position.set(0, 0.05, -0.5);
+    scene3d.add(shockRingMesh);
 
-    const octR = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.58, 0),
-      new THREE.MeshBasicMaterial({ color: th.secondaryHex, wireframe: true, transparent: true, opacity: 0.16 })
-    );
-    octR.position.set(2.95, -2.15, -5.6); octR.name = 'octR';
-    bgGeoGroup.add(octR);
-    scene3d.add(bgGeoGroup);
+    // Layer 4: Dual Depth Bokeh Dust (Background + Foreground Lens Parallax!)
+    const makeDust = (count, zMin, zMax, size, opacity) => {
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 12;
+        pos[i * 3 + 1] = (Math.random() - 0.5) * 16;
+        pos[i * 3 + 2] = zMin + Math.random() * (zMax - zMin);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      return new THREE.Points(geo, new THREE.PointsMaterial({
+        map: bokehTex, color: th.primaryHex, size, transparent: true,
+        opacity, depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+    };
+    bgBokehPoints = makeDust(95, -13, -1.5, 0.44, 0.58);
+    fgBokehPoints = makeDust(22, 2.2, 6.4, 0.85, 0.28);
+    scene3d.add(bgBokehPoints);
+    scene3d.add(fgBokehPoints);
 
-    const ghostTex = buildGhostGlassTex(th);
-    const ghostMat = new THREE.MeshBasicMaterial({ map: ghostTex, transparent: true, opacity: 0.46, depthWrite: false });
-    ghostCardLeft = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.78), ghostMat);
-    ghostCardLeft.position.set(-2.35, 1.55, -3.9);
-    ghostCardLeft.rotation.set(0.09, 0.4, -0.06);
-    scene3d.add(ghostCardLeft);
-
-    ghostCardRight = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.65), ghostMat.clone());
-    ghostCardRight.position.set(2.45, -1.55, -4.5);
-    ghostCardRight.rotation.set(-0.08, -0.38, 0.05);
-    scene3d.add(ghostCardRight);
-
-    const count = 110;
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 11;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 15;
-      pos[i * 3 + 2] = Math.random() * 15 - 9;
-    }
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    bokehPoints = new THREE.Points(pGeo, new THREE.PointsMaterial({
-      map: bokehTex, color: th.primaryHex, size: 0.46,
-      transparent: true, opacity: 0.62, depthWrite: false, blending: THREE.AdditiveBlending
-    }));
-    scene3d.add(bokehPoints);
-
+    // Layer 5: Active Scene Stage Root
     stageRoot = new THREE.Group();
     scene3d.add(stageRoot);
 
@@ -1619,24 +1217,26 @@ function updateThreeTheme(themeKey) {
   try {
     scene3d.background = new THREE.Color(th.bgOuter);
     if (scene3d.fog) scene3d.fog.color = new THREE.Color(th.fogHex);
-    if (backdropCanvas && backdropMesh) { paintBackdropCanvas(backdropCanvas, th); backdropMesh.material.map.needsUpdate = true; }
-    if (floorGridCanvas && floorGridMesh) { paintFloorGridTile(floorGridCanvas, th); floorGridMesh.material.map.needsUpdate = true; }
-    if (bokehPoints) bokehPoints.material.color.setHex(th.primaryHex);
+    if (backdropCanvas && backdropMesh) {
+      paintVolumetricBackdrop(backdropCanvas, th, 0);
+      backdropMesh.material.map.needsUpdate = true;
+    }
+    if (gridTileCanvas) {
+      paintGridTile(gridTileCanvas, th);
+      if (floorGridMesh) floorGridMesh.material.map.needsUpdate = true;
+      if (ceilingGridMesh) ceilingGridMesh.material.map.needsUpdate = true;
+    }
+    bgMonoliths.forEach(p => {
+      p.userData.body.material.color.setHex(th.slabHex);
+      p.userData.edges.material.color.setHex(th.primaryHex);
+    });
+    if (shockRingMesh) shockRingMesh.material.color.setHex(th.primaryHex);
+    if (bgBokehPoints) bgBokehPoints.material.color.setHex(th.primaryHex);
+    if (fgBokehPoints) fgBokehPoints.material.color.setHex(th.primaryHex);
     const rim = scene3d.getObjectByName('rimLight');
     const fill = scene3d.getObjectByName('fillLight');
     if (rim) rim.color.setHex(th.primaryHex);
-    if (fill) fill.color.setHex(th.secondaryHex);
-    if (bgGeoGroup) {
-      const tb = bgGeoGroup.getObjectByName('torusBg');
-      const ol = bgGeoGroup.getObjectByName('octL');
-      const or = bgGeoGroup.getObjectByName('octR');
-      if (tb) tb.material.color.setHex(th.primaryHex);
-      if (ol) ol.material.color.setHex(th.primaryHex);
-      if (or) or.material.color.setHex(th.secondaryHex);
-    }
-    const gTex = buildGhostGlassTex(th);
-    if (ghostCardLeft) { if (ghostCardLeft.material.map) ghostCardLeft.material.map.dispose(); ghostCardLeft.material.map = gTex; ghostCardLeft.material.needsUpdate = true; }
-    if (ghostCardRight) { ghostCardRight.material.map = gTex; ghostCardRight.material.needsUpdate = true; }
+    if (fill) fill.color.setHex(th.deepHex);
     activeSceneKey = '';
   } catch (e) {}
 }
@@ -1684,788 +1284,602 @@ function makeShadowPlane(worldW, worldH, opacity = 0.72) {
   );
 }
 
-function makeCardSlab(worldW, worldH, depth, colorHex, emissiveHex, emissiveIntensity = 0.2) {
+function makeCardSlab(worldW, worldH, depth, colorHex, emissiveHex, emissiveIntensity = 0.22) {
   const slab = new THREE.Mesh(
     new THREE.BoxGeometry(worldW * 0.965, worldH * 0.96, depth),
-    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.28, metalness: 0.52, emissive: emissiveHex, emissiveIntensity })
+    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.24, metalness: 0.58, emissive: emissiveHex, emissiveIntensity })
   );
   slab.position.z = -(depth / 2 + 0.015);
   return slab;
 }
 
-function drawTagPillCanvas(text, th, style = 'dark') {
-  const measureC = makeCanvas(64, 64).getContext('2d');
-  measureC.font = '700 32px "Be Vietnam Pro", sans-serif';
-  const tw = Math.ceil(measureC.measureText(text).width);
-  const w = style === 'question' ? 88 : Math.max(88, Math.min(560, tw + 64));
-  const h = style === 'question' ? 88 : 84;
-  const c = makeCanvas(w, h);
-  const g = c.getContext('2d');
-
-  if (style === 'question') {
-    const grad = g.createRadialGradient(w / 2, h / 2 - 8, 6, w / 2, h / 2, h * 0.65);
-    grad.addColorStop(0, th.accentBright); grad.addColorStop(1, th.ctaTo);
-    g.fillStyle = grad; g.beginPath(); g.arc(w / 2, h / 2, h * 0.44, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.68)'; g.lineWidth = 3; g.stroke();
-    g.font = '900 44px "Be Vietnam Pro", sans-serif';
-    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, w / 2, h / 2 + 2);
-  } else if (style === 'white') {
-    g.fillStyle = '#ffffff';
-    drawRoundRect(g, 4, 6, w - 8, h - 12, (h - 12) / 2); g.fill();
-    g.font = '800 30px "Be Vietnam Pro", sans-serif';
-    g.fillStyle = '#07142c'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, w / 2, h / 2 + 1);
-  } else if (style === 'glow_blue') {
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, th.ctaFrom); grad.addColorStop(1, th.ctaTo);
-    g.fillStyle = grad;
-    drawRoundRect(g, 4, 6, w - 8, h - 12, (h - 12) / 2); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.48)'; g.lineWidth = 2.5; g.stroke();
-    g.font = '800 30px "Be Vietnam Pro", sans-serif';
-    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, w / 2, h / 2 + 1);
-  } else {
-    g.fillStyle = 'rgba(9, 25, 56, 0.94)';
-    drawRoundRect(g, 4, 8, w - 8, h - 16, 20); g.fill();
-    g.strokeStyle = th.cardBorder; g.lineWidth = 3; g.stroke();
-    g.font = '700 29px "Be Vietnam Pro", sans-serif';
-    g.fillStyle = '#e0f2fe'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, w / 2, h / 2 + 1);
-  }
-  return { canvas: c, worldW: (w / 84) * 0.50, worldH: 0.50 };
-}
-
-function drawCursorCanvas() {
-  const c = makeCanvas(128, 128);
-  const g = c.getContext('2d');
-  g.save(); g.translate(18, 14);
-  g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 10; g.shadowOffsetX = 4; g.shadowOffsetY = 5;
-  g.beginPath();
-  g.moveTo(0, 0); g.lineTo(0, 78); g.lineTo(22, 58); g.lineTo(39, 92); g.lineTo(54, 84); g.lineTo(37, 50); g.lineTo(66, 48);
-  g.closePath();
-  g.fillStyle = '#ffffff'; g.fill();
-  g.shadowColor = 'transparent'; g.strokeStyle = '#0f172a'; g.lineWidth = 5; g.stroke();
-  g.restore();
-  return c;
-}
-
-function drawStampCanvas(text, th) {
-  const measureC = makeCanvas(64, 64).getContext('2d');
-  measureC.font = '900 44px "Be Vietnam Pro", sans-serif';
-  const tw = Math.ceil(measureC.measureText(text).width);
-  const w = Math.max(360, tw + 74);
-  const h = 114;
-  const c = makeCanvas(w, h);
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(5, 13, 30, 0.94)';
-  drawRoundRect(g, 8, 8, w - 16, h - 16, 18); g.fill();
-  g.strokeStyle = th.danger; g.lineWidth = 6; g.stroke();
-  g.font = '900 44px "Be Vietnam Pro", sans-serif';
-  g.fillStyle = '#fff1f2'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, w / 2, h / 2 + 2);
-  return { canvas: c, worldW: Math.min(3.8, (w / h) * 0.62), worldH: 0.62 };
-}
-
-function drawWaveformBars(g, x, y, w, h, bars, progress, activeColor, idleColor, elapsedSec, isActive) {
-  const gap = w / bars;
-  const barW = Math.max(4, gap * 0.52);
-  for (let i = 0; i < bars; i++) {
-    const ratio = i / bars;
-    const baseAmp = 0.24 + 0.76 * Math.abs(Math.sin(i * 0.72 + (isActive ? elapsedSec * 6.5 : 0.4)));
-    const envelope = Math.sin(ratio * Math.PI);
-    const bh = isActive ? Math.max(8, h * (0.18 + baseAmp * (0.45 + envelope * 0.55))) : Math.max(6, h * (0.15 + 0.12 * Math.sin(i * 1.1)));
-    g.fillStyle = ratio <= progress ? activeColor : idleColor;
-    drawRoundRect(g, x + i * gap, y + (h - bh) / 2, barW, bh, barW / 2); g.fill();
-  }
-}
-
 /* ==========================================================================
-   10 VARIED 3D PRESENTATION BUILDERS (WITH 52 KEYWORD ILLUSTRATIONS)
+   5 HIGH-IMPACT NON-SLIDE LAYOUTS + REAL SCREEN RECORDING VIEWPORT
+   (All positioned cleanly inside 18% Top / 20% Bottom Safe Zones & 100% Contrast!)
    ========================================================================== */
 
-// 1. Editorial Card with Dynamic Topic Illustration
-function buildEditorialCardScene(sc, th) {
-  const cardW = 4.35, cardH = 3.05;
-  const mainCard = makeTexturedPlane(makeCanvas(960, 672), cardW, cardH);
-  const shadow = makeShadowPlane(cardW, cardH, 0.78);
-  shadow.position.set(0.18, -0.22, -0.38);
+// 0. Real Screen Recording (.mp4/.webm) OR Real Image inside 3D Bezel Frame
+function buildRealMediaScene(sc, th) {
+  const w = 4.45, h = 3.25;
+  const canvas = makeCanvas(960, 700);
+  const mesh = makeTexturedPlane(canvas, w, h);
+  const sh = makeShadowPlane(w, h, 0.82); sh.position.set(0.18, -0.24, -0.36);
 
   const grp = new THREE.Group();
-  grp.add(shadow);
-  grp.add(makeCardSlab(cardW, cardH, 0.16, th.slabHex, th.primaryHex, 0.18));
-  grp.add(mainCard);
-  grp.position.set(0, 0.05, 0);
+  grp.add(sh);
+  grp.add(makeCardSlab(w, h, 0.16, th.slabHex, th.primaryHex, 0.22));
+  grp.add(mesh);
+  grp.position.set(0, -0.18, 0.2);
   stageRoot.add(grp);
-
-  let stampMesh = null;
-  if (sc.stamp) {
-    const st = drawStampCanvas(sc.stamp, th);
-    stampMesh = makeTexturedPlane(st.canvas, st.worldW, st.worldH);
-    stampMesh.position.set(0, -1.28, 1.35);
-    stampMesh.rotation.z = -0.08;
-    grp.add(stampMesh);
-  }
 
   let lastDraw = -1;
   return {
     update(p, elapsedSec) {
-      const enter = easeOutBack(clamp01(p * 3.0));
-      grp.scale.setScalar(0.76 + enter * 0.24);
-      grp.rotation.y = (1 - easeOutCubic(clamp01(p * 2.5))) * -0.48 + Math.sin(elapsedSec * 0.85) * 0.13;
-      grp.rotation.x = (1 - easeOutCubic(clamp01(p * 2.5))) * 0.16 + Math.cos(elapsedSec * 0.65) * 0.05;
-      grp.position.y = 0.06 + Math.sin(elapsedSec * 1.1) * 0.05;
+      const enter = easeOutQuart(clamp01(p * 4.5));
+      grp.scale.setScalar(0.86 + enter * 0.14);
+      grp.rotation.y = (1 - enter) * 0.38 + Math.sin(elapsedSec * 0.75) * 0.10;
+      grp.rotation.x = 0.05 + Math.cos(elapsedSec * 0.6) * 0.03;
 
-      if (stampMesh) {
-        const sp = clamp01((p - 0.45) * 6.0);
-        stampMesh.scale.setScalar(sp > 0 ? (1.8 - 0.8 * easeOutCubic(sp)) : 0.001);
-        stampMesh.material.opacity = sp;
+      if (sc.mediaType === 'video' && sc.videoEl && sc.videoEl.readyState >= 2) {
+        const vid = sc.videoEl;
+        if (state.isPlaying) {
+          if (vid.paused) vid.play().catch(() => {});
+        } else {
+          if (!vid.paused) vid.pause();
+          if (Number.isFinite(vid.duration) && vid.duration > 0.1) {
+            const target = (p * sc.duration) % vid.duration;
+            if (Math.abs(vid.currentTime - target) > 0.15) {
+              try { vid.currentTime = target; } catch (e) {}
+            }
+          }
+        }
       }
 
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.033 && p > 0.02) return;
+      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.03 && p > 0.02) return;
       lastDraw = elapsedSec;
 
-      const g = mainCard.userData.ctx;
-      const W = 960, H = 672;
+      const g = mesh.userData.ctx;
+      const W = 960, H = 700;
       g.clearRect(0, 0, W, H);
-      const winGrad = g.createLinearGradient(0, 0, 0, H);
-      winGrad.addColorStop(0, th.cardBgTop); winGrad.addColorStop(1, th.cardBg);
-      g.fillStyle = winGrad;
-      drawRoundRect(g, 10, 10, W - 20, H - 20, 32); g.fill();
-      g.strokeStyle = th.cardBorder; g.lineWidth = 3; g.stroke();
 
-      ['#f87171', '#fbbf24', '#34d399'].forEach((col, i) => {
-        g.fillStyle = col; g.beginPath(); g.arc(54 + i * 28, 50, 9, 0, Math.PI * 2); g.fill();
-      });
-      g.font = '700 24px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = 'rgba(226,232,240,0.75)'; g.textAlign = 'left';
-      g.fillText(sc.windowTitle || 'Góc nhìn chuyên sâu', 150, 58);
+      // Sleek dark obsidian bezel
+      g.fillStyle = th.cardBg;
+      drawRoundRect(g, 8, 8, W - 16, H - 16, 30); g.fill();
+      g.strokeStyle = th.primary; g.lineWidth = 5; g.stroke();
 
-      g.strokeStyle = 'rgba(148,163,184,0.18)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(12, 86); g.lineTo(W - 12, 86); g.stroke();
+      // Media viewport clipped
+      const vx = 20, vy = 20, vw = W - 40, vh = H - 40;
+      g.save();
+      drawRoundRect(g, vx, vy, vw, vh, 22); g.clip();
 
-      // Left: Dynamic 52-icon illustration inside glowing badge box
-      g.fillStyle = 'rgba(3, 10, 26, 0.72)';
-      drawRoundRect(g, 42, 118, 250, 250, 26); g.fill();
-      g.strokeStyle = th.primary + '66'; g.lineWidth = 2.5; g.stroke();
-      drawTopicIllustration(g, sc.icon, 167, 243, 210, th, elapsedSec);
+      const src = sc.mediaType === 'video' ? sc.videoEl : sc.imageObj;
+      if (src) {
+        const iw = sc.mediaType === 'video' ? (src.videoWidth || 16) : (src.naturalWidth || src.width || 16);
+        const ih = sc.mediaType === 'video' ? (src.videoHeight || 9) : (src.naturalHeight || src.height || 9);
+        const zoom = sc.mediaType === 'video' ? 1.02 : (1.0 + p * 0.10);
+        const ir = iw / ih, br = vw / vh;
+        let dw = vw * zoom, dh = vh * zoom;
+        if (ir > br) dw = dh * ir; else dh = dw / ir;
+        g.drawImage(src, vx + (vw - dw) / 2, vy + (vh - dh) / 2, dw, dh);
+      }
+      g.restore();
 
-      // Right: Typewriter / prompt text
-      const fullPrompt = sc.prompt || sc.voice || '';
-      const chars = Math.max(1, Math.floor(fullPrompt.length * clamp01(p * 2.0)));
-      const typed = fullPrompt.slice(0, chars);
-      const blink = Math.floor(elapsedSec * 2.6) % 2 === 0 ? '|' : '';
-      g.font = '700 32px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = '#f8fafc'; g.textAlign = 'left';
-      wrapLines(g, typed + blink, 595).slice(0, 4).forEach((ln, i) => g.fillText(ln, 324, 168 + i * 48));
+      // Small corner pill badge: "QUAY THẬT"
+      g.fillStyle = 'rgba(3, 7, 18, 0.86)';
+      drawRoundRect(g, 38, 36, 178, 44, 22); g.fill();
+      g.strokeStyle = th.primary; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = th.primary;
+      g.beginPath(); g.arc(62, 58, 7, 0, Math.PI * 2); g.fill();
+      g.font = '800 22px "Be Vietnam Pro", sans-serif';
+      g.fillStyle = '#ffffff'; g.textAlign = 'left';
+      g.fillText(sc.mediaType === 'video' ? 'QUAY THẬT' : 'ẢNH THẬT', 78, 66);
 
-      // Bottom highlight strip
-      g.fillStyle = 'rgba(12, 27, 56, 0.92)';
-      drawRoundRect(g, 42, 398, W - 84, 224, 24); g.fill();
-      g.strokeStyle = th.primary; g.lineWidth = 3; g.stroke();
-      g.font = '800 30px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = th.accentBright;
-      g.fillText(sc.subTitle || 'Điểm cốt lõi', 78, 452);
-      g.font = '600 26px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = '#e2e8f0';
-      g.fillText((sc.subNote || sc.items[0] || '').slice(0, 46), 78, 496);
-      drawWaveformBars(g, 78, 526, W - 156, 66, 36, clamp01(p), th.primary, 'rgba(148,163,184,0.25)', elapsedSec, state.isPlaying);
-
-      mainCard.userData.tex.needsUpdate = true;
+      mesh.userData.tex.needsUpdate = true;
     }
   };
 }
 
-// 2. Dual A/B Split Compare
-function buildSplitCompareScene(sc, th) {
-  const w = 4.32, h = 1.48;
-  const topGroup = new THREE.Group();
-  const topSh = makeShadowPlane(w, h, 0.65); topSh.position.set(0.14, -0.18, -0.30);
-  topGroup.add(topSh);
-  topGroup.add(makeCardSlab(w, h, 0.13, 0x1e293b, 0x334155, 0.15));
-  const topMesh = makeTexturedPlane(makeCanvas(960, 328), w, h); topGroup.add(topMesh);
-  topGroup.position.set(0, 1.05, -0.35); stageRoot.add(topGroup);
+// 1. BIG STAT — Massive number occupying half the frame + 1 crisp explanation line (NO box!)
+function buildBigStatScene(sc, th) {
+  const grp = new THREE.Group();
+  grp.position.set(0, -0.05, 0.25);
+  stageRoot.add(grp);
 
-  const botGroup = new THREE.Group();
-  const botSh = makeShadowPlane(w, h, 0.85); botSh.position.set(0.16, -0.22, -0.32);
-  botGroup.add(botSh);
-  botGroup.add(makeCardSlab(w, h, 0.15, th.primaryHex, th.primaryHex, 0.28));
-  const botMesh = makeTexturedPlane(makeCanvas(960, 328), w, h); botGroup.add(botMesh);
-  botGroup.position.set(0, -0.88, 0.45); stageRoot.add(botGroup);
+  // Subtle 3D orbital energy ring behind giant number
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(2.15, 0.032, 14, 72),
+    new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.46 })
+  );
+  ring.rotation.x = Math.PI * 0.36;
+  ring.position.set(0, 0.35, -0.6);
+  grp.add(ring);
 
-  const iconBadge = makeTexturedPlane(makeCanvas(180, 180), 0.78, 0.78);
-  iconBadge.position.set(1.75, 0.14, 1.25);
-  stageRoot.add(iconBadge);
+  const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(2.65, 0.018, 12, 64),
+    new THREE.MeshBasicMaterial({ color: th.deepHex, transparent: true, opacity: 0.32 })
+  );
+  ring2.rotation.set(Math.PI * 0.56, 0.3, 0);
+  ring2.position.set(0, 0.35, -0.8);
+  grp.add(ring2);
 
-  const tags = (sc.tags && sc.tags.length ? sc.tags : ['[tự động]', '[nhanh]', '[chuẩn]']).slice(0, 2);
-  const tagMeshes = [];
-  tags.forEach((txt, idx) => {
-    const info = drawTagPillCanvas(txt, th, 'dark');
-    const m = makeTexturedPlane(info.canvas, info.worldW * 0.9, info.worldH * 0.9);
-    m.position.set(-1.35 + idx * 1.45, 0.14, 1.18);
-    stageRoot.add(m); tagMeshes.push(m);
-  });
+  // Giant open-air kinetic stat canvas (fills ~half the safe stage!)
+  const statCanvas = makeCanvas(1020, 760);
+  const statMesh = makeTexturedPlane(statCanvas, 4.7, 3.5);
+  statMesh.position.set(0, 0.02, 0.15);
+  grp.add(statMesh);
 
   let lastDraw = -1;
   return {
     update(p, elapsedSec) {
-      const botActive = p >= 0.44;
-      const topEnter = easeOutBack(clamp01(p * 3.4));
-      const botEnter = easeOutBack(clamp01((p - 0.12) * 3.2));
+      // Strong kinetic slam in first 0.35s, then 100% solid contrast to the very end!
+      const isHook = state.activeSceneIdx === 0;
+      const slam = easeOutBack(clamp01(p * (isHook ? 4.2 : 4.8)));
+      const hookShake = isHook && p < 0.22 ? Math.sin(elapsedSec * 55) * (1 - p / 0.22) * 0.06 : 0;
+      grp.scale.setScalar(0.62 + slam * 0.38);
+      grp.rotation.y = Math.sin(elapsedSec * 0.9) * 0.12 + hookShake;
+      grp.rotation.x = Math.cos(elapsedSec * 0.7) * 0.04;
+      ring.rotation.z = elapsedSec * (isHook ? 1.4 : 0.75);
+      ring2.rotation.z = -elapsedSec * 0.55;
 
-      topGroup.scale.setScalar(0.84 + topEnter * 0.16);
-      topGroup.position.z = botActive ? -1.05 : 0.22;
-      topGroup.rotation.y = Math.sin(elapsedSec * 0.8) * 0.08 + (botActive ? 0.16 : -0.09);
-      topGroup.rotation.x = botActive ? 0.11 : 0.03;
-
-      botGroup.scale.setScalar(0.82 + botEnter * 0.18 + (botActive ? 0.05 : 0));
-      botGroup.position.z = botActive ? 0.72 : -0.2;
-      botGroup.rotation.y = Math.sin(elapsedSec * 0.85 + 1) * 0.09 + (botActive ? -0.10 : 0.12);
-      botGroup.rotation.x = botActive ? -0.06 : 0.07;
-
-      tagMeshes.forEach((m, idx) => {
-        const tp = clamp01((p - (0.45 + idx * 0.12)) * 5.0);
-        m.scale.setScalar(tp > 0 ? easeOutBack(tp) : 0.001);
-        m.material.opacity = tp;
-        m.position.y = 0.16 + Math.sin(elapsedSec * 2.4 + idx) * 0.05;
-        if (tp > 0.1 && state.isPlaying && state.lastPopStep < idx + 1) { state.lastPopStep = idx + 1; playSfx('pop'); }
-      });
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.033 && p > 0.02) return;
+      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.04 && p > 0.02) return;
       lastDraw = elapsedSec;
 
-      const ig = iconBadge.userData.ctx;
-      ig.clearRect(0, 0, 180, 180);
-      ig.fillStyle = 'rgba(7, 20, 44, 0.92)';
-      ig.beginPath(); ig.arc(90, 90, 82, 0, Math.PI * 2); ig.fill();
-      ig.strokeStyle = th.primary; ig.lineWidth = 4; ig.stroke();
-      drawTopicIllustration(ig, sc.icon, 90, 90, 136, th, elapsedSec);
-      iconBadge.userData.tex.needsUpdate = true;
+      const g = statMesh.userData.ctx;
+      const W = 1020, H = 760;
+      g.clearRect(0, 0, W, H);
 
+      // Massive glowing number
+      const statStr = (sc.stat || '80%').trim().toUpperCase();
+      let fSize = 270;
+      g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
+      while (g.measureText(statStr).width > W - 70 && fSize > 110) {
+        fSize -= 12;
+        g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
+      }
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+
+      const numGrad = g.createLinearGradient(0, 80, 0, 420);
+      numGrad.addColorStop(0, '#ffffff');
+      numGrad.addColorStop(0.55, th.bright);
+      numGrad.addColorStop(1, th.primary);
+
+      g.shadowColor = th.primary;
+      g.shadowBlur = 44;
+      g.fillStyle = numGrad;
+      g.fillText(statStr, W / 2, 265);
+      g.shadowBlur = 0;
+
+      // Crisp luminous horizontal bar separator
+      g.fillStyle = th.primary;
+      drawRoundRect(g, W / 2 - 90, 442, 180, 8, 4);
+      g.fill();
+
+      // Single big bold explanation line underneath (≤ 60 chars, 100% contrast!)
+      const noteStr = (sc.note || sc.title || '').trim();
+      g.font = '800 50px "Be Vietnam Pro", sans-serif';
+      g.fillStyle = '#ffffff';
+      g.shadowColor = 'rgba(0,0,0,0.65)';
+      g.shadowBlur = 16;
+      const lines = wrapLines(g, noteStr, W - 90).slice(0, 2);
+      lines.forEach((ln, i) => g.fillText(ln, W / 2, 535 + i * 68));
+      g.shadowBlur = 0;
+
+      statMesh.userData.tex.needsUpdate = true;
+    }
+  };
+}
+
+// 2. BEFORE / AFTER — Unified theme harmony (Slate vs Luminous Primary, NO off-tone pink!)
+function buildBeforeAfterScene(sc, th) {
+  const w = 4.35, h = 1.44;
+
+  // TOP: Before (Muted cool slate — harmonizes with theme, stays readable)
+  const topGrp = new THREE.Group();
+  const topSh = makeShadowPlane(w, h, 0.72); topSh.position.set(0.14, -0.18, -0.3);
+  topGrp.add(topSh);
+  topGrp.add(makeCardSlab(w, h, 0.13, 0x1e293b, 0x334155, 0.12));
+  const topMesh = makeTexturedPlane(makeCanvas(960, 318), w, h);
+  topGrp.add(topMesh);
+  topGrp.position.set(0, 0.78, -0.25);
+  stageRoot.add(topGrp);
+
+  // BOTTOM: After (Luminous unified primary accent — pops forward in Z!)
+  const botGrp = new THREE.Group();
+  const botSh = makeShadowPlane(w, h, 0.85); botSh.position.set(0.16, -0.22, -0.32);
+  botGrp.add(botSh);
+  botGrp.add(makeCardSlab(w, h, 0.16, th.primaryHex, th.primaryHex, 0.30));
+  const botMesh = makeTexturedPlane(makeCanvas(960, 318), w, h);
+  botGrp.add(botMesh);
+  botGrp.position.set(0, -1.02, 0.35);
+  stageRoot.add(botGrp);
+
+  // Crisp glowing downward transition arrow between Before -> After
+  const arrowCanvas = makeCanvas(140, 140);
+  const ag = arrowCanvas.getContext('2d');
+  ag.fillStyle = th.cardBgTop;
+  ag.beginPath(); ag.arc(70, 70, 52, 0, Math.PI * 2); ag.fill();
+  ag.strokeStyle = th.primary; ag.lineWidth = 6; ag.stroke();
+  ag.strokeStyle = '#ffffff'; ag.lineWidth = 9; ag.lineCap = 'round'; ag.lineJoin = 'round';
+  ag.beginPath(); ag.moveTo(70, 44); ag.lineTo(70, 92); ag.moveTo(50, 74); ag.lineTo(70, 94); ag.lineTo(90, 74); ag.stroke();
+  const arrowMesh = makeTexturedPlane(arrowCanvas, 0.58, 0.58);
+  arrowMesh.position.set(0, -0.12, 0.92);
+  stageRoot.add(arrowMesh);
+
+  let lastDraw = -1;
+  return {
+    update(p, elapsedSec) {
+      const topIn = easeOutQuart(clamp01(p * 4.8));
+      const botIn = easeOutBack(clamp01((p - 0.18) * 4.2));
+      const botPop = p >= 0.34;
+
+      topGrp.scale.setScalar(0.84 + topIn * 0.16);
+      topGrp.position.z = botPop ? -0.52 : 0.1;
+      topGrp.rotation.y = Math.sin(elapsedSec * 0.75) * 0.08 + 0.10;
+      topGrp.rotation.x = 0.05;
+
+      botGrp.scale.setScalar(botIn > 0 ? (0.82 + botIn * 0.18) : 0.001);
+      botGrp.position.z = botPop ? 0.56 : 0.05;
+      botGrp.rotation.y = Math.sin(elapsedSec * 0.8 + 1) * 0.08 - 0.09;
+      botGrp.rotation.x = -0.04;
+
+      arrowMesh.scale.setScalar(botIn > 0 ? Math.min(1, botIn) : 0.001);
+      arrowMesh.position.y = -0.12 + Math.sin(elapsedSec * 4.5) * 0.03;
+
+      if (botPop && state.isPlaying && state.lastPopStep < 1) {
+        state.lastPopStep = 1;
+        playSfx('chime');
+      }
+
+      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.05 && p > 0.02) return;
+      lastDraw = elapsedSec;
+
+      // Paint BEFORE card (100% readable contrast, cool muted slate)
       const g1 = topMesh.userData.ctx;
-      g1.clearRect(0, 0, 960, 328);
-      g1.save(); g1.globalAlpha = botActive ? 0.56 : 1;
-      g1.fillStyle = th.cardBg; drawRoundRect(g1, 8, 8, 944, 312, 30); g1.fill();
-      g1.strokeStyle = botActive ? 'rgba(148,163,184,0.22)' : 'rgba(251,113,133,0.52)'; g1.lineWidth = 3; g1.stroke();
-      g1.font = '800 32px "Be Vietnam Pro", sans-serif'; g1.fillStyle = '#f1f5f9'; g1.textAlign = 'left';
-      g1.fillText(sc.leftTitle || 'Phương án A', 120, 74);
-      g1.font = '500 24px "Be Vietnam Pro", sans-serif'; g1.fillStyle = 'rgba(148,163,184,0.88)';
-      g1.fillText((sc.leftNote || sc.items[0] || '').slice(0, 42), 120, 110);
-      g1.fillStyle = !botActive ? th.danger : 'rgba(148,163,184,0.32)';
-      g1.beginPath(); g1.arc(106, 212, 42, 0, Math.PI * 2); g1.fill();
-      drawWaveformBars(g1, 182, 174, 710, 76, 34, clamp01(p / 0.44), '#cbd5e1', 'rgba(148,163,184,0.24)', elapsedSec, !botActive);
-      g1.restore(); topMesh.userData.tex.needsUpdate = true;
+      g1.clearRect(0, 0, 960, 318);
+      g1.fillStyle = th.mutedBg;
+      drawRoundRect(g1, 8, 8, 944, 302, 28); g1.fill();
+      g1.strokeStyle = th.mutedBorder; g1.lineWidth = 4; g1.stroke();
 
+      // Tag pill
+      const bLbl = (sc.beforeLabel || 'TRƯỚC').toUpperCase();
+      g1.font = '800 26px "Be Vietnam Pro", sans-serif';
+      const bw = g1.measureText(bLbl).width + 40;
+      g1.fillStyle = 'rgba(148, 163, 184, 0.18)';
+      drawRoundRect(g1, 44, 36, bw, 46, 12); g1.fill();
+      g1.fillStyle = th.mutedLabel; g1.textAlign = 'left';
+      g1.fillText(bLbl, 64, 68);
+
+      // Large crisp text (44px)
+      g1.font = '700 44px "Be Vietnam Pro", sans-serif';
+      g1.fillStyle = '#e2e8f0';
+      wrapLines(g1, sc.beforeText || 'Cách cũ chưa tối ưu', 872).slice(0, 2).forEach((ln, i) => {
+        g1.fillText(ln, 44, 152 + i * 62);
+      });
+      topMesh.userData.tex.needsUpdate = true;
+
+      // Paint AFTER card (Unified bright theme surface, crisp high contrast!)
       const g2 = botMesh.userData.ctx;
-      g2.clearRect(0, 0, 960, 328);
-      g2.fillStyle = botActive ? '#ffffff' : 'rgba(241,245,249,0.92)';
-      drawRoundRect(g2, 8, 8, 944, 312, 30); g2.fill();
-      g2.strokeStyle = botActive ? th.primary : 'rgba(148,163,184,0.35)'; g2.lineWidth = botActive ? 6 : 3; g2.stroke();
-      g2.font = '800 34px "Be Vietnam Pro", sans-serif'; g2.fillStyle = '#07142c'; g2.textAlign = 'left';
-      g2.fillText(sc.rightTitle || 'Phương án B', 84, 74);
-      g2.font = '600 24px "Be Vietnam Pro", sans-serif'; g2.fillStyle = '#334155';
-      g2.fillText((sc.rightNote || sc.items[1] || '').slice(0, 42), 84, 110);
-      const btnGrad = g2.createLinearGradient(64, 170, 148, 254);
-      btnGrad.addColorStop(0, th.ctaFrom); btnGrad.addColorStop(1, th.ctaTo);
-      g2.fillStyle = btnGrad; g2.beginPath(); g2.arc(106, 212, 44, 0, Math.PI * 2); g2.fill();
-      const p2 = botActive ? clamp01((p - 0.44) / 0.5) : 0;
-      drawWaveformBars(g2, 182, 172, 710, 80, 34, p2, th.ctaFrom, 'rgba(15,23,42,0.14)', elapsedSec, botActive);
+      g2.clearRect(0, 0, 960, 318);
+      const aGrad = g2.createLinearGradient(0, 0, 960, 318);
+      aGrad.addColorStop(0, th.cardBgTop);
+      aGrad.addColorStop(1, th.cardBg);
+      g2.fillStyle = aGrad;
+      drawRoundRect(g2, 8, 8, 944, 302, 28); g2.fill();
+      g2.strokeStyle = th.primary; g2.lineWidth = 6; g2.stroke();
+
+      const aLbl = (sc.afterLabel || 'SAU').toUpperCase();
+      g2.font = '900 26px "Be Vietnam Pro", sans-serif';
+      const aw = g2.measureText(aLbl).width + 44;
+      g2.fillStyle = th.primary;
+      drawRoundRect(g2, 44, 36, aw, 46, 12); g2.fill();
+      g2.fillStyle = '#030712'; g2.textAlign = 'left';
+      g2.fillText(aLbl, 66, 68);
+
+      g2.font = '800 44px "Be Vietnam Pro", sans-serif';
+      g2.fillStyle = '#ffffff';
+      wrapLines(g2, sc.afterText || 'Cách mới sắc gọn hơn', 872).slice(0, 2).forEach((ln, i) => {
+        g2.fillText(ln, 44, 152 + i * 62);
+      });
       botMesh.userData.tex.needsUpdate = true;
     }
   };
 }
 
-// 3. Tag Cloud Prompt Box
-function buildTagCloudScene(sc, th) {
-  const cw = 4.35, ch = 1.18;
-  const centerCard = makeTexturedPlane(makeCanvas(960, 260), cw, ch);
-  const shadow = makeShadowPlane(cw, ch, 0.72); shadow.position.set(0.14, -0.18, -0.28);
+// 3. CHAT PROMPT — Real AI Chat Frame with Copyable Prompt & Highlighted [Variables]
+function buildChatPromptScene(sc, th) {
+  const w = 4.42, h = 2.95;
+  const mesh = makeTexturedPlane(makeCanvas(960, 640), w, h);
+  const sh = makeShadowPlane(w, h, 0.82); sh.position.set(0.18, -0.24, -0.36);
 
   const grp = new THREE.Group();
-  grp.add(shadow);
-  grp.add(makeCardSlab(cw, ch, 0.14, th.primaryHex, th.primaryHex, 0.22));
-  grp.add(centerCard);
-  grp.position.set(0, 0.0, 0.2); stageRoot.add(grp);
-
-  const rawTags = sc.tags && sc.tags.length ? sc.tags : (sc.items.length ? sc.items.map(s => `[${s}]`) : ['[Tự động]', '[Chính xác]', '[Tốc độ]']);
-  const anchors = [
-    { x: -1.25, y: 1.18, z: 0.98 },
-    { x: 1.25, y: 1.02, z: -0.45 },
-    { x: -1.15, y: -1.12, z: 1.18 },
-    { x: 1.18, y: -1.16, z: 0.65 },
-    { x: 0.0, y: 1.65, z: -0.7 }
-  ];
-  const tagMeshes = [];
-  rawTags.slice(0, 5).forEach((t, i) => {
-    const info = drawTagPillCanvas(t, th, i % 3 === 1 ? 'glow_blue' : 'dark');
-    const m = makeTexturedPlane(info.canvas, info.worldW, info.worldH);
-    const a = anchors[i % anchors.length];
-    m.position.set(a.x, a.y, a.z); m.userData.anchor = a;
-    stageRoot.add(m); tagMeshes.push(m);
-  });
-
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      const enter = easeOutBack(clamp01(p * 3.0));
-      grp.scale.setScalar(0.8 + enter * 0.2);
-      grp.rotation.y = Math.sin(elapsedSec * 0.85) * 0.12;
-      grp.rotation.x = Math.cos(elapsedSec * 0.65) * 0.06;
-
-      tagMeshes.forEach((m, idx) => {
-        const tp = clamp01((p - (0.12 + idx * 0.14)) * 4.5);
-        m.scale.setScalar(tp > 0 ? easeOutBack(tp) : 0.001);
-        m.material.opacity = tp;
-        const a = m.userData.anchor;
-        m.position.y = a.y + Math.sin(elapsedSec * 1.9 + idx * 1.3) * 0.09;
-        m.position.x = a.x + Math.cos(elapsedSec * 1.1 + idx) * 0.05;
-        m.rotation.y = -grp.rotation.y * 0.6 + Math.sin(elapsedSec * 0.9 + idx) * 0.1;
-        if (tp > 0.15 && state.isPlaying && state.lastPopStep < idx) { state.lastPopStep = idx; playSfx('pop'); }
-      });
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.04 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      const g = centerCard.userData.ctx;
-      g.clearRect(0, 0, 960, 260);
-      g.fillStyle = '#ffffff'; drawRoundRect(g, 8, 8, 944, 244, 34); g.fill();
-      g.strokeStyle = th.primary; g.lineWidth = 4; g.stroke();
-      drawTopicIllustration(g, sc.icon, 118, 130, 140, th, elapsedSec);
-
-      const full = sc.prompt || sc.voice || sc.title;
-      const typed = full.slice(0, Math.max(2, Math.floor(full.length * clamp01(p * 1.8))));
-      g.font = '700 34px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = '#07142c'; g.textAlign = 'left';
-      const lines = wrapLines(g, typed, 720).slice(0, 2);
-      const startY = lines.length === 1 ? 142 : 112;
-      lines.forEach((ln, i) => g.fillText(ln, 204, startY + i * 52));
-      centerCard.userData.tex.needsUpdate = true;
-    }
-  };
-}
-
-// 4. Mood Focus — Orbiting 3D Rings + 52 Keyword Illustrations + Stat Callout
-function buildMoodFocusScene(sc, th) {
-  const w = 3.2, h = 3.2;
-  const mesh = makeTexturedPlane(makeCanvas(640, 640), w, h);
-  const shadow = makeShadowPlane(w, h, 0.72); shadow.position.set(0.16, -0.22, -0.4);
-
-  const grp = new THREE.Group();
-  grp.add(shadow); grp.add(mesh);
-
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.92, 0.036, 14, 72),
-    new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.56 })
-  );
-  ring.rotation.x = Math.PI * 0.38; grp.add(ring);
-
-  const ring2 = new THREE.Mesh(
-    new THREE.TorusGeometry(2.36, 0.022, 12, 64),
-    new THREE.MeshBasicMaterial({ color: th.secondaryHex, transparent: true, opacity: 0.36 })
-  );
-  ring2.rotation.set(Math.PI * 0.58, 0.3, 0); grp.add(ring2);
-
+  grp.add(sh);
+  grp.add(makeCardSlab(w, h, 0.16, th.slabHex, th.primaryHex, 0.24));
+  grp.add(mesh);
+  grp.position.set(0, -0.15, 0.22);
   stageRoot.add(grp);
 
   let lastDraw = -1;
   return {
     update(p, elapsedSec) {
-      const enter = easeOutBack(clamp01(p * 2.8));
-      grp.scale.setScalar(0.7 + enter * 0.3);
-      grp.rotation.y = Math.sin(elapsedSec * 0.95) * 0.24;
-      grp.rotation.x = Math.cos(elapsedSec * 0.65) * 0.06;
-      grp.position.y = Math.sin(elapsedSec * 1.2) * 0.09;
-      ring.rotation.z = elapsedSec * 0.85;
-      ring2.rotation.z = -elapsedSec * 0.55;
+      const enter = easeOutQuart(clamp01(p * 4.5));
+      grp.scale.setScalar(0.84 + enter * 0.16);
+      grp.rotation.y = (1 - enter) * -0.4 + Math.sin(elapsedSec * 0.8) * 0.11;
+      grp.rotation.x = 0.04 + Math.cos(elapsedSec * 0.65) * 0.035;
 
       if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.033 && p > 0.02) return;
       lastDraw = elapsedSec;
 
       const g = mesh.userData.ctx;
-      g.clearRect(0, 0, 640, 640);
-      const rad = g.createRadialGradient(320, 300, 20, 320, 320, 240);
-      rad.addColorStop(0, th.cardBgTop); rad.addColorStop(1, th.cardBg);
-      g.fillStyle = rad; g.beginPath(); g.arc(320, 320, 230, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = th.primary + 'AA'; g.lineWidth = 5; g.stroke();
-
-      drawTopicIllustration(g, sc.icon, 320, 285, 290, th, elapsedSec);
-
-      if (sc.stat) {
-        g.font = '900 54px "JetBrains Mono", monospace';
-        g.fillStyle = '#ffffff'; g.textAlign = 'center';
-        g.fillText(sc.stat, 320, 486);
-      }
-      mesh.userData.tex.needsUpdate = true;
-    }
-  };
-}
-
-// 5. 3D Browser / Showcase Frame
-function buildBrowserFrameScene(sc, th) {
-  const w = 4.42, h = 3.12;
-  const mesh = makeTexturedPlane(makeCanvas(1000, 706), w, h);
-  const shadow = makeShadowPlane(w, h, 0.82); shadow.position.set(0.18, -0.24, -0.38);
-
-  const grp = new THREE.Group();
-  grp.add(shadow);
-  grp.add(makeCardSlab(w, h, 0.15, 0x334155, th.primaryHex, 0.12));
-  grp.add(mesh);
-  grp.position.set(0, 0.02, 0.1); stageRoot.add(grp);
-
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      const enter = easeOutBack(clamp01(p * 3.0));
-      grp.scale.setScalar(0.86 + enter * 0.12 + p * 0.12);
-      grp.rotation.y = (1 - easeOutCubic(clamp01(p * 2.4))) * 0.42 + Math.sin(elapsedSec * 0.75) * 0.11;
-      grp.rotation.x = 0.08 + Math.cos(elapsedSec * 0.6) * 0.04;
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.04 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      const g = mesh.userData.ctx;
-      const W = 1000, H = 706;
+      const W = 960, H = 640;
       g.clearRect(0, 0, W, H);
-      g.fillStyle = '#f8fafc'; drawRoundRect(g, 8, 8, W - 16, H - 16, 26); g.fill();
-      g.fillStyle = '#e2e8f0'; drawRoundRect(g, 8, 8, W - 16, 68, 24); g.fill(); g.fillRect(8, 48, W - 16, 28);
-      ['#f87171', '#fbbf24', '#34d399'].forEach((col, i) => {
-        g.fillStyle = col; g.beginPath(); g.arc(46 + i * 26, 42, 8.5, 0, Math.PI * 2); g.fill();
-      });
-      g.fillStyle = '#ffffff'; drawRoundRect(g, 148, 22, W - 210, 40, 20); g.fill();
-      g.font = '600 22px "JetBrains Mono", monospace'; g.fillStyle = '#334155'; g.textAlign = 'left';
-      g.fillText(sc.url || 'reels-studio-3d.app', 176, 49);
 
-      const vx = 16, vy = 84, vw = W - 32, vh = H - 100;
-      g.save(); drawRoundRect(g, vx, vy, vw, vh, 16); g.clip();
-      if (sc.imageObj) {
-        const img = sc.imageObj;
-        const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
-        const kbZoom = 1 + p * 0.14;
-        const ir = iw / ih, br = vw / vh;
-        let dw = vw * kbZoom, dh = vh * kbZoom;
-        if (ir > br) dw = dh * ir; else dh = dw / ir;
-        g.drawImage(img, vx + (vw - dw) / 2, vy + (vh - dh) / 2, dw, dh);
-      } else {
-        g.fillStyle = th.cardBg; g.fillRect(vx, vy, vw, vh);
-        drawTopicIllustration(g, sc.icon, vx + 185, vy + vh / 2, 260, th, elapsedSec);
-        g.font = '800 38px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff'; g.textAlign = 'left';
-        wrapLines(g, sc.title, 560).slice(0, 2).forEach((ln, i) => g.fillText(ln, vx + 350, vy + 185 + i * 52));
-        g.font = '600 26px "Be Vietnam Pro", sans-serif'; g.fillStyle = th.accentBright;
-        g.fillText((sc.hint || sc.items[0] || sc.voice).slice(0, 42), vx + 350, vy + 330);
-      }
-      g.restore(); mesh.userData.tex.needsUpdate = true;
-    }
-  };
-}
-
-// 6. Real 3D Extruded Bar Chart
-function buildBar3DScene(sc, th) {
-  const grp = new THREE.Group(); grp.position.set(0, -0.35, 0); stageRoot.add(grp);
-
-  const labelA = (sc.items && sc.items[0]) || 'Mức 1: 40%';
-  const labelB = (sc.items && sc.items[1]) || 'Mức 2: 83%';
-  const mA = String(labelA).match(/(\d+(?:[.,]\d+)?)\s*(%|X|p|phút|giây|h|giờ|triệu|tỷ)?/i);
-  const mB = String(labelB).match(/(\d+(?:[.,]\d+)?)\s*(%|X|p|phút|giây|h|giờ|triệu|tỷ)?/i);
-  const numA = mA ? parseFloat(mA[1].replace(',', '.')) : 1;
-  const numB = mB ? parseFloat(mB[1].replace(',', '.')) : 1;
-  const dispA = mA ? (mA[1] + (mA[2] ? (mA[2].toLowerCase() === 'phút' ? 'p' : mA[2]) : '')) : '';
-  const dispB = mB ? (mB[1] + (mB[2] ? (mB[2].toLowerCase() === 'phút' ? 'p' : mB[2]) : '')) : '';
-  const maxN = Math.max(numA, numB, 0.01);
-  const targetH1 = Math.max(0.48, (numA / maxN) * 2.75);
-  const targetH2 = Math.max(0.42, (numB / maxN) * 2.75);
-  const isReduction = String(sc.stat || '').trim().startsWith('-') || numA > numB;
-
-  const baseMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(4.2, 0.24, 1.65),
-    new THREE.MeshStandardMaterial({ color: th.slabHex, roughness: 0.32, metalness: 0.58 })
-  );
-  baseMesh.position.set(0, -1.12, 0); grp.add(baseMesh);
-
-  const barA = new THREE.Mesh(
-    new THREE.BoxGeometry(1.06, 1.0, 0.96),
-    new THREE.MeshStandardMaterial({
-      color: isReduction ? 0xfb7185 : 0x64748b, roughness: 0.22, metalness: 0.36,
-      emissive: isReduction ? 0x4c0d1f : 0x0f172a, emissiveIntensity: 0.48
-    })
-  );
-  barA.position.set(-1.02, -0.5, 0); grp.add(barA);
-
-  const barB = new THREE.Mesh(
-    new THREE.BoxGeometry(1.06, 1.0, 0.96),
-    new THREE.MeshStandardMaterial({
-      color: th.primaryHex, roughness: 0.18, metalness: 0.42,
-      emissive: th.primaryHex, emissiveIntensity: 0.34
-    })
-  );
-  barB.position.set(1.02, -0.5, 0); grp.add(barB);
-
-  let valAMesh = null, valBMesh = null;
-  if (dispA) {
-    const va = drawTagPillCanvas(dispA.toUpperCase(), th, 'dark');
-    valAMesh = makeTexturedPlane(va.canvas, va.worldW * 0.92, va.worldH * 0.92);
-    valAMesh.position.set(-1.02, 0.5, 0.2); grp.add(valAMesh);
-  }
-  if (dispB) {
-    const vb = drawTagPillCanvas(dispB.toUpperCase(), th, 'white');
-    valBMesh = makeTexturedPlane(vb.canvas, vb.worldW * 0.92, vb.worldH * 0.92);
-    valBMesh.position.set(1.02, 0.5, 0.2); grp.add(valBMesh);
-  }
-
-  const statInfo = drawTagPillCanvas(sc.stat || 'SO SÁNH', th, 'glow_blue');
-  const statMesh = makeTexturedPlane(statInfo.canvas, statInfo.worldW * 1.42, statInfo.worldH * 1.42);
-  statMesh.position.set(0, 2.38, 0.72); grp.add(statMesh);
-
-  const lblCanvas = makeCanvas(920, 140);
-  const lg = lblCanvas.getContext('2d');
-  lg.font = '700 32px "Be Vietnam Pro", sans-serif'; lg.textAlign = 'center'; lg.fillStyle = '#e2e8f0';
-  wrapLines(lg, labelA, 380).slice(0, 2).forEach((ln, i) => lg.fillText(ln, 230, 56 + i * 42));
-  lg.fillStyle = th.accentBright;
-  wrapLines(lg, labelB, 380).slice(0, 2).forEach((ln, i) => lg.fillText(ln, 690, 56 + i * 42));
-  const lblMesh = makeTexturedPlane(lblCanvas, 4.35, 0.66); lblMesh.position.set(0, -1.7, 0.45); grp.add(lblMesh);
-
-  return {
-    update(p, elapsedSec) {
-      const grow = easeOutCubic(clamp01(p * 2.1));
-      const h1 = Math.max(0.05, targetH1 * grow), h2 = Math.max(0.05, targetH2 * grow);
-      barA.scale.y = h1; barA.position.y = -1.0 + h1 / 2;
-      barB.scale.y = h2; barB.position.y = -1.0 + h2 / 2;
-      grp.rotation.y = -0.34 + Math.sin(elapsedSec * 0.85) * 0.16;
-      grp.rotation.x = 0.24 + Math.cos(elapsedSec * 0.6) * 0.05;
-      if (valAMesh) { valAMesh.position.y = -1.0 + h1 + 0.45; valAMesh.material.opacity = clamp01((p - 0.15) * 4); valAMesh.rotation.y = -grp.rotation.y * 0.65; }
-      if (valBMesh) { valBMesh.position.y = -1.0 + h2 + 0.45; valBMesh.material.opacity = clamp01((p - 0.25) * 4); valBMesh.rotation.y = -grp.rotation.y * 0.65; }
-      const sp = easeOutBack(clamp01((p - 0.35) * 4));
-      statMesh.scale.setScalar(sp > 0 ? sp : 0.001);
-      statMesh.position.y = 2.34 + Math.sin(elapsedSec * 2.5) * 0.07;
-      statMesh.rotation.y = -grp.rotation.y * 0.6;
-      if (p > 0.36 && state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
-    }
-  };
-}
-
-// 7. 3D Layered Z-Depth Node Flow
-function buildNode3DScene(sc, th) {
-  const items = (sc.items && sc.items.length ? sc.items : ['Bước 1', 'Bước 2', 'Bước 3']).slice(0, 3);
-  const coords = [
-    { x: -0.46, y: 1.25, z: -0.62 },
-    { x: 0.36, y: 0.05, z: 0.22 },
-    { x: -0.26, y: -1.15, z: 0.92 }
-  ];
-  const nodeMeshes = [];
-  items.forEach((txt, idx) => {
-    const c = makeCanvas(760, 200); const g = c.getContext('2d');
-    const isLast = idx === items.length - 1;
-    g.fillStyle = isLast ? '#ffffff' : th.cardBgTop;
-    drawRoundRect(g, 8, 8, 744, 184, 30); g.fill();
-    g.strokeStyle = isLast ? th.primary : th.cardBorder; g.lineWidth = isLast ? 5 : 3; g.stroke();
-
-    const nbGrad = g.createLinearGradient(36, 56, 120, 144);
-    nbGrad.addColorStop(0, th.ctaFrom); nbGrad.addColorStop(1, th.ctaTo);
-    g.fillStyle = nbGrad; g.beginPath(); g.arc(82, 100, 40, 0, Math.PI * 2); g.fill();
-    g.font = '900 40px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(`${idx + 1}`, 82, 102);
-
-    g.font = '700 34px "Be Vietnam Pro", sans-serif'; g.fillStyle = isLast ? '#07142c' : '#f8fafc'; g.textAlign = 'left';
-    const cleanTxt = String(txt).replace(/^\d+[\.)]\s*/, '');
-    g.fillText(wrapLines(g, cleanTxt, 560)[0] || cleanTxt, 148, 102);
-
-    const grp = new THREE.Group();
-    const sh = makeShadowPlane(3.65, 0.96, 0.72); sh.position.set(0.14, -0.18, -0.28); grp.add(sh);
-    grp.add(makeCardSlab(3.65, 0.96, 0.13, isLast ? th.primaryHex : th.slabHex, th.primaryHex, isLast ? 0.28 : 0.15));
-    grp.add(makeTexturedPlane(c, 3.65, 0.96));
-    grp.position.set(coords[idx].x, coords[idx].y, coords[idx].z);
-    stageRoot.add(grp); nodeMeshes.push(grp);
-  });
-
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), new THREE.MeshBasicMaterial({ color: th.primaryHex }));
-  stageRoot.add(orb);
-  const line = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(coords.map(c => new THREE.Vector3(c.x, c.y, c.z - 0.1))),
-    new THREE.LineBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.75 })
-  );
-  stageRoot.add(line);
-
-  return {
-    update(p, elapsedSec) {
-      nodeMeshes.forEach((grp, idx) => {
-        const tp = clamp01((p - idx * 0.22) * 4.2);
-        grp.scale.setScalar(tp > 0 ? easeOutBack(tp) : 0.001);
-        grp.rotation.y = (idx % 2 === 0 ? 0.20 : -0.18) + Math.sin(elapsedSec * 0.9 + idx) * 0.07;
-        grp.position.y = coords[idx].y + Math.sin(elapsedSec * 1.4 + idx) * 0.04;
-        if (tp > 0.15 && state.isPlaying && state.lastPopStep < idx) { state.lastPopStep = idx; playSfx('pulse'); }
-      });
-      const maxSeg = Math.max(1, coords.length - 1);
-      const seg = (elapsedSec * 0.95) % maxSeg;
-      const i0 = Math.floor(seg), frac = seg - i0;
-      const a = coords[i0], b = coords[Math.min(coords.length - 1, i0 + 1)];
-      orb.position.set(a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac, a.z + (b.z - a.z) * frac + 0.14);
-      orb.scale.setScalar(1 + Math.sin(elapsedSec * 10) * 0.22);
-    }
-  };
-}
-
-// 8. Spotlight Stat Centerpiece (Bold metric + dynamic topic icon)
-function buildSpotlightStatScene(sc, th) {
-  const w = 4.2, h = 2.65;
-  const mesh = makeTexturedPlane(makeCanvas(920, 580), w, h);
-  const sh = makeShadowPlane(w, h, 0.8); sh.position.set(0.16, -0.22, -0.34);
-
-  const grp = new THREE.Group();
-  grp.add(sh);
-  grp.add(makeCardSlab(w, h, 0.16, th.slabHex, th.primaryHex, 0.25));
-  grp.add(mesh);
-  grp.position.set(0, 0.08, 0.25); stageRoot.add(grp);
-
-  let lastDraw = -1;
-  return {
-    update(p, elapsedSec) {
-      const enter = easeOutBack(clamp01(p * 3.0));
-      grp.scale.setScalar(0.78 + enter * 0.22);
-      grp.rotation.y = Math.sin(elapsedSec * 0.8) * 0.15;
-      grp.rotation.x = Math.cos(elapsedSec * 0.6) * 0.05;
-
-      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.033 && p > 0.02) return;
-      lastDraw = elapsedSec;
-
-      const g = mesh.userData.ctx;
-      const W = 920, H = 580;
-      g.clearRect(0, 0, W, H);
-      const grad = g.createLinearGradient(0, 0, W, H);
-      grad.addColorStop(0, th.cardBgTop); grad.addColorStop(1, th.cardBg);
-      g.fillStyle = grad; drawRoundRect(g, 10, 10, W - 20, H - 20, 34); g.fill();
+      // Authentic Dark Chat App Shell
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, th.cardBgTop); bg.addColorStop(1, th.cardBg);
+      g.fillStyle = bg;
+      drawRoundRect(g, 8, 8, W - 16, H - 16, 32); g.fill();
       g.strokeStyle = th.primary; g.lineWidth = 4; g.stroke();
 
-      drawTopicIllustration(g, sc.icon, 185, 290, 250, th, elapsedSec);
+      // Chat Header Bar
+      g.fillStyle = 'rgba(255,255,255,0.04)';
+      drawRoundRect(g, 10, 10, W - 20, 82, 30); g.fill();
+      g.fillStyle = th.primary;
+      g.beginPath(); g.arc(58, 52, 11, 0, Math.PI * 2); g.fill();
+      g.font = '800 28px "Be Vietnam Pro", sans-serif';
+      g.fillStyle = '#ffffff'; g.textAlign = 'left';
+      g.fillText((sc.chatHeader || 'PROMPT DÙNG NGAY').toUpperCase(), 88, 62);
 
-      g.font = '900 132px "JetBrains Mono", monospace';
-      g.fillStyle = th.primary; g.textAlign = 'left';
-      g.fillText(sc.stat || '100%', 355, 240);
+      // Copy pill on right
+      g.fillStyle = th.primary + '28';
+      drawRoundRect(g, W - 188, 28, 146, 46, 14); g.fill();
+      g.strokeStyle = th.primary; g.lineWidth = 2; g.stroke();
+      g.font = '800 22px "JetBrains Mono", monospace';
+      g.fillStyle = th.bright; g.textAlign = 'center';
+      g.fillText('COPY', W - 115, 58);
 
-      g.font = '600 30px "Be Vietnam Pro", sans-serif';
-      g.fillStyle = '#f1f5f9';
-      wrapLines(g, sc.subNote || sc.items[0] || sc.voice, 510).slice(0, 3).forEach((ln, i) => g.fillText(ln, 355, 336 + i * 44));
+      // Main Chat Message Bubble with Snappy Typing (finishes by p = 0.45 so viewers can read!)
+      g.fillStyle = 'rgba(3, 8, 20, 0.85)';
+      drawRoundRect(g, 36, 118, W - 72, 384, 24); g.fill();
+      g.strokeStyle = th.cardBorder; g.lineWidth = 2.5; g.stroke();
+
+      const fullPrompt = (sc.prompt || sc.note || sc.voice || '').trim();
+      const typedLen = Math.max(1, Math.floor(fullPrompt.length * clamp01(p / 0.45)));
+      const shown = fullPrompt.slice(0, typedLen);
+      const caret = p < 0.48 && Math.floor(elapsedSec * 3.5) % 2 === 0 ? '▌' : '';
+
+      g.font = '700 38px "Be Vietnam Pro", sans-serif';
+      const lines = wrapLines(g, shown + caret, W - 136).slice(0, 5);
+      g.textAlign = 'left';
+      lines.forEach((ln, i) => {
+        const ly = 186 + i * 62;
+        // Highlight [bracketed placeholders] in luminous primary color!
+        const parts = ln.split(/(\[[^\]]+\])/g);
+        let cx = 68;
+        parts.forEach(part => {
+          if (!part) return;
+          const isVar = part.startsWith('[') && part.endsWith(']');
+          g.fillStyle = isVar ? th.primary : '#ffffff';
+          g.fillText(part, cx, ly);
+          cx += g.measureText(part).width;
+        });
+      });
+
+      // Bottom Chat Input / Send Bar
+      g.fillStyle = 'rgba(255,255,255,0.06)';
+      drawRoundRect(g, 36, 526, W - 72, 76, 22); g.fill();
+      g.font = '600 26px "Be Vietnam Pro", sans-serif';
+      g.fillStyle = th.mutedLabel; g.textAlign = 'left';
+      g.fillText('Thay chữ trong [ngoặc] rồi bấm gửi...', 64, 573);
+
+      // Glowing Send Button (pulses once typing finishes)
+      const sendPulse = p >= 0.46 ? 1 + Math.sin(elapsedSec * 7) * 0.06 : 1;
+      g.save();
+      g.translate(W - 84, 564);
+      g.scale(sendPulse, sendPulse);
+      g.fillStyle = th.primary;
+      g.beginPath(); g.arc(0, 0, 28, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#030712';
+      g.beginPath(); g.moveTo(-8, -10); g.lineTo(13, 0); g.lineTo(-8, 10); g.lineTo(-4, 0); g.closePath(); g.fill();
+      g.restore();
+
+      if (p >= 0.46 && state.isPlaying && state.lastPopStep < 1) {
+        state.lastPopStep = 1;
+        playSfx('pop');
+      }
       mesh.userData.tex.needsUpdate = true;
     }
   };
 }
 
-// 9. Cascading 3D Ribbon List
-function buildRibbonListScene(sc, th) {
-  const items = (sc.items && sc.items.length ? sc.items : ['Ý 1', 'Ý 2', 'Ý 3']).slice(0, 3);
-  const ribbons = [];
-  items.forEach((txt, idx) => {
-    const rw = 4.25, rh = 0.92;
-    const c = makeCanvas(920, 200); const g = c.getContext('2d');
-    g.fillStyle = idx === 0 ? '#ffffff' : th.cardBgTop;
-    drawRoundRect(g, 8, 8, 904, 184, 28); g.fill();
-    g.strokeStyle = idx === 0 ? th.primary : th.cardBorder; g.lineWidth = idx === 0 ? 5 : 3; g.stroke();
-    drawTopicIllustration(g, sc.icon, 104, 100, 128, th, idx * 0.7);
-    g.font = '700 36px "Be Vietnam Pro", sans-serif';
-    g.fillStyle = idx === 0 ? '#07142c' : '#ffffff'; g.textAlign = 'left';
-    g.fillText(wrapLines(g, txt, 730)[0] || txt, 184, 112);
+// 4. CHECKLIST — Sequential Big Bold Steps with Animated Glowing Tick-Off!
+function buildChecklistScene(sc, th) {
+  const rawItems = (sc.items && sc.items.length ? sc.items : ['Bước 1', 'Bước 2', 'Bước 3']).slice(0, 4);
+  const count = rawItems.length;
+  const rowW = 4.35;
+  const rowH = count >= 4 ? 0.82 : 0.96;
+  const gap = count >= 4 ? 0.94 : 1.12;
+  const topY = ((count - 1) * gap) / 2 - 0.14;
 
-    const gRow = new THREE.Group();
-    const sh = makeShadowPlane(rw, rh, 0.68); sh.position.set(0.12, -0.14, -0.22); gRow.add(sh);
-    gRow.add(makeCardSlab(rw, rh, 0.11, idx === 0 ? th.primaryHex : th.slabHex, th.primaryHex, 0.18));
-    gRow.add(makeTexturedPlane(c, rw, rh));
-    gRow.position.set(0, 1.15 - idx * 1.16, -0.4 + idx * 0.45);
-    stageRoot.add(gRow); ribbons.push(gRow);
+  const rows = rawItems.map((txt, idx) => {
+    const c = makeCanvas(960, count >= 4 ? 180 : 210);
+    const mesh = makeTexturedPlane(c, rowW, rowH);
+    const grp = new THREE.Group();
+    const sh = makeShadowPlane(rowW, rowH, 0.68); sh.position.set(0.12, -0.14, -0.22);
+    grp.add(sh);
+    grp.add(makeCardSlab(rowW, rowH, 0.12, th.slabHex, th.primaryHex, 0.18));
+    grp.add(mesh);
+    grp.position.set(0, topY - idx * gap, -0.25 + idx * 0.24);
+    stageRoot.add(grp);
+    return { grp, mesh, txt: String(txt).replace(/^\d+[\.)]\s*/, ''), lastTickState: -1 };
   });
 
   return {
     update(p, elapsedSec) {
-      ribbons.forEach((rGrp, idx) => {
-        const tp = clamp01((p - idx * 0.18) * 4.0);
-        rGrp.scale.setScalar(tp > 0 ? easeOutBack(tp) : 0.001);
-        rGrp.material && (rGrp.material.opacity = tp);
-        rGrp.rotation.y = (idx % 2 === 0 ? -0.14 : 0.14) + Math.sin(elapsedSec * 0.9 + idx) * 0.06;
-        if (tp > 0.15 && state.isPlaying && state.lastPopStep < idx) { state.lastPopStep = idx; playSfx('pop'); }
+      rows.forEach((row, idx) => {
+        const appearAt = idx * 0.16;
+        const tickAt = appearAt + 0.14;
+        const enter = easeOutBack(clamp01((p - appearAt) * 5.2));
+        const tickProg = clamp01((p - tickAt) * 5.5);
+
+        row.grp.scale.setScalar(p >= appearAt ? (0.8 + enter * 0.2) : 0.001);
+        row.grp.rotation.y = (idx % 2 === 0 ? -0.09 : 0.09) + Math.sin(elapsedSec * 0.8 + idx) * 0.05;
+
+        if (tickProg > 0.25 && state.isPlaying && state.lastPopStep < idx) {
+          state.lastPopStep = idx;
+          playSfx(idx === rows.length - 1 ? 'chime' : 'pop');
+        }
+
+        const quantTick = Math.round(tickProg * 20);
+        if (row.lastTickState === quantTick) return;
+        row.lastTickState = quantTick;
+
+        const g = row.mesh.userData.ctx;
+        const W = row.mesh.userData.canvas.width;
+        const H = row.mesh.userData.canvas.height;
+        g.clearRect(0, 0, W, H);
+
+        const ticked = tickProg > 0.05;
+        g.fillStyle = ticked ? th.cardBgTop : th.cardBg;
+        drawRoundRect(g, 8, 8, W - 16, H - 16, 26); g.fill();
+        g.strokeStyle = ticked ? th.primary : th.cardBorder;
+        g.lineWidth = ticked ? 5 : 3; g.stroke();
+
+        // Checkbox Circle + Animated Checkmark Stroke
+        const cx = 78, cy = H / 2, r = 36;
+        g.fillStyle = ticked ? th.primary : 'rgba(255,255,255,0.06)';
+        g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = th.primary; g.lineWidth = 4; g.stroke();
+
+        if (ticked) {
+          g.strokeStyle = '#030712';
+          g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+          g.beginPath();
+          const seg1 = clamp01(tickProg * 2);
+          const seg2 = clamp01((tickProg - 0.5) * 2);
+          const x0 = cx - 15, y0 = cy + 2;
+          const x1 = cx - 4, y1 = cy + 14;
+          const x2 = cx + 17, y2 = cy - 12;
+          g.moveTo(x0, y0);
+          g.lineTo(x0 + (x1 - x0) * seg1, y0 + (y1 - y0) * seg1);
+          if (seg2 > 0) g.lineTo(x1 + (x2 - x1) * seg2, y1 + (y2 - y1) * seg2);
+          g.stroke();
+        } else {
+          g.font = '800 32px "JetBrains Mono", monospace';
+          g.fillStyle = th.bright; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(`${idx + 1}`, cx, cy + 2);
+        }
+
+        // Large high-contrast item text (42px bold white!)
+        g.font = '800 42px "Be Vietnam Pro", sans-serif';
+        g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+        const lines = wrapLines(g, row.txt, W - 172).slice(0, 2);
+        if (lines.length === 1) {
+          g.fillText(lines[0], 144, cy + 2);
+        } else {
+          g.fillText(lines[0], 144, cy - 22);
+          g.fillText(lines[1], 144, cy + 26);
+        }
+
+        row.mesh.userData.tex.needsUpdate = true;
       });
     }
   };
 }
 
-// 10. WOW Starburst & Glowing Offer / CTA Card
-function buildWowCtaScene(sc, th) {
-  const rayCanvas = makeCanvas(800, 800);
-  const rg = rayCanvas.getContext('2d');
-  rg.translate(400, 400);
-  for (let i = 0; i < 16; i++) {
-    rg.rotate((Math.PI * 2) / 16);
-    const gr = rg.createLinearGradient(0, 0, 0, -390);
-    gr.addColorStop(0, th.primary + '99'); gr.addColorStop(0.55, th.primary + '25'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    rg.fillStyle = gr; rg.beginPath(); rg.moveTo(0, 0); rg.lineTo(-26, -390); rg.lineTo(26, -390); rg.closePath(); rg.fill();
-  }
-  const rayMesh = makeTexturedPlane(rayCanvas, 4.9, 4.9, { blending: THREE.AdditiveBlending });
-  rayMesh.position.set(0, 0.2, -0.5); stageRoot.add(rayMesh);
+// 5. CLOSING QUOTE — Open Atmospheric 3D Space, 1 Huge Line + Specific Part 2 Series CTA!
+function buildClosingQuoteScene(sc, th) {
+  const grp = new THREE.Group();
+  grp.position.set(0, 0.02, 0.25);
+  stageRoot.add(grp);
 
-  const wowCanvas = makeCanvas(780, 260);
-  const wg = wowCanvas.getContext('2d');
-  const wowTxt = sc.stat || 'CHỐT!';
-  let wowSize = 180;
-  wg.font = `900 ${wowSize}px "Be Vietnam Pro", sans-serif`;
-  while (wg.measureText(wowTxt).width > 690 && wowSize > 90) { wowSize -= 10; wg.font = `900 ${wowSize}px "Be Vietnam Pro", sans-serif`; }
-  wg.textAlign = 'center'; wg.textBaseline = 'middle';
-  const wGrad = wg.createLinearGradient(120, 40, 660, 220);
-  wGrad.addColorStop(0, th.accentBright); wGrad.addColorStop(0.5, th.primary); wGrad.addColorStop(1, '#ffffff');
-  wg.shadowColor = th.primary; wg.shadowBlur = 32; wg.fillStyle = wGrad;
-  wg.fillText(wowTxt, 390, 134);
-  const wowMesh = makeTexturedPlane(wowCanvas, 4.2, 1.4); wowMesh.position.set(0, 0.3, 0.45); stageRoot.add(wowMesh);
+  // Clean subtle glowing ring behind the closing statement (no heavy box!)
+  const haloRing = new THREE.Mesh(
+    new THREE.TorusGeometry(2.35, 0.024, 12, 72),
+    new THREE.MeshBasicMaterial({ color: th.primaryHex, transparent: true, opacity: 0.36 })
+  );
+  haloRing.position.z = -0.6;
+  grp.add(haloRing);
 
-  const ow = 4.1, oh = 1.82;
-  const cardCanvas = makeCanvas(860, 380); const cg = cardCanvas.getContext('2d');
-  const cGrad = cg.createLinearGradient(0, 0, 860, 380);
-  cGrad.addColorStop(0, th.ctaFrom); cGrad.addColorStop(1, th.ctaTo);
-  cg.fillStyle = cGrad; drawRoundRect(cg, 14, 14, 832, 352, 42); cg.fill();
-  cg.strokeStyle = 'rgba(255,255,255,0.48)'; cg.lineWidth = 4; cg.stroke();
-  drawTopicIllustration(cg, sc.icon, 135, 190, 190, th, 0.4);
-  cg.font = '600 32px "Be Vietnam Pro", sans-serif'; cg.fillStyle = 'rgba(255,255,255,0.92)'; cg.textAlign = 'center';
-  cg.fillText(sc.offerLabel || 'Điểm chốt đáng nhớ', 500, 92);
-  cg.font = '900 102px "Be Vietnam Pro", sans-serif'; cg.fillStyle = '#ffffff';
-  cg.fillText(sc.offerBig || sc.stat || 'CHỐT!', 500, 214);
-  if (sc.offerSub) {
-    cg.font = '800 28px "Be Vietnam Pro", sans-serif';
-    const subW = cg.measureText(sc.offerSub).width + 40;
-    cg.fillStyle = '#ffffff'; drawRoundRect(cg, 500 - subW / 2, 268, subW, 52, 15); cg.fill();
-    cg.fillStyle = th.ctaTo; cg.fillText(sc.offerSub, 500, 303);
-  }
+  const canvas = makeCanvas(1000, 820);
+  const mesh = makeTexturedPlane(canvas, 4.65, 3.8);
+  grp.add(mesh);
 
-  const offerGrp = new THREE.Group();
-  const oSh = makeShadowPlane(ow, oh, 0.8); oSh.position.set(0.14, -0.22, -0.34); offerGrp.add(oSh);
-  offerGrp.add(makeCardSlab(ow, oh, 0.16, th.slabHex, th.primaryHex, 0.28));
-  offerGrp.add(makeTexturedPlane(cardCanvas, ow, oh));
-  offerGrp.position.set(0, 0.35, 0.3); stageRoot.add(offerGrp);
-
-  let ribbonMesh = null;
-  if (sc.ribbon) {
-    const rb = drawTagPillCanvas(sc.ribbon, th, 'glow_blue');
-    ribbonMesh = makeTexturedPlane(rb.canvas, rb.worldW * 0.86, rb.worldH * 0.86);
-    ribbonMesh.position.set(1.42, 1.25, 0.9); ribbonMesh.rotation.z = 0.08; stageRoot.add(ribbonMesh);
-  }
-
-  const ctaInfo = drawTagPillCanvas(sc.cta || 'Lưu video áp dụng ngay →', th, 'white');
-  const ctaScale = Math.min(1.42, 4.25 / Math.max(0.1, ctaInfo.worldW));
-  const ctaMesh = makeTexturedPlane(ctaInfo.canvas, ctaInfo.worldW * ctaScale, ctaInfo.worldH * ctaScale);
-  ctaMesh.position.set(0, -1.08, 0.72); stageRoot.add(ctaMesh);
-
+  let lastDraw = -1;
   return {
     update(p, elapsedSec) {
-      const phase2 = p >= 0.38;
-      rayMesh.rotation.z = elapsedSec * 0.35;
-      const p1Scale = easeOutBack(clamp01(p * 3.8));
-      const p1Fade = phase2 ? clamp01(1 - (p - 0.38) * 5) : 1;
-      rayMesh.material.opacity = 0.68 * p1Fade;
-      wowMesh.scale.setScalar(phase2 ? (1 + (p - 0.38) * 0.5) : p1Scale);
-      wowMesh.material.opacity = p1Fade;
-      wowMesh.rotation.y = Math.sin(elapsedSec * 1.2) * 0.12;
+      const enter = easeOutQuart(clamp01(p * 4.5));
+      grp.scale.setScalar(0.84 + enter * 0.16);
+      grp.rotation.y = Math.sin(elapsedSec * 0.7) * 0.08;
+      haloRing.rotation.z = elapsedSec * 0.4;
 
-      const p2 = clamp01((p - 0.36) * 3.6);
-      offerGrp.scale.setScalar(p2 > 0 ? easeOutBack(p2) : 0.001);
-      offerGrp.rotation.y = Math.sin(elapsedSec * 0.85) * 0.14;
-      offerGrp.rotation.x = Math.cos(elapsedSec * 0.6) * 0.06;
-      ctaMesh.scale.setScalar(p2 > 0 ? easeOutBack(clamp01((p - 0.44) * 3.8)) : 0.001);
-      if (ribbonMesh) ribbonMesh.scale.setScalar(p2 > 0 ? easeOutBack(clamp01((p - 0.52) * 4.2)) : 0.001);
+      if (p > 0.35 && state.isPlaying && state.lastPopStep < 1) {
+        state.lastPopStep = 1;
+        playSfx('chime');
+      }
 
-      if (phase2 && state.isPlaying && state.lastPopStep < 2) { state.lastPopStep = 2; playSfx('chime'); }
+      if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.05 && p > 0.02) return;
+      lastDraw = elapsedSec;
+
+      const g = mesh.userData.ctx;
+      const W = 1000, H = 820;
+      g.clearRect(0, 0, W, H);
+
+      // 1 Big Punchy Statement (Open background, NO card box!)
+      const quoteStr = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
+      const accent = (sc.accent || '').trim();
+      g.font = '900 72px "Be Vietnam Pro", sans-serif';
+      g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 22;
+      const qLines = wrapLines(g, quoteStr, W - 80).slice(0, 3);
+      const startY = 235 - (qLines.length - 1) * 32;
+
+      qLines.forEach((ln, idx) => {
+        const ly = startY + idx * 92;
+        if (accent && ln.toLowerCase().includes(accent.toLowerCase())) {
+          const pos = ln.toLowerCase().indexOf(accent.toLowerCase());
+          const b = ln.slice(0, pos), m = ln.slice(pos, pos + accent.length), a = ln.slice(pos + accent.length);
+          let cx = W / 2 - g.measureText(ln).width / 2;
+          g.textAlign = 'left';
+          g.fillStyle = '#ffffff'; g.fillText(b, cx, ly); cx += g.measureText(b).width;
+          g.fillStyle = th.primary; g.fillText(m, cx, ly); cx += g.measureText(m).width;
+          g.fillStyle = '#ffffff'; g.fillText(a, cx, ly);
+        } else {
+          g.textAlign = 'center';
+          g.fillStyle = '#ffffff';
+          g.fillText(ln, W / 2, ly);
+        }
+      });
+      g.shadowBlur = 0;
+
+      // Specific Part 2 Series CTA Pill below the quote
+      const ctaIn = easeOutBack(clamp01((p - 0.22) * 4.5));
+      if (ctaIn > 0.01) {
+        const nextTopic = (state.nextTopic || 'Mẹo tiếp theo').trim();
+        const ctaTitle = 'THEO DÕI ĐỂ XEM PHẦN 2:';
+        g.save();
+        g.translate(W / 2, 585);
+        g.scale(0.85 + ctaIn * 0.15, 0.85 + ctaIn * 0.15);
+
+        const boxW = 860, boxH = 178;
+        const cGrad = g.createLinearGradient(-boxW / 2, 0, boxW / 2, 0);
+        cGrad.addColorStop(0, th.deep);
+        cGrad.addColorStop(1, th.primary);
+        g.fillStyle = cGrad;
+        drawRoundRect(g, -boxW / 2, -boxH / 2, boxW, boxH, 30); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 4; g.stroke();
+
+        g.font = '800 28px "Be Vietnam Pro", sans-serif';
+        g.fillStyle = 'rgba(255,255,255,0.92)'; g.textAlign = 'center';
+        g.fillText(ctaTitle, 0, -34);
+
+        g.font = '900 40px "Be Vietnam Pro", sans-serif';
+        g.fillStyle = '#ffffff';
+        const tLines = wrapLines(g, nextTopic, boxW - 70).slice(0, 2);
+        tLines.forEach((ln, i) => g.fillText(ln, 0, (tLines.length === 1 ? 26 : 16) + i * 48));
+        g.restore();
+      }
+
+      mesh.userData.tex.needsUpdate = true;
     }
   };
 }
@@ -2473,129 +1887,159 @@ function buildWowCtaScene(sc, th) {
 function buildSceneIn3D(sc, th) {
   disposeStageRoot();
   if (!stageRoot) return;
-  if (sc.imageObj) activeController = buildBrowserFrameScene(sc, th);
-  else if (sc.layout === 'split_compare') activeController = buildSplitCompareScene(sc, th);
-  else if (sc.layout === 'tag_cloud') activeController = buildTagCloudScene(sc, th);
-  else if (sc.layout === 'mood_focus') activeController = buildMoodFocusScene(sc, th);
-  else if (sc.layout === 'browser_frame') activeController = buildBrowserFrameScene(sc, th);
-  else if (sc.layout === 'bar_3d') activeController = buildBar3DScene(sc, th);
-  else if (sc.layout === 'node_3d') activeController = buildNode3DScene(sc, th);
-  else if (sc.layout === 'spotlight_stat') activeController = buildSpotlightStatScene(sc, th);
-  else if (sc.layout === 'ribbon_list') activeController = buildRibbonListScene(sc, th);
-  else if (sc.layout === 'wow_cta') activeController = buildWowCtaScene(sc, th);
-  else activeController = buildEditorialCardScene(sc, th);
+  if (sc.mediaType && (sc.videoEl || sc.imageObj)) {
+    activeController = buildRealMediaScene(sc, th);
+  } else if (sc.layout === 'big_stat') {
+    activeController = buildBigStatScene(sc, th);
+  } else if (sc.layout === 'before_after') {
+    activeController = buildBeforeAfterScene(sc, th);
+  } else if (sc.layout === 'chat_prompt') {
+    activeController = buildChatPromptScene(sc, th);
+  } else if (sc.layout === 'checklist') {
+    activeController = buildChecklistScene(sc, th);
+  } else {
+    activeController = buildClosingQuoteScene(sc, th);
+  }
 }
 
 /* ==========================================================================
-   CRISP 2D OVERLAY (NO PROGRESS BAR, NO BOXED SENTENCES — ONLY KEYWORDS!)
+   SAFE-ZONE 2D TYPOGRAPHY OVERLAY (18% TOP CLEAR • 20% BOTTOM CLEAR • 100% CONTRAST)
    ========================================================================== */
-function drawTopHeaderOverlay(context, sc, th) {
-  const enter = easeOutCubic(clamp01(state.sceneProgress * 4.5));
-  const dy = (1 - enter) * 26;
+function drawSafeZoneTypography(context, sc, th) {
+  const enter = easeOutQuart(clamp01(state.sceneProgress * 5.2));
+  const dy = (1 - enter) * 18;
 
+  context.save();
+  // 1. Optional Watermark ONLY if user unchecked "Clean No Watermark"
+  const chkClean = document.getElementById('chkCleanNoWatermark');
   const chInput = document.getElementById('channelName');
-  const chName = ((chInput && chInput.value) || '@TramAIVanPhong').trim();
-  context.save();
-  context.font = '700 26px "Be Vietnam Pro", sans-serif';
-  context.fillStyle = 'rgba(226, 232, 240, 0.56)';
-  context.textAlign = 'center';
-  context.fillText(chName, 540, 148);
+  const chName = (chInput && chInput.value || '').trim();
+  if (chkClean && !chkClean.checked && chName) {
+    context.font = '700 28px "Be Vietnam Pro", sans-serif';
+    context.fillStyle = 'rgba(241, 245, 249, 0.72)';
+    context.textAlign = 'center';
+    context.fillText(chName, 540, SAFE_TOP_Y + 24);
+  }
 
-  context.globalAlpha = 0.25 + enter * 0.75;
-  context.font = '800 28px "Be Vietnam Pro", sans-serif';
-  const bText = sc.badge || 'ĐIỂM NHẤN';
-  const bw = context.measureText(bText).width + 58;
-  context.fillStyle = 'rgba(8, 25, 58, 0.85)';
-  drawRoundRect(context, 540 - bw / 2, 188 + dy, bw, 54, 27); context.fill();
-  context.strokeStyle = th.primary + '99'; context.lineWidth = 2.5; context.stroke();
-  context.fillStyle = th.accentBright; context.fillText(bText, 540, 224 + dy);
+  // 2. Series Tag Pill (e.g., "MẸO AI #12") cleanly INSIDE safe zone (y = 372..424)
+  const seriesText = (state.seriesTag || '').trim().toUpperCase();
+  if (seriesText) {
+    context.font = '800 28px "Be Vietnam Pro", sans-serif';
+    const sw = context.measureText(seriesText).width + 54;
+    const sy = SAFE_TOP_Y + 34 + dy;
+    context.fillStyle = 'rgba(5, 12, 28, 0.88)';
+    drawRoundRect(context, 540 - sw / 2, sy, sw, 50, 25); context.fill();
+    context.strokeStyle = th.primary; context.lineWidth = 3; context.stroke();
+    context.fillStyle = th.bright; context.textAlign = 'center';
+    context.fillText(seriesText, 540, sy + 35);
+  }
 
-  const titleStr = sc.title || '';
-  const accentPhrase = (sc.accent || '').trim();
-  context.font = '800 58px "Be Vietnam Pro", sans-serif';
-  context.shadowColor = 'rgba(0,0,0,0.45)'; context.shadowBlur = 14;
-  const lines = wrapLines(context, titleStr, 920).slice(0, 2);
-  lines.forEach((ln, idx) => {
-    const ly = 324 + idx * 72 + dy;
-    if (accentPhrase && ln.toLowerCase().includes(accentPhrase.toLowerCase())) {
-      const pos = ln.toLowerCase().indexOf(accentPhrase.toLowerCase());
-      const before = ln.slice(0, pos);
-      const mid = ln.slice(pos, pos + accentPhrase.length);
-      const after = ln.slice(pos + accentPhrase.length);
-      let cx = 540 - context.measureText(ln).width / 2;
-      context.textAlign = 'left';
-      context.fillStyle = '#ffffff'; context.fillText(before, cx, ly); cx += context.measureText(before).width;
-      context.fillStyle = th.primary; context.fillText(mid, cx, ly); cx += context.measureText(mid).width;
-      context.fillStyle = '#ffffff'; context.fillText(after, cx, ly);
-    } else {
-      context.textAlign = 'center';
-      context.fillStyle = idx === lines.length - 1 && lines.length > 1 && !accentPhrase ? th.primary : '#ffffff';
-      context.fillText(ln, 540, ly);
+  // 3. Headline (shown for before_after, chat_prompt, checklist, real media, and hook big_stat — NOT duplicated on closing_quote!)
+  if (sc.layout !== 'closing_quote') {
+    const titleStr = (sc.title || '').trim();
+    const accent = (sc.accent || '').trim();
+    if (titleStr) {
+      let tSize = 58;
+      context.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
+      let lines = wrapLines(context, titleStr, 910);
+      while (lines.length > 2 && tSize > 42) {
+        tSize -= 4;
+        context.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
+        lines = wrapLines(context, titleStr, 910);
+      }
+      lines = lines.slice(0, 2);
+
+      context.shadowColor = 'rgba(0,0,0,0.72)';
+      context.shadowBlur = 18;
+      lines.forEach((ln, idx) => {
+        const ly = SAFE_TOP_Y + 146 + idx * (tSize + 14) + dy;
+        if (accent && ln.toLowerCase().includes(accent.toLowerCase())) {
+          const pos = ln.toLowerCase().indexOf(accent.toLowerCase());
+          const b = ln.slice(0, pos), m = ln.slice(pos, pos + accent.length), a = ln.slice(pos + accent.length);
+          let cx = 540 - context.measureText(ln).width / 2;
+          context.textAlign = 'left';
+          context.fillStyle = '#ffffff'; context.fillText(b, cx, ly); cx += context.measureText(b).width;
+          context.fillStyle = th.primary; context.fillText(m, cx, ly); cx += context.measureText(m).width;
+          context.fillStyle = '#ffffff'; context.fillText(a, cx, ly);
+        } else {
+          context.textAlign = 'center';
+          context.fillStyle = '#ffffff';
+          context.fillText(ln, 540, ly);
+        }
+      });
+      context.shadowBlur = 0;
     }
-  });
+  }
+
+  // 4. Optional Bare Keyword Burst (100% Contrast — NEVER fades out at end of scene! Safely ABOVE 20% bottom zone!)
+  const chkKw = document.getElementById('chkKeywords');
+  if ((!chkKw || chkKw.checked) && sc.layout !== 'closing_quote') {
+    const kws = (Array.isArray(sc.keywords) && sc.keywords.length ? sc.keywords : []).slice(0, 3);
+    if (kws.length) {
+      const idx = Math.min(kws.length - 1, Math.floor(state.sceneProgress * kws.length));
+      const localP = state.sceneProgress * kws.length - idx;
+      const text = String(kws[idx]).toUpperCase();
+      const pop = easeOutBack(clamp01(localP * 6.0));
+      const scale = 0.88 + pop * 0.12;
+
+      context.save();
+      context.translate(540, SAFE_BOT_Y - 56); // y = 1480, safely above 1536 (bottom 20%)
+      context.scale(scale, scale);
+      // Full contrast held to the very end (NO fade-out!)
+      let kwSize = 54;
+      context.font = `900 ${kwSize}px "Be Vietnam Pro", sans-serif`;
+      while (context.measureText(text).width > 900 && kwSize > 34) {
+        kwSize -= 4;
+        context.font = `900 ${kwSize}px "Be Vietnam Pro", sans-serif`;
+      }
+      context.shadowColor = 'rgba(0,0,0,0.85)'; context.shadowBlur = 18;
+      const words = text.split(/\s+/);
+      if (words.length >= 2) {
+        const first = words.slice(0, -1).join(' ') + ' ';
+        const last = words[words.length - 1];
+        let cx = -context.measureText(first + last).width / 2;
+        context.textAlign = 'left';
+        context.fillStyle = '#ffffff'; context.fillText(first, cx, 0); cx += context.measureText(first).width;
+        context.fillStyle = th.primary; context.fillText(last, cx, 0);
+      } else {
+        context.textAlign = 'center';
+        context.fillStyle = th.primary; context.fillText(text, 0, 0);
+      }
+      context.restore();
+    }
+  }
+
+  // 5. Preview-ONLY Safe Zone Guide Overlay (NEVER drawn during export!)
+  const chkSafe = document.getElementById('chkSafeZone');
+  if (chkSafe && chkSafe.checked && !state.isExporting) {
+    context.fillStyle = 'rgba(239, 68, 68, 0.16)';
+    context.fillRect(0, 0, 1080, SAFE_TOP_Y);
+    context.fillRect(0, SAFE_BOT_Y, 1080, 1920 - SAFE_BOT_Y);
+    context.fillStyle = 'rgba(245, 158, 11, 0.12)';
+    context.fillRect(955, 960, 125, SAFE_BOT_Y - 960);
+
+    context.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+    context.lineWidth = 4;
+    context.setLineDash([18, 12]);
+    context.beginPath();
+    context.moveTo(0, SAFE_TOP_Y); context.lineTo(1080, SAFE_TOP_Y);
+    context.moveTo(0, SAFE_BOT_Y); context.lineTo(1080, SAFE_BOT_Y);
+    context.stroke();
+    context.setLineDash([]);
+
+    context.font = '800 28px "JetBrains Mono", monospace';
+    context.fillStyle = '#fca5a5'; context.textAlign = 'center';
+    context.fillText('VÙNG TRỐNG 18% TRÊN (UI TIKTOK / REELS)', 540, 180);
+    context.fillText('VÙNG TRỐNG 20% DƯỚI (CAPTION / NÚT)', 540, 1735);
+  }
+
   context.restore();
 }
 
-function extractKeywordBursts(sc) {
-  if (Array.isArray(sc.keywords) && sc.keywords.length > 0) {
-    return sc.keywords.map(k => String(k).trim()).filter(Boolean).slice(0, 4);
-  }
-  const stopWords = new Set(['bây', 'giờ', 'mà', 'vẫn', 'còn', 'là', 'của', 'cho', 'với', 'những', 'các', 'một', 'trong', 'để', 'này', 'khi', 'thì', 'nhưng', 'vì', 'nên', 'bạn', 'tôi', 'họ', 'đang', 'sẽ', 'đã', 'cũng', 'rất', 'nhé', 'nha', 'đó', 'vào', 'ra', 'trên', 'dưới', 'cái', 'việc']);
-  const tokens = String(sc.title || sc.voice || '')
-    .replace(/[.,!?…:;()"]/g, '')
-    .split(/\s+/)
-    .filter(w => w.length > 1 && !stopWords.has(w.toLowerCase()));
-  if (tokens.length <= 2) return [tokens.join(' ').toUpperCase() || sc.badge];
-  const mid = Math.ceil(tokens.length / 2);
-  return [
-    tokens.slice(0, Math.min(2, mid)).join(' ').toUpperCase(),
-    tokens.slice(Math.min(2, mid), Math.min(4, tokens.length)).join(' ').toUpperCase()
-  ].filter(Boolean);
-}
-
-function drawBareKeywordOverlay(context, sc, th) {
-  const bursts = extractKeywordBursts(sc);
-  if (!bursts.length) return;
-  const idx = Math.min(bursts.length - 1, Math.floor(state.sceneProgress * bursts.length));
-  const localP = state.sceneProgress * bursts.length - idx;
-  const text = bursts[idx];
-
-  const pop = easeOutBack(clamp01(localP * 4.5));
-  const scale = 0.86 + pop * 0.14;
-  const alpha = localP > 0.88 && idx < bursts.length - 1 ? clamp01((1 - localP) * 8) : clamp01(localP * 5.5);
-
-  context.save();
-  context.translate(540, 1555);
-  context.scale(scale, scale);
-  context.globalAlpha = Math.max(0.15, alpha);
-  let kwSize = 56;
-  context.font = `800 ${kwSize}px "Be Vietnam Pro", sans-serif`;
-  while (context.measureText(text).width > 940 && kwSize > 32) {
-    kwSize -= 4;
-    context.font = `800 ${kwSize}px "Be Vietnam Pro", sans-serif`;
-  }
-  context.textAlign = 'center';
-  context.shadowColor = th.primary + '99'; context.shadowBlur = 22;
-
-  const words = text.split(/\s+/);
-  if (words.length >= 2) {
-    const firstPart = words.slice(0, -1).join(' ') + ' ';
-    const lastWord = words[words.length - 1];
-    let cx = -context.measureText(firstPart + lastWord).width / 2;
-    context.textAlign = 'left';
-    context.fillStyle = '#ffffff'; context.fillText(firstPart, cx, 0); cx += context.measureText(firstPart).width;
-    context.fillStyle = th.primary; context.fillText(lastWord, cx, 0);
-  } else {
-    context.fillStyle = th.primary; context.fillText(text, 0, 0);
-  }
-  context.restore();
-}
-
-function draw2DFallbackStage(context, sc, th, dt, elapsedSec) {
-  const grad = context.createRadialGradient(540, 880, 40, 540, 880, 1080);
+function draw2DFallbackStage(context, sc, th, dt) {
+  const grad = context.createRadialGradient(540, 900, 40, 540, 900, 1080);
   grad.addColorStop(0, th.bgCenter); grad.addColorStop(0.55, th.bgMid); grad.addColorStop(1, th.bgOuter);
   context.fillStyle = grad; context.fillRect(0, 0, 1080, 1920);
-
   context.fillStyle = th.primary;
   state.fallbackParticles.forEach(pt => {
     pt.y -= pt.vy * dt;
@@ -2604,53 +2048,39 @@ function draw2DFallbackStage(context, sc, th, dt, elapsedSec) {
     context.beginPath(); context.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); context.fill();
     context.restore();
   });
-
-  context.save();
-  context.fillStyle = th.cardBgTop; drawRoundRect(context, 90, 580, 900, 620, 36); context.fill();
-  context.strokeStyle = th.primary; context.lineWidth = 4; context.stroke();
-  drawTopicIllustration(context, sc.icon, 540, 820, 260, th, elapsedSec);
-  context.font = '700 36px "Be Vietnam Pro", sans-serif'; context.fillStyle = '#ffffff'; context.textAlign = 'center';
-  wrapLines(context, sc.prompt || sc.items[0] || sc.voice, 760).slice(0, 2).forEach((ln, i) => context.fillText(ln, 540, 1030 + i * 50));
-  context.restore();
 }
 
 /* ==========================================================================
-   MASTER RENDER FRAME & ANTI-REPETITION VARIETY ENGINE
+   MASTER RENDER LOOP (WITH 2s HOOK PUNCH & MID-VIDEO ZOOM/RHYTHM SHIFT!)
    ========================================================================== */
-const VARIETY_LAYOUTS = [
-  'editorial_card', 'split_clash', 'tag_cloud', 'mood_focus',
-  'spotlight_stat', 'bar_3d', 'node_3d', 'ribbon_list', 'wow_cta'
-];
+let lastBackdropPaintSec = -1;
 
-const VALID_LAYOUTS = [
-  'editorial_card', 'split_clash', 'tag_cloud', 'mood_focus',
-  'browser_frame', 'bar_3d', 'node_3d', 'spotlight_stat',
-  'ribbon_list', 'wow_cta'
-];
-
-const LEGACY_LAYOUT_MAP = {
-  ui_player: 'editorial_card',
-  hero_lottie: 'editorial_card',
-  split_clash: 'split_clash',
-  split_compare: 'split_clash',
-  node_flow: 'node_3d',
-  bar_compare: 'bar_3d',
-  kinetic_stat: 'spotlight_stat',
-  radial_gauge: 'mood_focus',
-  cta_card: 'wow_cta'
-};
-
-function pickDistinctLayout(preferred, index, prevLayout, seedShift = 0) {
-  let l = LEGACY_LAYOUT_MAP[preferred] || preferred || '';
-  if (!VALID_LAYOUTS.includes(l)) {
-    const pool = VARIETY_LAYOUTS;
-    l = pool[(index + seedShift) % pool.length];
+function triggerSceneCameraCut(sceneIndex) {
+  const side = sceneIndex % 2 === 0 ? 1 : -1;
+  if (sceneIndex === 0) {
+    // Strong 2-second Hook impact punch!
+    state.cameraImpulse.z = 3.8;
+    state.cameraImpulse.x = 0;
+    state.cameraImpulse.y = -0.3;
+    state.cameraImpulse.roll = 0.045;
+    state.shockwave = { active: true, startSec: performance.now() * 0.001 };
+  } else {
+    state.cameraImpulse.z = 1.65;
+    state.cameraImpulse.x = side * 0.78;
+    state.cameraImpulse.y = ((sceneIndex % 3) - 1) * 0.25;
+    state.cameraImpulse.roll = side * 0.024;
   }
-  if (l === prevLayout) {
-    const idx = VARIETY_LAYOUTS.indexOf(l);
-    l = VARIETY_LAYOUTS[(Math.max(0, idx) + 1 + seedShift) % VARIETY_LAYOUTS.length];
+
+  if (window.gsap && typeof window.gsap.to === 'function') {
+    try {
+      window.gsap.killTweensOf(state.cameraImpulse);
+      window.gsap.to(state.cameraImpulse, {
+        z: 0, x: 0, y: 0, roll: 0,
+        duration: sceneIndex === 0 ? 0.85 : 0.45,
+        ease: sceneIndex === 0 ? 'back.out(1.4)' : 'power4.out'
+      });
+    } catch (e) {}
   }
-  return l;
 }
 
 function renderCompositeFrame(nowTs, dt) {
@@ -2664,59 +2094,91 @@ function renderCompositeFrame(nowTs, dt) {
     state.lastTriggeredScene = state.activeSceneIdx;
     state.lastPopStep = -1;
     triggerSceneCameraCut(state.activeSceneIdx);
-    playSfx(state.activeSceneIdx === 0 ? 'sub_hit' : 'whoosh');
+    if (state.activeSceneIdx === 0) {
+      playSfx('sub_hit');
+      playSfx('riser');
+    } else {
+      playSfx('whoosh');
+    }
   }
 
   if (!window.gsap) {
-    const damp = Math.pow(0.06, Math.min(0.1, dt));
+    const damp = Math.pow(0.04, Math.min(0.1, dt));
     state.cameraImpulse.z *= damp; state.cameraImpulse.x *= damp;
     state.cameraImpulse.y *= damp; state.cameraImpulse.roll *= damp;
   }
 
   ctx.clearRect(0, 0, 1080, 1920);
 
+  // Mid-video zoom & rhythm shift (42% .. 76% of video duration!)
+  const videoFrac = state.totalDuration > 0 ? clamp01(state.currentTime / state.totalDuration) : 0;
+  const inHookBurst = state.isPlaying && state.currentTime < 2.0;
+  const midShift = Math.sin(clamp01((videoFrac - 0.36) / 0.44) * Math.PI); // smooth 0 -> 1 -> 0 zoom arc at mid-video!
+
   if (state.webglReady && !state.webglLost && renderer && scene3d && camera) {
     try {
-      const wantKey = `${state.theme}_${state.activeSceneIdx}_${sc.layout}_${sc.icon}_${sc.imageObj ? 'img' : 'noimg'}_${sc.title}_${sc.stat}_${sc.stamp}_${(sc.items || []).join('|')}_${(sc.tags || []).join('|')}`;
+      const wantKey = `${state.theme}_${state.activeSceneIdx}_${sc.layout}_${sc.mediaType || 'none'}_${sc.title}_${sc.stat}_${sc.note}_${sc.beforeText}_${sc.afterText}_${sc.prompt}_${(sc.items || []).join('|')}_${state.nextTopic}`;
       if (activeSceneKey !== wantKey) {
         activeSceneKey = wantKey;
         buildSceneIn3D(sc, th);
       }
 
-      camera.position.x = Math.sin(elapsedSec * 0.55) * 0.45 + state.cameraImpulse.x;
-      camera.position.y = Math.cos(elapsedSec * 0.45) * 0.24 + state.cameraImpulse.y;
-      camera.position.z = CAM_Z + state.cameraImpulse.z;
-      camera.lookAt(0, 0.02, 0);
-      camera.rotation.z += state.cameraImpulse.roll;
+      // Gently animate volumetric light beams on backdrop (~12fps for silky efficiency)
+      if (backdropCanvas && backdropMesh && (lastBackdropPaintSec < 0 || Math.abs(elapsedSec - lastBackdropPaintSec) > 0.085)) {
+        lastBackdropPaintSec = elapsedSec;
+        paintVolumetricBackdrop(backdropCanvas, th, elapsedSec);
+        backdropMesh.material.map.needsUpdate = true;
+      }
 
-      if (floorGridMesh && floorGridMesh.material.map) {
-        floorGridMesh.material.map.offset.y -= dt * (state.isPlaying ? 0.52 : 0.16);
+      // Dynamic camera: Hook zoom punch + Mid-video dolly zoom closer + wider parallax orbit
+      const orbitAmp = 0.48 + midShift * 0.42;
+      const midZoomPull = -midShift * 1.15;
+      const hookZoomKick = inHookBurst ? -Math.sin((state.currentTime / 2.0) * Math.PI) * 0.55 : 0;
+
+      camera.position.x = Math.sin(elapsedSec * (0.58 + midShift * 0.3)) * orbitAmp + state.cameraImpulse.x;
+      camera.position.y = Math.cos(elapsedSec * 0.48) * 0.26 + state.cameraImpulse.y;
+      camera.position.z = CAM_Z + midZoomPull + hookZoomKick + state.cameraImpulse.z;
+      camera.lookAt(0, 0.0, 0);
+      camera.rotation.z += state.cameraImpulse.roll + midShift * Math.sin(elapsedSec * 0.7) * 0.015;
+
+      // Dual corridor grids accelerate during 2s hook & mid-video rhythm shift
+      const gridSpeed = state.isPlaying ? (inHookBurst ? 1.15 : (0.55 + midShift * 0.42)) : 0.16;
+      if (floorGridMesh && floorGridMesh.material.map) floorGridMesh.material.map.offset.y -= dt * gridSpeed;
+      if (ceilingGridMesh && ceilingGridMesh.material.map) ceilingGridMesh.material.map.offset.y += dt * gridSpeed * 0.75;
+
+      // Drift 3D architectural glass monoliths
+      bgMonoliths.forEach(p => {
+        const u = p.userData;
+        p.position.y = u.baseY + Math.sin(elapsedSec * 0.55 + u.idx * 1.6) * 0.28;
+        p.rotation.y = u.baseRy + Math.sin(elapsedSec * 0.35 + u.idx) * 0.12;
+      });
+
+      // Expanding 3D shockwave ring on Hook burst
+      if (shockRingMesh && state.shockwave.active) {
+        const age = elapsedSec - state.shockwave.startSec;
+        if (age >= 0 && age < 1.1) {
+          const sp = easeOutCubic(age / 1.1);
+          shockRingMesh.scale.setScalar(0.35 + sp * 2.4);
+          shockRingMesh.material.opacity = (1 - sp) * 0.72;
+        } else {
+          shockRingMesh.material.opacity = 0;
+          state.shockwave.active = false;
+        }
       }
-      if (bgGeoGroup) {
-        const tb = bgGeoGroup.getObjectByName('torusBg');
-        const ol = bgGeoGroup.getObjectByName('octL');
-        const or = bgGeoGroup.getObjectByName('octR');
-        if (tb) { tb.rotation.z = elapsedSec * 0.12; tb.rotation.x = Math.sin(elapsedSec * 0.4) * 0.18; }
-        if (ol) { ol.rotation.x = elapsedSec * 0.35; ol.rotation.y = elapsedSec * 0.48; }
-        if (or) { or.rotation.x = -elapsedSec * 0.28; or.rotation.y = elapsedSec * 0.4; }
-      }
-      if (ghostCardLeft) {
-        ghostCardLeft.position.y = 1.55 + Math.sin(elapsedSec * 0.7) * 0.18;
-        ghostCardLeft.rotation.y = 0.4 + Math.sin(elapsedSec * 0.4) * 0.09;
-      }
-      if (ghostCardRight) {
-        ghostCardRight.position.y = -1.55 + Math.cos(elapsedSec * 0.65) * 0.15;
-        ghostCardRight.rotation.y = -0.38 + Math.cos(elapsedSec * 0.42) * 0.09;
-      }
-      if (bokehPoints) {
-        const arr = bokehPoints.geometry.attributes.position.array;
-        const spd = state.isPlaying ? 0.048 : 0.015;
+
+      // Dual parallax bokeh dust (background + foreground lens depth)
+      const moveDust = (pts, spd, zMin, zMax) => {
+        if (!pts) return;
+        const arr = pts.geometry.attributes.position.array;
         for (let i = 2; i < arr.length; i += 3) {
           arr[i] += spd;
-          if (arr[i] > 6.5) arr[i] = -9.0;
+          if (arr[i] > zMax) arr[i] = zMin;
         }
-        bokehPoints.geometry.attributes.position.needsUpdate = true;
-      }
+        pts.geometry.attributes.position.needsUpdate = true;
+      };
+      const dustMult = state.isPlaying ? (inHookBurst ? 2.0 : (1.0 + midShift * 0.7)) : 0.28;
+      moveDust(bgBokehPoints, 0.045 * dustMult, -13, -1.5);
+      moveDust(fgBokehPoints, 0.075 * dustMult, 2.2, 6.6);
 
       if (activeController && typeof activeController.update === 'function') {
         activeController.update(state.sceneProgress, elapsedSec);
@@ -2727,25 +2189,21 @@ function renderCompositeFrame(nowTs, dt) {
     } catch (e) {
       state.webglLost = true;
       updateLibStatusBadge();
-      draw2DFallbackStage(ctx, sc, th, dt, elapsedSec);
+      draw2DFallbackStage(ctx, sc, th, dt);
     }
   } else {
-    draw2DFallbackStage(ctx, sc, th, dt, elapsedSec);
+    draw2DFallbackStage(ctx, sc, th, dt);
   }
 
-  drawTopHeaderOverlay(ctx, sc, th);
-  const chkSub = document.getElementById('chkSubtitles');
-  if (!chkSub || chkSub.checked) {
-    drawBareKeywordOverlay(ctx, sc, th);
-  }
+  // Safe-zone typography (18% top clear, 20% bottom clear, 100% contrast to end)
+  drawSafeZoneTypography(ctx, sc, th);
 
+  // External preview controls (outside canvas)
   const overlayBadge = document.getElementById('sceneOverlayBadge');
   if (overlayBadge) overlayBadge.textContent = `${formatTime(state.currentTime)} / ${formatTime(state.totalDuration)}`;
   if (!state.isScrubbing) {
     const scrub = document.getElementById('timelineScrub');
-    if (scrub && state.totalDuration > 0) {
-      scrub.value = String(Math.round((state.currentTime / state.totalDuration) * 1000));
-    }
+    if (scrub && state.totalDuration > 0) scrub.value = String(Math.round((state.currentTime / state.totalDuration) * 1000));
   }
   const sLbl = document.getElementById('scrubSceneLabel');
   if (sLbl) sLbl.textContent = `Cảnh ${state.activeSceneIdx + 1}/${state.scenes.length}`;
@@ -2753,22 +2211,8 @@ function renderCompositeFrame(nowTs, dt) {
   if (cLbl) cLbl.textContent = `${state.currentTime.toFixed(1)}s / ${state.totalDuration.toFixed(1)}s`;
 }
 
-function triggerSceneCameraCut(sceneIndex) {
-  const side = sceneIndex % 2 === 0 ? 1 : -1;
-  state.cameraImpulse.z = 2.15;
-  state.cameraImpulse.x = side * 0.92;
-  state.cameraImpulse.y = ((sceneIndex % 3) - 1) * 0.35;
-  state.cameraImpulse.roll = side * 0.032;
-  if (window.gsap && typeof window.gsap.to === 'function') {
-    try {
-      window.gsap.killTweensOf(state.cameraImpulse);
-      window.gsap.to(state.cameraImpulse, { z: 0, x: 0, y: 0, roll: 0, duration: 0.72, ease: 'power3.out' });
-    } catch (e) {}
-  }
-}
-
 /* ==========================================================================
-   WEB AUDIO ENGINE (USER AUDIO FILE + 8 SFX + SILENT KEEP-ALIVE)
+   WEB AUDIO ENGINE (MIC RECORDING + AUDIO FILE IMPORT + 8 SFX + KEEP-ALIVE)
    ========================================================================== */
 function ensureAudioCtx() {
   try {
@@ -2818,82 +2262,110 @@ function playSfx(type, destNode) {
 
     if (type === 'sub_hit') {
       const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.36);
-      g.gain.setValueAtTime(0.38, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.42);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(145, now); osc.frequency.exponentialRampToValueAtTime(36, now + 0.38);
+      g.gain.setValueAtTime(0.42, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.44);
     } else if (type === 'whoosh') {
-      const sz = Math.max(1, Math.floor(ac.sampleRate * 0.22));
+      const sz = Math.max(1, Math.floor(ac.sampleRate * 0.2));
       const buf = ac.createBuffer(1, sz, ac.sampleRate);
       const d = buf.getChannelData(0); for (let i = 0; i < sz; i++) d[i] = Math.random() * 2 - 1;
       const n = ac.createBufferSource(); n.buffer = buf;
       const f = ac.createBiquadFilter(); f.type = 'bandpass';
-      f.frequency.setValueAtTime(320, now); f.frequency.exponentialRampToValueAtTime(2100, now + 0.12); f.frequency.exponentialRampToValueAtTime(420, now + 0.22);
-      const g = ac.createGain(); g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(0.18, now + 0.08); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      f.frequency.setValueAtTime(340, now); f.frequency.exponentialRampToValueAtTime(2200, now + 0.1); f.frequency.exponentialRampToValueAtTime(420, now + 0.2);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(0.18, now + 0.07); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
       n.connect(f); f.connect(g); connectAll(g); n.start(now);
     } else if (type === 'pop') {
       const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(480, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.08);
-      g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+      g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
       osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.1);
     } else if (type === 'chime') {
       [587.33, 880, 1174.66].forEach((fr, i) => {
         const osc = ac.createOscillator(), g = ac.createGain();
-        osc.type = 'sine'; osc.frequency.setValueAtTime(fr, now + i * 0.055);
-        g.gain.setValueAtTime(0.13, now + i * 0.055); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.34);
-        osc.connect(g); connectAll(g); osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.36);
+        osc.type = 'sine'; osc.frequency.setValueAtTime(fr, now + i * 0.05);
+        g.gain.setValueAtTime(0.13, now + i * 0.05); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.32);
+        osc.connect(g); connectAll(g); osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.34);
       });
-    } else if (type === 'pulse') {
-      const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(360, now); osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
-      g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.16);
-    } else if (type === 'alert') {
-      const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(240, now); osc.frequency.setValueAtTime(185, now + 0.09);
-      g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.24);
-    } else if (type === 'ticker') {
-      const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(1320, now); g.gain.setValueAtTime(0.1, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.04);
     } else if (type === 'riser') {
       const osc = ac.createOscillator(), g = ac.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(210, now); osc.frequency.exponentialRampToValueAtTime(560, now + 0.3);
-      g.gain.setValueAtTime(0.02, now); g.gain.linearRampToValueAtTime(0.15, now + 0.26); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.34);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(620, now + 0.32);
+      g.gain.setValueAtTime(0.02, now); g.gain.linearRampToValueAtTime(0.14, now + 0.26); g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(g); connectAll(g); osc.start(now); osc.stop(now + 0.35);
     }
   } catch (e) {}
 }
 
+async function decodeAndAttachAudio(arrayBuffer, labelName) {
+  const ac = ensureAudioCtx();
+  if (!ac) {
+    setAudioStatus('⚠️ Trình duyệt không hỗ trợ AudioContext.', false);
+    return;
+  }
+  if (ac.state === 'suspended') { try { await ac.resume(); } catch (e) {} }
+  const decoded = await ac.decodeAudioData(arrayBuffer.slice(0));
+  state.audioBuffer = decoded;
+  state.audioFileName = labelName;
+  const rate = getSelectedSpeed();
+  state.playbackRate = rate;
+  if (state.scenes.length > 0) {
+    syncScenesToAudioDuration(decoded.duration, rate);
+    renderSceneEditorList();
+  }
+  const effSec = decoded.duration / rate;
+  setAudioStatus(`✅ Đã nạp "${labelName}" (${effSec.toFixed(1)}s @ ${rate}x). Xuất MP4 sẽ trộn sẵn giọng này + SFX.`, true);
+  showToast(`Đã nạp giọng "${labelName}"!`);
+}
+
 async function handleAudioFileUpload(file) {
   if (!file) return;
-  setAudioStatus(`⏳ Đang giải mã file âm thanh "${file.name}"...`, false);
+  setAudioStatus(`⏳ Đang giải mã "${file.name}"...`, false);
   try {
-    const ac = ensureAudioCtx();
-    if (!ac) {
-      setAudioStatus('⚠️ Trình duyệt không hỗ trợ AudioContext.', false);
-      return;
-    }
-    if (ac.state === 'suspended') {
-      try { await ac.resume(); } catch (e) {}
-    }
-    const ab = await file.arrayBuffer();
-    const decoded = await ac.decodeAudioData(ab.slice(0));
-    state.audioBuffer = decoded;
-    state.audioFileName = file.name;
-    const rate = getSelectedSpeed();
-    state.playbackRate = rate;
-
-    if (state.scenes.length > 0) {
-      syncScenesToAudioDuration(decoded.duration, rate);
-      renderSceneEditorList();
-    }
-    const effSec = decoded.duration / rate;
-    setAudioStatus(`✅ Đã nạp "${file.name}" (gốc ${decoded.duration.toFixed(1)}s → phát ${effSec.toFixed(1)}s @ ${rate}x). Xuất video sẽ gộp sẵn âm thanh này.`, true);
-    showToast(`Đã nạp âm thanh "${file.name}"!`);
+    await decodeAndAttachAudio(await file.arrayBuffer(), file.name);
   } catch (err) {
-    setAudioStatus(`⚠️ Không đọc được file âm thanh "${file.name}": ${err.message || err}`, false);
-    showToast('Không giải mã được file âm thanh này.');
+    setAudioStatus(`⚠️ Không giải mã được "${file.name}": ${err.message || err}`, false);
+    showToast('Không đọc được file âm thanh này.');
+  }
+}
+
+async function toggleMicRecording() {
+  const btn = document.getElementById('btnRecordMic');
+  if (state.isRecordingMic && state.micRecorder) {
+    try { state.micRecorder.stop(); } catch (e) {}
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return showToast('Trình duyệt không hỗ trợ thu âm micro trực tiếp.');
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    state.micStream = stream;
+    state.micChunks = [];
+    const rec = new MediaRecorder(stream);
+    state.micRecorder = rec;
+    state.isRecordingMic = true;
+    rec.ondataavailable = e => { if (e.data && e.data.size > 0) state.micChunks.push(e.data); };
+    rec.onstop = async () => {
+      state.isRecordingMic = false;
+      if (state.micStream) {
+        state.micStream.getTracks().forEach(t => t.stop());
+        state.micStream = null;
+      }
+      if (btn) { btn.className = 'btn btn-xs btn-primary'; btn.textContent = '🎙️ Thu giọng thật'; }
+      const blob = new Blob(state.micChunks, { type: rec.mimeType || 'audio/webm' });
+      try {
+        await decodeAndAttachAudio(await blob.arrayBuffer(), 'Giọng thu trực tiếp');
+      } catch (err) {
+        setAudioStatus(`⚠️ Lỗi giải mã bản thu: ${err.message || err}`, false);
+      }
+    };
+    rec.start();
+    if (btn) { btn.className = 'btn btn-xs btn-recording'; btn.textContent = '⏹ Dừng thu'; }
+    setAudioStatus('🔴 Đang thu giọng thật từ micro... bấm "Dừng thu" khi đọc xong.', false);
+    showToast('Đang thu âm giọng thật!');
+  } catch (err) {
+    state.isRecordingMic = false;
+    setAudioStatus(`⚠️ Không mở được micro: ${err.message || err}`, false);
+    showToast('Hãy cấp quyền Micro cho trình duyệt để thu giọng.');
   }
 }
 
@@ -2901,96 +2373,92 @@ function clearUserAudio() {
   stopPlayback();
   state.audioBuffer = null;
   state.audioFileName = '';
-  state.scenes.forEach(s => { s.duration = estimateDuration(s.voice); });
-  recalcTimeline();
-  renderSceneEditorList();
-  setAudioStatus('Chưa nạp file âm thanh — đang dùng nhịp ước lượng + SFX.', false);
-  showToast('Đã gỡ file âm thanh.');
+  fitScenesTo25s(false);
+  setAudioStatus('Chưa nạp giọng — đang dùng nhịp chuẩn 20–30s + SFX.', false);
+  showToast('Đã gỡ file giọng đọc.');
 }
 
 /* ==========================================================================
-   SCRIPT PARSER (AUTO 52-ICON DETECTION + ANTI-REPETITION VARIETY)
+   SCRIPT PARSER, STRICT 5-LAYOUT ANTI-REPEAT & 3–5 HOOK VARIANTS ENGINE
    ========================================================================== */
-function estimateDuration(voiceText) {
-  const words = String(voiceText || '').trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(2.4, Math.min(4.8, +(words * 0.26 + 0.65).toFixed(2)));
+const LEGACY_LAYOUT_MAP = {
+  editorial_card: 'chat_prompt',
+  ui_player: 'chat_prompt',
+  tag_cloud: 'chat_prompt',
+  split_clash: 'before_after',
+  split_compare: 'before_after',
+  bar_3d: 'big_stat',
+  mood_focus: 'big_stat',
+  spotlight_stat: 'big_stat',
+  node_3d: 'checklist',
+  ribbon_list: 'checklist',
+  wow_cta: 'closing_quote'
+};
+
+function pickNonRepeatingLayout(rawLayout, idx, total, prevLayout) {
+  let l = LEGACY_LAYOUT_MAP[rawLayout] || rawLayout || '';
+  if (!LAYOUT_ORDER.includes(l)) {
+    if (idx === 0) l = 'big_stat';
+    else if (idx === total - 1) l = 'closing_quote';
+    else l = LAYOUT_ORDER[1 + ((idx - 1) % 3)]; // rotate before_after, chat_prompt, checklist
+  }
+  if (l === prevLayout) {
+    const midPool = ['big_stat', 'before_after', 'chat_prompt', 'checklist'];
+    const pos = midPool.indexOf(l);
+    l = midPool[(Math.max(0, pos) + 1) % midPool.length];
+  }
+  return l;
 }
 
-function normalizeScene(raw, index, prevLayout, seedShift = 0) {
+function normalizeScene(raw, idx, total, prevLayout) {
   const o = raw && typeof raw === 'object' ? raw : {};
-  const layout = pickDistinctLayout(o.layout || o.module || '', index, prevLayout, seedShift);
-
+  const layout = pickNonRepeatingLayout(o.layout, idx, total, prevLayout);
+  const title = String(o.title || `Điểm nhấn ${idx + 1}`).trim();
+  const voice = String(o.voice || o.text || title).trim();
   const items = Array.isArray(o.items)
     ? o.items.map(s => String(s).trim()).filter(Boolean)
     : typeof o.items === 'string'
       ? o.items.split(/[;|]/).map(s => s.trim()).filter(Boolean)
       : [];
-
-  const title = String(o.title || `Điểm nhấn ${index + 1}`).trim();
-  const voice = String(o.voice || o.text || title).trim();
-  const badge = String(o.badge || `CẢNH ${index + 1}`).trim().toUpperCase();
-
-  const tags = Array.isArray(o.tags)
-    ? o.tags.map(s => String(s).trim()).filter(Boolean)
-    : typeof o.tags === 'string'
-      ? o.tags.split(/[;|,]/).map(s => s.trim()).filter(Boolean)
-      : [];
-
   const keywords = Array.isArray(o.keywords)
     ? o.keywords.map(s => String(s).trim()).filter(Boolean)
     : typeof o.keywords === 'string'
       ? o.keywords.split(/[;|,]/).map(s => s.trim()).filter(Boolean)
       : [];
 
-  const poolForIcon = `${badge} ${title} ${voice} ${items.join(' ')} ${keywords.join(' ')}`;
-  const validIconKeys = new Set(ICON_CATALOG.map(x => x.key));
-  const icon = (o.icon && validIconKeys.has(String(o.icon)))
-    ? String(o.icon)
-    : detectIconByKeywords(poolForIcon, index + seedShift * 7);
-
   return {
-    badge,
+    layout,
     title,
     accent: o.accent ? String(o.accent).trim() : '',
-    layout,
-    icon,
-    windowTitle: o.windowTitle ? String(o.windowTitle).trim() : badge,
-    url: o.url ? String(o.url).trim() : 'reels-studio-3d.app',
-    hint: o.hint ? String(o.hint).trim() : '',
+    stat: o.stat ? String(o.stat).trim() : (title.match(/\d+(?:[.,]\d+)?\s*(?:%|X|giờ|phút|giây|dòng|bước)?/i)?.[0] || '80%'),
+    note: o.note ? String(o.note).trim() : (o.subNote ? String(o.subNote).trim() : (items[0] || voice.slice(0, 60))),
+    beforeLabel: o.beforeLabel ? String(o.beforeLabel).trim() : (o.leftTitle || 'TRƯỚC'),
+    beforeText: o.beforeText ? String(o.beforeText).trim() : (o.leftNote || items[0] || 'Cách cũ chưa tối ưu'),
+    afterLabel: o.afterLabel ? String(o.afterLabel).trim() : (o.rightTitle || 'SAU'),
+    afterText: o.afterText ? String(o.afterText).trim() : (o.rightNote || items[1] || 'Cách mới sắc gọn hơn'),
+    chatHeader: o.chatHeader ? String(o.chatHeader).trim() : 'PROMPT DÙNG NGAY',
     prompt: o.prompt ? String(o.prompt).trim() : voice,
-    subTitle: o.subTitle ? String(o.subTitle).trim() : 'Điểm chính',
-    subNote: o.subNote ? String(o.subNote).trim() : (items[0] || voice),
-    stamp: o.stamp ? String(o.stamp).trim().toUpperCase() : '',
-    leftTitle: o.leftTitle ? String(o.leftTitle).trim() : (o.left ? String(o.left).split(':')[0].trim() : 'Trước khi tối ưu'),
-    leftNote: o.leftNote ? String(o.leftNote).trim() : (o.left ? (String(o.left).split(':').slice(1).join(':').trim() || items[0] || '') : (items[0] || '')),
-    rightTitle: o.rightTitle ? String(o.rightTitle).trim() : (o.right ? String(o.right).split(':')[0].trim() : 'Sau khi tối ưu'),
-    rightNote: o.rightNote ? String(o.rightNote).trim() : (o.right ? (String(o.right).split(':').slice(1).join(':').trim() || items[1] || '') : (items[1] || '')),
-    stat: o.stat ? String(o.stat).trim().toUpperCase() : '',
-    offerLabel: o.offerLabel ? String(o.offerLabel).trim() : 'Giá trị cốt lõi',
-    offerBig: o.offerBig ? String(o.offerBig).trim() : (o.stat ? String(o.stat).trim().toUpperCase() : 'CHỐT!'),
-    offerSub: o.offerSub ? String(o.offerSub).trim() : '',
-    cta: o.cta ? String(o.cta).trim() : 'Lưu video áp dụng ngay →',
-    ribbon: o.ribbon ? String(o.ribbon).trim() : '',
-    tags,
+    items: items.length ? items.slice(0, 4) : ['Bước 1: Xác định mục tiêu', 'Bước 2: Áp dụng mẫu', 'Bước 3: Kiểm tra lại'],
     keywords,
     voice,
-    items: items.length ? items.slice(0, 3) : [title],
-    duration: o.duration && Number(o.duration) > 0 ? Number(o.duration) : estimateDuration(voice),
-    imageObj: o.imageObj || null
+    duration: o.duration && Number(o.duration) > 0 ? Number(o.duration) : (idx === 0 ? 4.5 : idx === total - 1 ? 4.0 : 5.5),
+    mediaType: o.mediaType || null,
+    imageObj: o.imageObj || null,
+    videoEl: o.videoEl || null
   };
 }
 
 function parseScriptText(rawText) {
   const trimmed = String(rawText || '').trim();
   if (!trimmed) return [];
-  const cleanedJson = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-  if (cleanedJson.startsWith('[') || cleanedJson.startsWith('{')) {
+  const cleaned = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  if (cleaned.startsWith('[') || cleaned.startsWith('{')) {
     try {
-      const parsed = JSON.parse(cleanedJson);
-      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      const parsed = JSON.parse(cleaned);
+      const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.scenes) ? parsed.scenes : [parsed]);
       let prev = '';
-      return arr.map((item, idx) => {
-        const sc = normalizeScene(item, idx, prev, 0);
+      return arr.map((it, i) => {
+        const sc = normalizeScene(it, i, arr.length, prev);
         prev = sc.layout;
         return sc;
       });
@@ -2999,25 +2467,14 @@ function parseScriptText(rawText) {
 
   const lines = trimmed.split(/\n+/).map(l => l.trim()).filter(Boolean);
   let prev = '';
-  return lines.map((line, idx) => {
-    if (line.includes('|')) {
-      const parts = line.split('|').map(p => p.trim());
-      const sc = normalizeScene({
-        badge: parts[0] || `CẢNH ${idx + 1}`,
-        title: parts[1] || parts[0],
-        voice: parts[2] || parts[1],
-        items: parts[3] ? parts[3].split(';') : []
-      }, idx, prev, 0);
-      prev = sc.layout;
-      return sc;
-    }
-    const cleanLine = line.replace(/^[-*•\d.)]+\s*/, '');
+  return lines.map((ln, i) => {
+    const clean = ln.replace(/^[-*•\d.)]+\s*/, '');
     const sc = normalizeScene({
-      badge: idx === 0 ? 'HOOK' : idx === lines.length - 1 ? 'CHỐT LẠI' : `Ý #${idx + 1}`,
-      title: cleanLine.split(/\s+/).slice(0, 5).join(' '),
-      voice: cleanLine,
-      items: [cleanLine]
-    }, idx, prev, 0);
+      title: clean.slice(0, 40),
+      note: clean.slice(0, 60),
+      prompt: clean,
+      voice: clean
+    }, i, lines.length, prev);
     prev = sc.layout;
     return sc;
   });
@@ -3027,29 +2484,151 @@ function recalcTimeline() {
   let acc = 0;
   state.scenes.forEach(sc => {
     sc.startTime = acc;
-    acc += Math.max(0.8, Number(sc.duration) || 2.8);
+    acc += Math.max(1.5, Number(sc.duration) || 5.0);
     sc.endTime = acc;
   });
   state.totalDuration = Math.max(0.1, acc);
-  const el = document.getElementById('sceneCountBadge');
-  if (el) el.textContent = `${state.scenes.length} cảnh • ${state.totalDuration.toFixed(1)}s`;
+  const cntBadge = document.getElementById('sceneCountBadge');
+  if (cntBadge) cntBadge.textContent = `${state.scenes.length} cảnh`;
+  const durBadge = document.getElementById('durationWarnBadge');
+  if (durBadge) {
+    const ok = state.totalDuration >= 19.5 && state.totalDuration <= 30.5;
+    durBadge.className = ok ? 'mini-badge' : 'mini-badge mini-badge-warn';
+    durBadge.textContent = `${state.totalDuration.toFixed(1)}s • ${ok ? 'Chuẩn 20–30s' : 'Nên giữ 20–30s'}`;
+  }
+}
+
+function fitScenesTo25s(notify = true) {
+  if (!state.scenes.length) return;
+  const target = 25.0;
+  const per = +(target / state.scenes.length).toFixed(1);
+  state.scenes.forEach((s, i) => {
+    s.duration = i === 0 ? 4.5 : (i === state.scenes.length - 1 ? 4.0 : Math.max(3.5, per));
+  });
+  // Normalize cleanly to ~25s
+  const sum = state.scenes.reduce((a, b) => a + b.duration, 0);
+  const scale = target / Math.max(1, sum);
+  state.scenes.forEach(s => { s.duration = Math.max(2.5, +(s.duration * scale).toFixed(1)); });
+  recalcTimeline();
+  renderSceneEditorList();
+  if (notify) showToast('Đã căn chuẩn tổng thời lượng ~25 giây!');
 }
 
 function syncScenesToAudioDuration(audioDurSec, rate) {
-  const effectiveSec = audioDurSec / Math.max(0.7, rate);
-  const totalChars = state.scenes.reduce((sum, s) => sum + Math.max(8, (s.voice || '').length), 0);
+  const eff = audioDurSec / Math.max(0.7, rate);
+  const totalChars = state.scenes.reduce((sum, s) => sum + Math.max(8, (s.voice || s.title || '').length), 0);
   state.scenes.forEach(s => {
-    const share = Math.max(8, (s.voice || '').length) / totalChars;
-    s.duration = Math.max(1.0, +(effectiveSec * share).toFixed(2));
+    const share = Math.max(8, (s.voice || s.title || '').length) / totalChars;
+    s.duration = Math.max(1.8, +(eff * share).toFixed(2));
   });
   recalcTimeline();
 }
 
-function formatTime(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+function generateHookVariantsFromCurrentScript() {
+  const s0 = state.scenes[0];
+  if (!s0) return;
+  const coreTitle = (s0.title || 'Mẹo làm nhanh hơn').slice(0, 36);
+  const stat = s0.stat || '80%';
+  const note = (s0.note || 'Thử đổi đúng 1 bước này ngay hôm nay').slice(0, 58);
+
+  state.hookVariants = [
+    {
+      label: 'Hook #1 • Số lớn',
+      layout: 'big_stat',
+      stat,
+      title: coreTitle,
+      accent: s0.accent || stat,
+      note,
+      keywords: s0.keywords && s0.keywords.length ? s0.keywords : [stat, 'XEM NGAY'],
+      voice: s0.voice || coreTitle
+    },
+    {
+      label: 'Hook #2 • Câu hỏi trực diện',
+      layout: 'big_stat',
+      stat: 'TẠI SAO?',
+      title: `Vẫn tốn giờ vì làm theo cách cũ?`,
+      accent: 'cách cũ?',
+      note: coreTitle,
+      keywords: ['CÁCH CŨ', 'ĐỔI NGAY'],
+      voice: `Tại sao làm mãi theo cách cũ vẫn tốn thời gian? ${s0.voice || ''}`.trim()
+    },
+    {
+      label: 'Hook #3 • Phản trực giác',
+      layout: 'big_stat',
+      stat: 'DỪNG LẠI',
+      title: `Đừng làm thủ công kiểu này nữa!`,
+      accent: 'kiểu này nữa!',
+      note: note,
+      keywords: ['DỪNG LẠI', 'CÁCH MỚI'],
+      voice: `Dừng làm thủ công kiểu này đi, chỉ cần đổi đúng một bước.`
+    },
+    {
+      label: 'Hook #4 • Lợi ích dùng ngay',
+      layout: 'big_stat',
+      stat: '30 GIÂY',
+      title: `1 mẹo dùng ngay hôm nay`,
+      accent: 'dùng ngay',
+      note: coreTitle,
+      keywords: ['30 GIÂY', 'ÁP DỤNG'],
+      voice: `Ba mươi giây để nắm gọn một mẹo áp dụng được ngay hôm nay.`
+    }
+  ];
+  state.activeHookIdx = 0;
+  renderHookVariants();
+  showToast('Đã sinh 4 biến thể Hook để đăng thử A/B!');
 }
 
+function applyHookVariant(idx) {
+  const hv = state.hookVariants[idx];
+  if (!hv || !state.scenes.length) return;
+  state.activeHookIdx = idx;
+  const s0 = state.scenes[0];
+  s0.layout = hv.layout || 'big_stat';
+  s0.stat = hv.stat || s0.stat;
+  s0.title = hv.title || s0.title;
+  s0.accent = hv.accent || '';
+  s0.note = hv.note || s0.note;
+  s0.keywords = hv.keywords || s0.keywords;
+  s0.voice = hv.voice || s0.voice;
+  activeSceneKey = '';
+  state.activeSceneIdx = 0;
+  state.sceneProgress = 0.55;
+  state.currentTime = 0;
+  renderHookVariants();
+  renderSceneEditorList();
+  triggerSceneCameraCut(0);
+  playSfx('sub_hit');
+}
+
+function renderHookVariants() {
+  const host = document.getElementById('hookVariantList');
+  if (!host) return;
+  host.innerHTML = '';
+  state.hookVariants.forEach((hv, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `hook-card ${idx === state.activeHookIdx ? 'active' : ''}`;
+    btn.innerHTML = `
+      <div class="hook-card-main">
+        <div class="hook-card-tag">${escapeAttr(hv.label || `Hook #${idx + 1}`)}</div>
+        <div class="hook-card-text">[${escapeAttr(hv.stat)}] ${escapeAttr(hv.title)}</div>
+      </div>
+      <span class="mini-badge">${idx === state.activeHookIdx ? 'Đang chọn' : 'Chọn'}</span>
+    `;
+    btn.addEventListener('click', () => applyHookVariant(idx));
+    host.appendChild(btn);
+  });
+
+  const badge = document.getElementById('activeHookExportBadge');
+  if (badge) {
+    const cur = state.hookVariants[state.activeHookIdx];
+    badge.textContent = cur ? `Hook #${state.activeHookIdx + 1} (${cur.stat})` : 'Hook #1';
+  }
+}
+
+/* ==========================================================================
+   PLAYBACK, SEEKING & REAL MEDIA SYNC
+   ========================================================================== */
 function seekToTime(targetSec) {
   if (!state.scenes.length) return;
   const clamped = Math.max(0, Math.min(state.totalDuration - 0.001, targetSec));
@@ -3061,9 +2640,6 @@ function seekToTime(targetSec) {
   state.sceneProgress = clamp01((clamped - sc.startTime) / Math.max(0.1, sc.duration));
 }
 
-/* ==========================================================================
-   REAL-TIME CLOCK LOOP & PLAYBACK (USER AUDIO + 8 SFX)
-   ========================================================================== */
 function animationLoop(ts) {
   if (!state.lastFrameTs) state.lastFrameTs = ts;
   const dt = Math.max(0, Math.min(0.1, (ts - state.lastFrameTs) / 1000));
@@ -3077,12 +2653,8 @@ function animationLoop(ts) {
     state.currentTime = elapsed;
 
     if (state.currentTime >= state.totalDuration) {
-      if (state.isExporting) {
-        stopPlayback();
-      } else {
-        startPlayback();
-        return requestAnimationFrame(animationLoop);
-      }
+      if (state.isExporting) stopPlayback();
+      else { startPlayback(); return requestAnimationFrame(animationLoop); }
     }
 
     if (state.isPlaying) {
@@ -3099,17 +2671,14 @@ function animationLoop(ts) {
   } catch (err) {
     if (!state.renderErrorShown) {
       state.renderErrorShown = true;
-      reportError(`⚠️ Lỗi khung hình: ${err.message || err}`);
+      setExportStatus(`⚠️ Lỗi khung hình: ${err.message || err}`);
     }
   }
   state.rafId = requestAnimationFrame(animationLoop);
 }
 
 function startPlayback(customAudioDest) {
-  if (!state.scenes.length) {
-    showToast('Chưa có kịch bản để phát!');
-    return;
-  }
+  if (!state.scenes.length) return showToast('Chưa có kịch bản để phát!');
   const ac = ensureAudioCtx();
   state.playbackRate = getSelectedSpeed();
   state.exportAudioDest = customAudioDest || null;
@@ -3123,18 +2692,19 @@ function startPlayback(customAudioDest) {
   state.audioCtxStartedRunning = Boolean(ac && ac.state === 'running');
   state.audioStartCtxTime = ac ? ac.currentTime : 0;
 
-  if (customAudioDest && ac) {
-    startSilentKeepAlive(ac, customAudioDest);
-  }
+  // Reset any uploaded screen-recording videos to 0
+  state.scenes.forEach(s => {
+    if (s.videoEl) { try { s.videoEl.currentTime = 0; } catch (e) {} }
+  });
+
+  if (customAudioDest && ac) startSilentKeepAlive(ac, customAudioDest);
 
   const btnPlay = document.getElementById('btnPlayPause');
   if (btnPlay) btnPlay.textContent = '⏸ Tạm dừng';
 
   if (state.audioBuffer && ac) {
     try {
-      if (state.voiceSource) {
-        try { state.voiceSource.stop(); } catch (e) {}
-      }
+      if (state.voiceSource) { try { state.voiceSource.stop(); } catch (e) {} }
       const src = ac.createBufferSource();
       src.buffer = state.audioBuffer;
       src.playbackRate.value = state.playbackRate;
@@ -3152,6 +2722,7 @@ function stopPlayback() {
   state.isPlaying = false;
   state.exportAudioDest = null;
   stopSilentKeepAlive();
+  state.scenes.forEach(s => { if (s.videoEl && !s.videoEl.paused) s.videoEl.pause(); });
   const btnPlay = document.getElementById('btnPlayPause');
   if (btnPlay) btnPlay.textContent = '▶ Phát thử';
   if (state.voiceSource) {
@@ -3170,16 +2741,13 @@ function resetPlaybackView() {
 }
 
 /* ==========================================================================
-   VIDEO EXPORT (1080x1920 + USER AUDIO + SFX + AUTO fMP4/WebM HEADER FIX)
+   CLEAN EXPORT (NO WATERMARK + HOOK TAG + fMP4 HEADER PATCH)
    ========================================================================== */
 function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 15000);
 }
 
@@ -3193,14 +2761,11 @@ async function exportVideo1080p() {
   const fill = document.getElementById('exportProgressFill');
   const txt = document.getElementById('exportProgressText');
   const btn = document.getElementById('btnExportVideo');
-  let recorder;
-  let timer;
+  let recorder, timer;
 
   try {
     const ac = ensureAudioCtx();
-    if (ac && ac.state === 'suspended') {
-      try { await ac.resume(); } catch (e) {}
-    }
+    if (ac && ac.state === 'suspended') { try { await ac.resume(); } catch (e) {} }
 
     const dest = ac && typeof ac.createMediaStreamDestination === 'function' ? ac.createMediaStreamDestination() : null;
     const canvasStream = compositeCanvas.captureStream(30);
@@ -3221,17 +2786,19 @@ async function exportVideo1080p() {
     }
     const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
     const chunks = [];
-    const opts = { videoBitsPerSecond: 6500000 };
+    const opts = { videoBitsPerSecond: 6800000 };
     if (mimeType) opts.mimeType = mimeType;
     recorder = new MediaRecorder(mixedStream, opts);
     recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
     if (wrap) wrap.classList.remove('hidden');
     if (fill) fill.style.width = '0%';
-    if (txt) txt.textContent = `Đang ghi hình 1080×1920 (.${ext})...`;
+    if (txt) txt.textContent = `Đang ghi bản sạch 1080×1920 (.${ext})...`;
     if (btn) btn.disabled = true;
-    const audioTag = state.audioBuffer ? `gộp "${state.audioFileName || 'audio'}" + SFX` : 'SFX';
-    setExportStatus(`⏳ Đang ghi hình ${state.totalDuration.toFixed(1)}s (${audioTag})...`);
+
+    const hookNum = state.activeHookIdx + 1;
+    const seriesSlug = slugify(state.seriesTag || 'reels');
+    setExportStatus(`⏳ Đang ghi ${state.totalDuration.toFixed(1)}s (Hook #${hookNum} • bản sạch)...`);
 
     recorder.onstop = async () => {
       stopSilentKeepAlive();
@@ -3242,7 +2809,7 @@ async function exportVideo1080p() {
       const rawBlob = new Blob(chunks, { type: mimeType || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       const { blob: fixedBlob, info } = await patchExportedVideoBlob(rawBlob, rawBlob.type, state.totalDuration);
       const mb = (fixedBlob.size / (1024 * 1024)).toFixed(1);
-      const filename = `reels_3d_${Date.now()}.${ext}`;
+      const filename = `${seriesSlug}_hook${hookNum}_clean.${ext}`;
       triggerBlobDownload(fixedBlob, filename);
 
       if (wrap) wrap.classList.add('hidden');
@@ -3251,11 +2818,11 @@ async function exportVideo1080p() {
       if (info && info.patched) {
         const durLabel = (info.maxDurationSec || state.totalDuration).toFixed(1);
         const extras = [info.insertedMehd ? '+mehd' : '', info.appendedMfra ? '+mfra' : ''].filter(Boolean).join(' ');
-        setExportStatus(`✅ Đã xuất ${filename} (${durLabel}s • ${mb} MB • ${audioTag} • đã vá header${extras ? ' ' + extras : ''}).`);
-        showToast(`Đã xuất & vá đủ ${durLabel}s (.${ext})!`);
+        setExportStatus(`✅ Đã xuất ${filename} (${durLabel}s • ${mb} MB • bản sạch • đã vá header${extras ? ' ' + extras : ''}).`);
+        showToast(`Đã xuất bản sạch Hook #${hookNum} (${durLabel}s)!`);
       } else {
-        setExportStatus(`✅ Đã xuất ${filename} (${mb} MB • ${audioTag}).`);
-        showToast(`Đã tải xong video 1080×1920 (.${ext})!`);
+        setExportStatus(`✅ Đã xuất ${filename} (${mb} MB).`);
+        showToast(`Đã tải xong ${filename}!`);
       }
       resetPlaybackView();
     };
@@ -3267,14 +2834,12 @@ async function exportVideo1080p() {
     timer = setInterval(() => {
       if (!state.isPlaying || !state.isExporting) {
         clearInterval(timer);
-        if (recorder && recorder.state !== 'inactive') {
-          try { recorder.stop(); } catch (e) {}
-        }
+        if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (e) {} }
         return;
       }
       const pct = Math.min(100, Math.round((state.currentTime / state.totalDuration) * 100));
       if (fill) fill.style.width = `${pct}%`;
-      if (txt) txt.textContent = `Đang kết xuất 3D Depth 1080×1920... ${pct}%`;
+      if (txt) txt.textContent = `Đang kết xuất bản sạch 1080×1920... ${pct}%`;
     }, 150);
   } catch (err) {
     if (timer) clearInterval(timer);
@@ -3292,33 +2857,22 @@ async function handleFixOldVideoFile(file) {
   if (!file) return;
   setExportStatus(`⏳ Đang đọc & vá header cho ${file.name}...`);
   try {
-    const ab = await file.arrayBuffer();
-    const isWebm = file.name.toLowerCase().endsWith('.webm') || file.type.includes('webm');
-    if (isWebm) {
-      showToast('File WebM cần biết thời lượng gốc — ưu tiên dùng cho file .MP4 fMP4.');
-      setExportStatus('⚠️ Công cụ tự dò thời lượng chính xác chỉ áp dụng cho tệp .MP4 phân đoạn (fMP4).');
-      return;
-    }
-    const res = fixFmp4Duration(ab);
+    const res = fixFmp4Duration(await file.arrayBuffer());
     if (!res.patched) {
       setExportStatus(`⚠️ Không vá được ${file.name}: ${res.reason}`);
-      showToast(`Không vá được: ${res.reason}`);
-      return;
+      return showToast(`Không vá được: ${res.reason}`);
     }
     const outName = file.name.replace(/\.mp4$/i, '') + '_fixed.mp4';
-    const fixedBlob = new Blob([res.bytes], { type: 'video/mp4' });
-    triggerBlobDownload(fixedBlob, outName);
-    const mb = (fixedBlob.size / (1024 * 1024)).toFixed(1);
-    setExportStatus(`✅ Đã vá xong ${outName} (${res.maxDurationSec.toFixed(2)}s • ${mb} MB • ${res.moofCount} phân đoạn moof${res.insertedMehd ? ' +mehd' : ''}${res.appendedMfra ? ' +mfra' : ''})!`);
+    triggerBlobDownload(new Blob([res.bytes], { type: 'video/mp4' }), outName);
+    setExportStatus(`✅ Đã vá xong ${outName} (${res.maxDurationSec.toFixed(2)}s • ${res.moofCount} moof).`);
     showToast(`Đã vá xong thời lượng ${res.maxDurationSec.toFixed(1)}s!`);
   } catch (err) {
     setExportStatus(`⚠️ Lỗi vá file: ${err.message || err}`);
-    showToast(`Lỗi đọc file: ${err.message || err}`);
   }
 }
 
 /* ==========================================================================
-   TAB 2 SCENE EDITOR (10 LAYOUTS + ALL 52 TOPIC ICONS)
+   TAB 2 SCENE EDITOR (5 LAYOUTS • CHAR COUNTERS • VIDEO/IMAGE UPLOAD)
    ========================================================================== */
 function renderSceneEditorList() {
   const host = document.getElementById('sceneList');
@@ -3326,134 +2880,176 @@ function renderSceneEditorList() {
   host.innerHTML = '';
 
   state.scenes.forEach((sc, idx) => {
-    const opts = ICON_CATALOG.map(ic =>
-      `<option value="${ic.key}" ${sc.icon === ic.key ? 'selected' : ''}>${ic.label}</option>`
+    const hasMedia = Boolean(sc.mediaType && (sc.videoEl || sc.imageObj));
+    const tLen = (sc.title || '').length;
+    const bodyStr = sc.layout === 'big_stat' ? sc.note
+      : sc.layout === 'chat_prompt' ? sc.prompt
+      : sc.layout === 'before_after' ? `${sc.beforeText} / ${sc.afterText}`
+      : (sc.items || []).join('; ');
+    const bLen = bodyStr.length;
+
+    const layoutOpts = LAYOUT_ORDER.map(k =>
+      `<option value="${k}" ${sc.layout === k ? 'selected' : ''}>${LAYOUT_LABELS[k]}</option>`
     ).join('');
+
+    let bodyEditorHtml = '';
+    if (sc.layout === 'big_stat') {
+      bodyEditorHtml = `
+        <div class="scene-item-grid">
+          <input type="text" data-field="stat" data-idx="${idx}" placeholder="Con số lớn (vd: 80%, -90%)" value="${escapeAttr(sc.stat)}" />
+          <input type="text" data-field="note" data-idx="${idx}" placeholder="1 dòng giải thích (≤60 kt)" value="${escapeAttr(sc.note)}" />
+        </div>`;
+    } else if (sc.layout === 'before_after') {
+      bodyEditorHtml = `
+        <div class="scene-item-grid">
+          <input type="text" data-field="beforeLabel" data-idx="${idx}" placeholder="Nhãn Trước" value="${escapeAttr(sc.beforeLabel)}" />
+          <input type="text" data-field="afterLabel" data-idx="${idx}" placeholder="Nhãn Sau" value="${escapeAttr(sc.afterLabel)}" />
+        </div>
+        <div class="scene-item-grid">
+          <input type="text" data-field="beforeText" data-idx="${idx}" placeholder="Nội dung Trước (≤60 kt)" value="${escapeAttr(sc.beforeText)}" />
+          <input type="text" data-field="afterText" data-idx="${idx}" placeholder="Nội dung Sau (≤60 kt)" value="${escapeAttr(sc.afterText)}" />
+        </div>`;
+    } else if (sc.layout === 'chat_prompt') {
+      bodyEditorHtml = `
+        <input type="text" data-field="chatHeader" data-idx="${idx}" placeholder="Tiêu đề khung chat" value="${escapeAttr(sc.chatHeader)}" style="margin-bottom:6px;" />
+        <textarea rows="3" data-field="prompt" data-idx="${idx}" placeholder="Câu lệnh mẫu dùng ngay (dùng [ngoặc vuông] để tô sáng)">${escapeAttr(sc.prompt)}</textarea>`;
+    } else if (sc.layout === 'checklist') {
+      bodyEditorHtml = `
+        <input type="text" data-field="items" data-idx="${idx}" placeholder="Các mục cách nhau dấu chấm phẩy (;)" value="${escapeAttr((sc.items || []).join('; '))}" />`;
+    } else {
+      bodyEditorHtml = `<p class="hint" style="margin:2px 0 6px;">Dùng câu tiêu đề ở trên làm câu chốt lớn + tự động gắn CTA Phần 2 từ Tab 1.</p>`;
+    }
 
     const div = document.createElement('div');
     div.className = 'scene-item';
     div.innerHTML = `
       <div class="scene-item-head">
-        <span class="mini-badge">Cảnh #${idx + 1} (${Number(sc.duration).toFixed(1)}s)</span>
+        <span class="mini-badge">Cảnh #${idx + 1} (${Number(sc.duration).toFixed(1)}s)${idx === 0 ? ' • HOOK' : ''}</span>
         <div class="scene-item-actions">
           <label class="btn btn-xs btn-ghost" style="cursor:pointer;">
-            📷 ${sc.imageObj ? 'Đổi ảnh' : 'Chèn ảnh'}
-            <input type="file" accept="image/*" data-img-idx="${idx}" style="display:none;" />
+            🎬 ${hasMedia ? (sc.mediaType === 'video' ? 'Đổi clip' : 'Đổi ảnh') : 'Video/Ảnh'}
+            <input type="file" accept="video/*,image/*" data-media-idx="${idx}" style="display:none;" />
           </label>
-          ${sc.imageObj ? `<button class="btn btn-xs btn-ghost" type="button" data-remove-img-idx="${idx}">✕ Gỡ</button>` : ''}
+          ${hasMedia ? `<button class="btn btn-xs btn-ghost" type="button" data-remove-media-idx="${idx}">✕ Gỡ</button>` : ''}
           <button class="btn btn-xs btn-ghost" type="button" data-preview-idx="${idx}">👁 Xem</button>
-          ${state.scenes.length > 1 ? `<button class="btn btn-xs btn-danger-ghost" type="button" data-del-idx="${idx}">🗑</button>` : ''}
+          ${state.scenes.length > 2 ? `<button class="btn btn-xs btn-danger-ghost" type="button" data-del-idx="${idx}">🗑</button>` : ''}
         </div>
       </div>
       <div class="scene-item-grid">
-        <select data-field="layout" data-idx="${idx}">
-          <option value="editorial_card" ${sc.layout === 'editorial_card' ? 'selected' : ''}>Thẻ nội dung + Minh họa</option>
-          <option value="split_clash" ${sc.layout === 'split_clash' ? 'selected' : ''}>Đối chiếu 2 tầng (A/B)</option>
-          <option value="tag_cloud" ${sc.layout === 'tag_cloud' ? 'selected' : ''}>Thẻ nổi + Từ khóa bay</option>
-          <option value="mood_focus" ${sc.layout === 'mood_focus' ? 'selected' : ''}>Vòng quỹ đạo 3D + Icon</option>
-          <option value="spotlight_stat" ${sc.layout === 'spotlight_stat' ? 'selected' : ''}>Con số / Chỉ số nổi bật</option>
-          <option value="bar_3d" ${sc.layout === 'bar_3d' ? 'selected' : ''}>Biểu đồ cột 3D thật</option>
-          <option value="node_3d" ${sc.layout === 'node_3d' ? 'selected' : ''}>Luồng bậc thang Z-Depth</option>
-          <option value="ribbon_list" ${sc.layout === 'ribbon_list' ? 'selected' : ''}>Dải thẻ xếp lớp 3D</option>
-          <option value="browser_frame" ${sc.layout === 'browser_frame' ? 'selected' : ''}>Khung trình duyệt 3D</option>
-          <option value="wow_cta" ${sc.layout === 'wow_cta' ? 'selected' : ''}>Tia sáng + Thẻ chốt CTA</option>
-        </select>
-        <select data-field="icon" data-idx="${idx}">${opts}</select>
+        <select data-field="layout" data-idx="${idx}">${layoutOpts}</select>
+        <input type="text" data-field="accent" data-idx="${idx}" placeholder="Cụm tô sáng trong tiêu đề" value="${escapeAttr(sc.accent)}" />
       </div>
       <div class="scene-item-grid-3">
-        <input type="text" data-field="title" data-idx="${idx}" placeholder="Tiêu đề cảnh" value="${escapeAttr(sc.title)}" />
-        <input type="number" step="0.1" min="0.8" max="20" data-field="duration" data-idx="${idx}" title="Thời lượng (giây)" value="${Number(sc.duration).toFixed(1)}" />
+        <input type="text" data-field="title" data-idx="${idx}" placeholder="Tiêu đề (≤ 40 ký tự)" value="${escapeAttr(sc.title)}" />
+        <input type="number" step="0.1" min="1.5" max="12" data-field="duration" data-idx="${idx}" title="Thời lượng (giây)" value="${Number(sc.duration).toFixed(1)}" />
       </div>
-      <input type="text" data-field="keywords" data-idx="${idx}" placeholder="Từ khóa nổi bật (cách nhau dấu phẩy)" value="${escapeAttr((sc.keywords || []).join(', '))}" />
+      <div class="char-hint">
+        <span class="${tLen > 40 ? 'char-over' : ''}">Tiêu đề: ${tLen}/40 ký tự</span>
+        <span class="${bLen > 60 && sc.layout !== 'chat_prompt' && sc.layout !== 'checklist' ? 'char-over' : ''}">Thẻ: ${bLen} kt</span>
+      </div>
+      ${bodyEditorHtml}
       <details class="scene-details">
-        <summary>Tuỳ chỉnh thêm (badge, stat, accent, tags, lời đọc)</summary>
-        <div class="scene-item-grid">
-          <input type="text" data-field="badge" data-idx="${idx}" placeholder="Nhãn cảnh (vd: CẢNH BÁO)" value="${escapeAttr(sc.badge)}" />
-          <input type="text" data-field="stat" data-idx="${idx}" placeholder="Số liệu (vd: -90%, 40%)" value="${escapeAttr(sc.stat)}" />
-        </div>
-        <div class="scene-item-grid">
-          <input type="text" data-field="accent" data-idx="${idx}" placeholder="Cụm từ tô sáng tiêu đề" value="${escapeAttr(sc.accent)}" />
-          <input type="text" data-field="stamp" data-idx="${idx}" placeholder="Dấu mộc nghiêng" value="${escapeAttr(sc.stamp)}" />
-        </div>
-        <input type="text" data-field="tags" data-idx="${idx}" placeholder="Tags bay (dấu phẩy)" value="${escapeAttr((sc.tags || []).join(', '))}" style="margin-bottom:6px;" />
-        <input type="text" data-field="voice" data-idx="${idx}" placeholder="Ghi chú lời đọc (tính nhịp khi chưa nạp file âm thanh)" value="${escapeAttr(sc.voice)}" />
+        <summary>Từ khóa nổi bật &amp; Lời đọc</summary>
+        <input type="text" data-field="keywords" data-idx="${idx}" placeholder="Từ khóa (cách nhau dấu phẩy)" value="${escapeAttr((sc.keywords || []).join(', '))}" style="margin-bottom:6px;" />
+        <input type="text" data-field="voice" data-idx="${idx}" placeholder="Ghi chú lời đọc cảnh này" value="${escapeAttr(sc.voice)}" />
       </details>
     `;
     host.appendChild(div);
   });
 
-  host.querySelectorAll('select[data-field], input[data-field]').forEach(el => {
+  host.querySelectorAll('select[data-field], input[data-field], textarea[data-field]').forEach(el => {
     el.addEventListener('change', e => {
       const target = e.currentTarget;
       const i = Number(target.dataset.idx);
       const f = target.dataset.field;
       if (!state.scenes[i]) return;
-      if (f === 'keywords' || f === 'tags') {
-        state.scenes[i][f] = target.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (f === 'keywords') {
+        state.scenes[i].keywords = target.value.split(',').map(s => s.trim()).filter(Boolean);
+      } else if (f === 'items') {
+        state.scenes[i].items = target.value.split(/[;|]/).map(s => s.trim()).filter(Boolean).slice(0, 4);
       } else if (f === 'duration') {
-        const d = Math.max(0.8, Math.min(20, parseFloat(target.value) || 2.8));
+        const d = Math.max(1.5, Math.min(12, parseFloat(target.value) || 4.5));
         state.scenes[i].duration = d;
-        target.value = d.toFixed(1);
         recalcTimeline();
       } else {
         state.scenes[i][f] = target.value;
-      }
-      if (f === 'voice' && !state.audioBuffer) {
-        state.scenes[i].duration = estimateDuration(target.value);
-        recalcTimeline();
       }
       activeSceneKey = '';
       state.activeSceneIdx = i;
       state.sceneProgress = 0.65;
       state.currentTime = state.scenes[i].startTime + state.scenes[i].duration * 0.65;
+      if (f === 'layout' || f === 'title' || f === 'duration') renderSceneEditorList();
     });
   });
 
-  host.querySelectorAll('input[data-img-idx]').forEach(inp => {
+  // Upload real screen-recording video OR real screenshot image
+  host.querySelectorAll('input[data-media-idx]').forEach(inp => {
     inp.addEventListener('change', e => {
-      const i = Number(e.currentTarget.dataset.imgIdx);
+      const i = Number(e.currentTarget.dataset.mediaIdx);
       const file = e.currentTarget.files && e.currentTarget.files[0];
       if (!file || !state.scenes[i]) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          state.scenes[i].imageObj = img;
-          state.scenes[i].layout = 'browser_frame';
+      if (file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        const vid = document.createElement('video');
+        vid.src = url;
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.setAttribute('playsinline', '');
+        vid.onloadeddata = () => {
+          state.scenes[i].mediaType = 'video';
+          state.scenes[i].videoEl = vid;
+          state.scenes[i].imageObj = null;
           activeSceneKey = '';
           state.activeSceneIdx = i;
           state.sceneProgress = 0.5;
           renderSceneEditorList();
-          showToast(`Đã gắn ảnh vào Cảnh #${i + 1}!`);
+          showToast(`Đã gắn clip quay màn hình thật vào Cảnh #${i + 1}!`);
         };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+        vid.load();
+      } else {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            state.scenes[i].mediaType = 'image';
+            state.scenes[i].imageObj = img;
+            state.scenes[i].videoEl = null;
+            activeSceneKey = '';
+            state.activeSceneIdx = i;
+            state.sceneProgress = 0.5;
+            renderSceneEditorList();
+            showToast(`Đã gắn ảnh thật vào Cảnh #${i + 1}!`);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
     });
   });
 
-  host.querySelectorAll('button[data-remove-img-idx]').forEach(btn => {
+  host.querySelectorAll('button[data-remove-media-idx]').forEach(btn => {
     btn.addEventListener('click', e => {
-      const i = Number(e.currentTarget.dataset.removeImgIdx);
-      if (!state.scenes[i]) return;
-      state.scenes[i].imageObj = null;
+      const i = Number(e.currentTarget.dataset.removeMediaIdx);
+      const sc = state.scenes[i];
+      if (!sc) return;
+      if (sc.videoEl) { try { sc.videoEl.pause(); URL.revokeObjectURL(sc.videoEl.src); } catch (err) {} }
+      sc.mediaType = null; sc.videoEl = null; sc.imageObj = null;
       activeSceneKey = '';
-      state.activeSceneIdx = i;
       renderSceneEditorList();
-      showToast(`Đã gỡ ảnh ở Cảnh #${i + 1}.`);
+      showToast(`Đã gỡ clip/ảnh ở Cảnh #${i + 1}.`);
     });
   });
 
   host.querySelectorAll('button[data-del-idx]').forEach(btn => {
     btn.addEventListener('click', e => {
       const i = Number(e.currentTarget.dataset.delIdx);
-      if (state.scenes.length <= 1) return;
+      if (state.scenes.length <= 2) return;
       state.scenes.splice(i, 1);
       state.activeSceneIdx = Math.min(state.activeSceneIdx, state.scenes.length - 1);
       activeSceneKey = '';
       recalcTimeline();
       renderSceneEditorList();
-      showToast(`Đã xóa Cảnh #${i + 1}.`);
     });
   });
 
@@ -3471,28 +3067,69 @@ function renderSceneEditorList() {
   });
 }
 
-let shuffleSeed = 0;
-function shufflePresentationVariety() {
-  shuffleSeed++;
+let rotateOffset = 0;
+function rotateAllLayoutsWithoutRepeat() {
+  rotateOffset++;
+  const midPool = ['before_after', 'chat_prompt', 'checklist', 'big_stat'];
   let prev = '';
   state.scenes.forEach((sc, idx) => {
-    if (!sc.imageObj) {
-      sc.layout = pickDistinctLayout('', idx, prev, shuffleSeed);
+    if (idx === state.scenes.length - 1) {
+      sc.layout = 'closing_quote';
+    } else if (idx === 0) {
+      sc.layout = 'big_stat';
+    } else {
+      let cand = midPool[(idx + rotateOffset) % midPool.length];
+      if (cand === prev) cand = midPool[(idx + rotateOffset + 1) % midPool.length];
+      sc.layout = cand;
     }
-    const pool = `${sc.badge} ${sc.title} ${sc.voice} ${(sc.items || []).join(' ')} ${(sc.keywords || []).join(' ')}`;
-    sc.icon = detectIconByKeywords(pool, idx + shuffleSeed * 11);
     prev = sc.layout;
   });
   activeSceneKey = '';
   renderSceneEditorList();
-  showToast('Đã đổi cách trình bày & biểu tượng cho các cảnh!');
+  showToast('Đã xoay vòng 5 layout (không lặp 2 cảnh liền kề)!');
 }
 
 function loadPreset(presetKey) {
-  const data = PRESETS[presetKey] || PRESETS.workslop_ai;
-  const inputEl = document.getElementById('scriptInput');
-  if (inputEl) inputEl.value = JSON.stringify(data, null, 2);
-  applyScriptFromBox();
+  const p = PRESETS[presetKey] || PRESETS.prompt_formula;
+  state.seriesTag = p.series;
+  state.nextTopic = p.nextTopic;
+  state.hookVariants = p.hookVariants.map(v => Object.assign({}, v));
+  state.activeHookIdx = 0;
+
+  const sInp = document.getElementById('seriesTagInput');
+  const nInp = document.getElementById('nextTopicInput');
+  if (sInp) sInp.value = p.series;
+  if (nInp) nInp.value = p.nextTopic;
+
+  // Apply preset's unified theme
+  if (p.theme && THEMES[p.theme]) {
+    state.theme = p.theme;
+    document.querySelectorAll('.theme-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.theme === p.theme);
+    });
+    updateThreeTheme(p.theme);
+  }
+
+  const scInp = document.getElementById('scriptInput');
+  if (scInp) scInp.value = JSON.stringify(p.scenes, null, 2);
+
+  let prev = '';
+  state.scenes = p.scenes.map((raw, i) => {
+    const sc = normalizeScene(raw, i, p.scenes.length, prev);
+    prev = sc.layout;
+    return sc;
+  });
+  state.activeSceneIdx = 0;
+  state.sceneProgress = 0.55;
+  state.currentTime = 0;
+  activeSceneKey = '';
+
+  if (state.audioBuffer) syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
+  else recalcTimeline();
+
+  renderHookVariants();
+  renderSceneEditorList();
+  showToast(`Đã nạp ${p.series} (${state.totalDuration.toFixed(0)}s • ${p.hookVariants.length} Hook)!`);
 }
 
 function applyScriptFromBox() {
@@ -3503,45 +3140,31 @@ function applyScriptFromBox() {
   state.activeSceneIdx = 0;
   state.sceneProgress = 0.55;
   state.currentTime = 0;
-  if (state.audioBuffer) {
-    syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
-  } else {
-    recalcTimeline();
-  }
   activeSceneKey = '';
+  if (state.audioBuffer) syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
+  else recalcTimeline();
+  generateHookVariantsFromCurrentScript();
   renderSceneEditorList();
-  showToast(`Đã nạp ${parsed.length} cảnh (tự dò biểu tượng & đổi bố cục)!`);
+  showToast(`Đã nạp ${parsed.length} cảnh & tự sinh 4 Hook A/B!`);
 }
 
 function copyTextWithFallback(text) {
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        const ok = document.execCommand('copy'); ta.remove();
+        return ok;
+      } catch (e) { return false; }
+    });
   }
-  return Promise.resolve(legacyCopy(text));
-}
-
-function legacyCopy(text) {
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
-    document.body.appendChild(ta); ta.focus(); ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  } catch (e) { return false; }
-}
-
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+  return Promise.resolve(false);
 }
 
 /* ==========================================================================
-   BOOT (UI EVENTS FIRST SO CONTROLS NEVER FREEZE)
+   BOOT (UI EVENTS FIRST)
    ========================================================================== */
 function bootApp() {
   initDomRefs();
@@ -3554,8 +3177,7 @@ function bootApp() {
       if (!pane) return;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      tb.classList.add('active');
-      pane.classList.add('active');
+      tb.classList.add('active'); pane.classList.add('active');
     });
   });
 
@@ -3573,6 +3195,23 @@ function bootApp() {
     btn.addEventListener('click', e => loadPreset(e.currentTarget.dataset.preset));
   });
 
+  const sInp = document.getElementById('seriesTagInput');
+  if (sInp) sInp.addEventListener('input', e => { state.seriesTag = e.target.value; });
+
+  const nInp = document.getElementById('nextTopicInput');
+  if (nInp) nInp.addEventListener('input', e => { state.nextTopic = e.target.value; activeSceneKey = ''; });
+
+  const chkClean = document.getElementById('chkCleanNoWatermark');
+  const wmRow = document.getElementById('optionalWatermarkRow');
+  if (chkClean && wmRow) {
+    chkClean.addEventListener('change', () => {
+      wmRow.classList.toggle('hidden', chkClean.checked);
+    });
+  }
+
+  const btnGenHooks = document.getElementById('btnGenHooks');
+  if (btnGenHooks) btnGenHooks.addEventListener('click', generateHookVariantsFromCurrentScript);
+
   const btnParse = document.getElementById('btnParseScript');
   if (btnParse) btnParse.addEventListener('click', applyScriptFromBox);
 
@@ -3585,41 +3224,31 @@ function bootApp() {
   const btnTestSfx = document.getElementById('btnTestSfx');
   if (btnTestSfx) btnTestSfx.addEventListener('click', () => {
     ensureAudioCtx();
-    ['sub_hit', 'whoosh', 'pop', 'pulse', 'ticker', 'alert', 'riser', 'chime'].forEach((s, i) => setTimeout(() => playSfx(s), i * 240));
-    showToast('Đang phát thử 8 hiệu ứng âm thanh SFX!');
+    ['sub_hit', 'riser', 'whoosh', 'pop', 'chime'].forEach((s, i) => setTimeout(() => playSfx(s), i * 240));
+    showToast('Đang phát thử SFX!');
   });
 
-  const btnShuffle = document.getElementById('btnShuffleVariety');
-  if (btnShuffle) btnShuffle.addEventListener('click', shufflePresentationVariety);
+  const btnRotate = document.getElementById('btnRotateLayouts');
+  if (btnRotate) btnRotate.addEventListener('click', rotateAllLayoutsWithoutRepeat);
 
-  const btnAddScene = document.getElementById('btnAddScene');
-  if (btnAddScene) btnAddScene.addEventListener('click', () => {
-    const prev = state.scenes.length ? state.scenes[state.scenes.length - 1].layout : '';
-    const nextIdx = state.scenes.length;
+  const btnFit25 = document.getElementById('btnFit25s');
+  if (btnFit25) btnFit25.addEventListener('click', () => fitScenesTo25s(true));
+
+  const btnAdd = document.getElementById('btnAddScene');
+  if (btnAdd) btnAdd.addEventListener('click', () => {
+    const insertAt = Math.max(1, state.scenes.length - 1);
+    const prev = state.scenes[insertAt - 1]?.layout || '';
     const sc = normalizeScene({
-      badge: `CẢNH ${nextIdx + 1}`,
-      title: 'Điểm nhấn mới cần nhớ',
-      accent: 'mới cần nhớ',
-      voice: 'Thêm lời đọc ngắn gọn khoảng mười từ cho cảnh này.',
-      keywords: ['ĐIỂM NHẤN', 'MỚI'],
-      items: ['Ý ngắn 1', 'Ý ngắn 2'],
-      duration: 2.8
-    }, nextIdx, prev, shuffleSeed);
-    state.scenes.push(sc);
-    state.activeSceneIdx = nextIdx;
-    state.sceneProgress = 0.65;
+      title: 'Mục mới ngắn gọn (≤40 kt)',
+      note: 'Giải thích ngắn dưới 60 ký tự',
+      items: ['Bước 1 ngắn gọn', 'Bước 2 áp dụng', 'Bước 3 kiểm tra'],
+      duration: 4.5
+    }, insertAt, state.scenes.length + 1, prev);
+    state.scenes.splice(insertAt, 0, sc);
+    state.activeSceneIdx = insertAt;
     activeSceneKey = '';
     recalcTimeline();
     renderSceneEditorList();
-    showToast(`Đã thêm Cảnh #${nextIdx + 1}!`);
-  });
-
-  const btnAutoTiming = document.getElementById('btnAutoTiming');
-  if (btnAutoTiming) btnAutoTiming.addEventListener('click', () => {
-    state.scenes.forEach(s => { s.duration = 2.8; });
-    recalcTimeline();
-    renderSceneEditorList();
-    showToast('Đã siết chuẩn nhịp 2.8 giây/cảnh!');
   });
 
   const speedSel = document.getElementById('voiceSpeed');
@@ -3628,7 +3257,7 @@ function bootApp() {
     if (state.audioBuffer) {
       syncScenesToAudioDuration(state.audioBuffer.duration, state.playbackRate);
       renderSceneEditorList();
-      setAudioStatus(`✅ Đã nạp "${state.audioFileName || 'audio'}" (gốc ${state.audioBuffer.duration.toFixed(1)}s → phát ${(state.audioBuffer.duration / state.playbackRate).toFixed(1)}s @ ${state.playbackRate}x).`, true);
+      setAudioStatus(`✅ Đã nạp "${state.audioFileName}" (${(state.audioBuffer.duration / state.playbackRate).toFixed(1)}s @ ${state.playbackRate}x).`, true);
     }
   });
 
@@ -3638,34 +3267,27 @@ function bootApp() {
     scrub.addEventListener('pointerup', () => { state.isScrubbing = false; });
     scrub.addEventListener('input', e => {
       if (state.isPlaying) stopPlayback();
-      const frac = Number(e.target.value) / 1000;
-      seekToTime(frac * state.totalDuration);
+      seekToTime((Number(e.target.value) / 1000) * state.totalDuration);
     });
   }
 
   const btnCopyPrompt = document.getElementById('btnCopyPrompt');
   if (btnCopyPrompt) btnCopyPrompt.addEventListener('click', async () => {
-    const promptText = `Hãy viết kịch bản video ngắn 7-8 cảnh (lời đọc ngắn gọn 10-14 từ/cảnh) theo đúng mảng JSON sau, không thêm giải thích ngoài JSON. Hãy dùng đa dạng layout (editorial_card, split_clash, tag_cloud, mood_focus, spotlight_stat, bar_3d, node_3d, ribbon_list, wow_cta) và không lặp 2 cảnh liên tiếp cùng layout:
+    const promptText = `Hãy viết kịch bản video ngắn 20-30 giây (đúng 1 ý chính, gồm 4-5 cảnh, tiêu đề mỗi cảnh ≤ 40 ký tự, nội dung thẻ ≤ 60 ký tự, có 1 prompt mẫu hoặc checklist dùng được ngay). Chỉ dùng 5 layout sau và KHÔNG lặp 2 cảnh liền kề: big_stat, before_after, chat_prompt, checklist, closing_quote. Trả về đúng mảng JSON:
 [
-  {
-    "badge": "NHÃN NGẮN",
-    "title": "Tiêu đề ngắn gọn (4-6 từ)",
-    "accent": "cụm từ nhấn",
-    "layout": "editorial_card",
-    "prompt": "Câu chữ hoặc mô tả ngắn trong thẻ",
-    "subTitle": "Tiêu đề phụ",
-    "subNote": "Ý giải thích ngắn",
-    "stat": "-90%",
-    "tags": ["[Tag 1]", "[Tag 2]"],
-    "keywords": ["TỪ KHÓA 1", "TỪ KHÓA 2"],
-    "items": ["Ý 1", "Ý 2", "Ý 3"],
-    "voice": "Lời đọc tự nhiên 10-14 từ"
-  }
+  { "layout": "big_stat", "stat": "80%", "title": "Tiêu đề hook ≤40 ký tự", "accent": "từ nhấn", "note": "1 dòng giải thích ≤60 ký tự", "keywords": ["TỪ KHÓA 1", "TỪ KHÓA 2"], "duration": 4.5, "voice": "Lời đọc 10-13 từ" },
+  { "layout": "before_after", "title": "Tiêu đề ≤40 kt", "accent": "từ nhấn", "beforeLabel": "TRƯỚC", "beforeText": "≤60 kt", "afterLabel": "SAU", "afterText": "≤60 kt", "duration": 5.5, "voice": "Lời đọc" },
+  { "layout": "chat_prompt", "title": "Tiêu đề ≤40 kt", "accent": "từ nhấn", "chatHeader": "PROMPT DÙNG NGAY", "prompt": "Câu prompt có [biến] để copy ngay", "duration": 6.5, "voice": "Lời đọc" },
+  { "layout": "checklist", "title": "Tiêu đề ≤40 kt", "accent": "từ nhấn", "items": ["Mục 1", "Mục 2", "Mục 3"], "duration": 5.0, "voice": "Lời đọc" },
+  { "layout": "closing_quote", "title": "1 câu chốt mạnh ≤35 kt", "accent": "từ nhấn", "duration": 4.0, "voice": "Câu chốt + Theo dõi để xem phần 2..." }
 ]
-Chủ đề: [ĐIỀN CHỦ ĐỀ CỦA BẠN VÀO ĐÂY]`;
+Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
     const ok = await copyTextWithFallback(promptText);
-    showToast(ok ? 'Đã copy Prompt chuẩn v7!' : 'Không tự copy được — hãy cấp quyền.');
+    showToast(ok ? 'Đã copy Prompt chuẩn v8!' : 'Không tự copy được.');
   });
+
+  const btnMic = document.getElementById('btnRecordMic');
+  if (btnMic) btnMic.addEventListener('click', toggleMicRecording);
 
   const audioInput = document.getElementById('audioFileInput');
   if (audioInput) audioInput.addEventListener('change', e => {
@@ -3688,16 +3310,16 @@ Chủ đề: [ĐIỀN CHỦ ĐỀ CỦA BẠN VÀO ĐÂY]`;
   });
 
   initThreeStage();
-  try { loadPreset('workslop_ai'); } catch (e) { reportError(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
+  try { loadPreset('prompt_formula'); } catch (e) { setExportStatus(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => { activeSceneKey = ''; }).catch(() => {});
   }
 
-  window.addEventListener('error', e => reportError(`⚠️ Lỗi JS: ${e.message || 'Không rõ'}`));
+  window.addEventListener('error', e => setExportStatus(`⚠️ Lỗi JS: ${e.message || 'Không rõ'}`));
   window.addEventListener('unhandledrejection', e => {
     const reason = e.reason && e.reason.message ? e.reason.message : String(e.reason || 'Lỗi tác vụ');
-    reportError(`⚠️ Lỗi tác vụ: ${reason}`);
+    setExportStatus(`⚠️ Lỗi tác vụ: ${reason}`);
   });
 
   state.rafId = requestAnimationFrame(animationLoop);
