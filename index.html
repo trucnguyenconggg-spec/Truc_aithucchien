@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#030712" />
-  <title>Reels Studio 3D v9 — Smooth Motion &amp; Visual Graphics</title>
+  <title>Reels Studio 3D v9.1 — Safe-Zone &amp; Flexible CTA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=9.1" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -19,7 +19,7 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v9</span></h1>
+          <h1>REELS STUDIO <span>3D v9.1</span></h1>
           <p>Biểu đồ • Tăng trưởng • Nhánh cây • Không giới hạn cảnh • MP4 Chuẩn</p>
         </div>
       </div>
@@ -95,18 +95,27 @@
 
           <div class="card">
             <div class="card-head">
-              <h2>Series &amp; CTA cuối video</h2>
+              <h2>Series &amp; CTA cuối video (tự do sửa)</h2>
               <span id="durationWarnBadge" class="mini-badge">0.0s</span>
             </div>
-            <div class="series-grid">
+            <div class="cta-quick-row">
+              <button class="btn btn-xs btn-ghost cta-preset-btn" data-cta-label="BÌNH LUẬN NGAY:" data-cta-body="Mẹo AI bạn muốn tôi làm tiếp theo" type="button">💬 Kêu gọi Comment</button>
+              <button class="btn btn-xs btn-ghost cta-preset-btn" data-cta-label="THEO DÕI XEM PHẦN 2:" data-cta-body="Cách ép AI không bịa số liệu" type="button">➕ Hẹn Phần 2</button>
+              <button class="btn btn-xs btn-ghost cta-preset-btn" data-cta-label="LƯU VIDEO NÀY:" data-cta-body="Để áp dụng ngay khi cần" type="button">💾 Kêu gọi Lưu</button>
+            </div>
+            <div class="series-grid" style="margin-bottom:8px;">
               <div>
-                <label class="field-lbl" for="seriesTagInput">Tên Series (để trống nếu không cần)</label>
+                <label class="field-lbl" for="seriesTagInput">Tên Series (để trống nếu ẩn)</label>
                 <input type="text" id="seriesTagInput" value="Mẹo AI #1" maxlength="28" />
               </div>
               <div>
-                <label class="field-lbl" for="nextTopicInput">Phần tiếp theo (CTA cảnh cuối)</label>
-                <input type="text" id="nextTopicInput" value="Cách ép AI không bịa số liệu" maxlength="55" />
+                <label class="field-lbl" for="ctaLabelInput">Dòng tiêu đề CTA (để trống nếu ẩn)</label>
+                <input type="text" id="ctaLabelInput" value="BÌNH LUẬN NGAY:" maxlength="36" />
               </div>
+            </div>
+            <div>
+              <label class="field-lbl" for="nextTopicInput">Nội dung CTA chính (tự co giãn gọn khung an toàn)</label>
+              <input type="text" id="nextTopicInput" value="Mẹo AI bạn muốn tôi làm tiếp theo" maxlength="68" />
             </div>
           </div>
 
@@ -240,6 +249,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=9.1"></script>
 </body>
 </html>

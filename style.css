@@ -767,3 +767,10 @@ textarea {
   font-size: 0.72rem;
   border-radius: 8px;
 }
+
+.cta-quick-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}

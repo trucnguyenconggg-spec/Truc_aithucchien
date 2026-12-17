@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v9 — Smooth Motion & Visual Graphics Engine
+   REELS STUDIO 3D v9.1 — Safe-Zone Auto-Fit & Flexible CTA
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -127,12 +127,12 @@ const LAYOUT_LABELS = {
 
 // Strict 4-side Safe Zone on 1080x1920 (clears top UI, bottom captions, AND right-side TikTok/Shorts buttons!)
 const SAFE = {
-  left: 72,       // ~6.7%
-  right: 948,     // ~12.2% reserved on right for Like/Comment/Share icons
+  left: 84,       // ~7.8% left clear
+  right: 946,     // ~12.4% right clear for TikTok/Shorts Like/Comment/Share icons
   top: 346,       // 18% top clear
   bottom: 1536,   // 20% bottom clear
-  get width() { return this.right - this.left; },   // 876px
-  get cx() { return (this.left + this.right) / 2; } // 510px
+  get width() { return this.right - this.left; },   // 862px
+  get cx() { return (this.left + this.right) / 2; } // 515px
 };
 
 const PRESETS = {
@@ -147,7 +147,7 @@ const PRESETS = {
         stat: '3X',
         title: 'Tăng 3 lần tốc độ xử lý việc',
         accent: '3 lần',
-        note: 'Không cần học code, chỉ đổi đúng quy trình hỏi AI',
+        note: 'Chỉ cần đổi đúng quy trình hỏi AI',
         voice: 'Tăng gấp ba lần tốc độ xử lý công việc mà không cần biết lập trình.'
       },
       {
@@ -175,7 +175,7 @@ const PRESETS = {
         stat: '3X',
         title: 'Tăng 3 lần tốc độ xử lý việc',
         accent: '3 lần',
-        note: 'Không cần học code, chỉ đổi đúng quy trình hỏi AI',
+        note: 'Chỉ cần đổi đúng quy trình hỏi AI',
         duration: 4.5,
         voice: 'Tăng gấp ba lần tốc độ xử lý công việc mà không cần biết lập trình.'
       },
@@ -248,7 +248,7 @@ const PRESETS = {
         stat: '3 BƯỚC',
         title: '3 bước dạy AI viết đúng giọng bạn',
         accent: 'đúng giọng bạn',
-        note: 'Bỏ ngay kiểu văn mẫu ai đọc cũng biết là máy',
+        note: 'Bỏ ngay kiểu văn mẫu rập khuôn',
         voice: 'Chỉ cần ba bước này để dạy AI viết đúng giọng văn của bạn.'
       },
       {
@@ -267,7 +267,7 @@ const PRESETS = {
         stat: '3 BƯỚC',
         title: '3 bước dạy AI viết đúng giọng bạn',
         accent: 'đúng giọng bạn',
-        note: 'Bỏ ngay kiểu văn mẫu ai đọc cũng biết là máy',
+        note: 'Bỏ ngay kiểu văn mẫu rập khuôn',
         duration: 4.5,
         voice: 'Chỉ cần ba bước này để dạy AI viết đúng giọng văn của bạn.'
       },
@@ -298,9 +298,9 @@ const PRESETS = {
         title: 'Rà nhanh 30 giây trước khi đăng',
         accent: '30 giây',
         items: [
-          'Đọc thành tiếng xem có gượng không',
+          'Đọc thành tiếng rà nhịp câu',
           'Cắt gọn câu mở bài dài dòng',
-          'Thêm 1 ví dụ thật từ trải nghiệm'
+          'Thêm 1 ví dụ thật của bạn'
         ],
         duration: 5.5,
         voice: 'Trước khi đăng, rà nhanh ba mươi giây: đọc thành tiếng, cắt câu mở bài dài và thêm một ví dụ thật.'
@@ -353,7 +353,8 @@ const PRESETS = {
 const state = {
   theme: 'cyan',
   seriesTag: 'Mẹo AI #1',
-  nextTopic: 'Cách ép AI không bịa số liệu',
+  ctaLabel: 'BÌNH LUẬN NGAY:',
+  nextTopic: 'Mẹo AI bạn muốn tôi làm tiếp theo',
   hookVariants: [],
   activeHookIdx: 0,
   scenes: [],
@@ -484,6 +485,17 @@ function wrapLines(c, text, maxWidth) {
   });
   return all;
 }
+function fitLinesToBox(c, text, maxWidth, maxLines, startSize, minSize, weight = 800, family = '"Be Vietnam Pro", sans-serif') {
+  let size = startSize;
+  c.font = `${weight} ${size}px ${family}`;
+  let lines = wrapLines(c, text, maxWidth);
+  while (size > minSize && (lines.length > maxLines || lines.some(ln => c.measureText(ln).width > maxWidth))) {
+    size -= 2;
+    c.font = `${weight} ${size}px ${family}`;
+    lines = wrapLines(c, text, maxWidth);
+  }
+  return { size, lines: lines.slice(0, maxLines) };
+}
 function slugify(str) {
   return String(str || 'reels')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -512,7 +524,7 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v9 Sẵn sàng';
+    el.textContent = '3D Smooth v9.1 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
     el.textContent = '2D Smooth Mode';
@@ -767,7 +779,8 @@ function runPreExportAudit() {
       }
     }
 
-    if (sc.layout === 'closing_quote' && sc.voice) {
+    // Only check Part 2 mismatch if user chose a "PHẦN 2" CTA header
+    if (sc.layout === 'closing_quote' && sc.voice && /phần\s*(?:2|tiếp)/i.test(state.ctaLabel || '')) {
       const mP2 = sc.voice.match(/phần\s*(?:2|hai|tiếp theo)\s*[:,-]?\s*(.+)/i);
       if (mP2 && mP2[1]) {
         const vp2 = mP2[1].toLowerCase().replace(/[.,!?]+$/, '').trim();
@@ -775,7 +788,7 @@ function runPreExportAudit() {
         const vWords = vp2.split(/\s+/).filter(w => w.length > 2);
         const overlap = vWords.filter(w => uiP2.includes(w)).length;
         if (vWords.length >= 3 && overlap / vWords.length < 0.35) {
-          errors.push(`${tag} — LỆCH CTA PHẦN TIẾP: Hình ghi "${state.nextTopic}" nhưng thoại nói "${mP2[1].trim()}".`);
+          warnings.push(`${tag} — Gợi ý đồng bộ CTA: Hình ghi "${state.nextTopic}" còn thoại nhắc "${mP2[1].trim()}".`);
         }
       }
     }
@@ -1581,10 +1594,10 @@ function drawBigStatForeground(g, sc, th, p, elapsedSec, px, py) {
     displayStat = `${sign}${formatted}${suffix}`;
   }
 
-  let fSize = 210;
+  let fSize = 196;
   g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
-  while (g.measureText(displayStat).width > SAFE.width - 60 && fSize > 92) {
-    fSize -= 10;
+  while (g.measureText(displayStat).width > SAFE.width - 90 && fSize > 84) {
+    fSize -= 8;
     g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
   }
   const numGrad = g.createLinearGradient(0, -170, 0, 90);
@@ -1602,13 +1615,15 @@ function drawBigStatForeground(g, sc, th, p, elapsedSec, px, py) {
   drawRoundRect(g, -80, 126, 160, 7, 4); g.fill();
 
   // Explanation line (reveals snappily across 12%..62% so it finishes clearly while voice is speaking!)
-  const shownNote = revealWordsByProgress(sc.note || sc.title || '', 0.12, 0.62, p);
+  const fullNote = (sc.note || sc.title || '').trim();
+  const shownNote = revealWordsByProgress(fullNote, 0.12, 0.62, p);
   if (shownNote) {
-    g.font = '800 46px "Be Vietnam Pro", sans-serif';
+    const fitted = fitLinesToBox(g, fullNote, SAFE.width - 72, 2, 44, 30, 800);
+    g.font = `800 ${fitted.size}px "Be Vietnam Pro", sans-serif`;
+    const lines = wrapLines(g, shownNote, SAFE.width - 72).slice(0, 2);
     g.fillStyle = '#ffffff';
     g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 14;
-    const lines = wrapLines(g, shownNote, SAFE.width - 36).slice(0, 3);
-    lines.forEach((ln, i) => g.fillText(ln, 0, 212 + i * 62));
+    lines.forEach((ln, i) => g.fillText(ln, 0, 206 + i * (fitted.size + 14)));
     g.shadowBlur = 0;
   }
   g.restore();
@@ -2096,12 +2111,16 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
       g.fillText(`${idx + 1}`, ccx, ccy + 1);
     }
 
-    // Bold readable text
-    g.font = '800 38px "Be Vietnam Pro", sans-serif';
+    // Auto-fitted bold key-point text (never overflows card!)
+    const fitted = fitLinesToBox(g, txt, rowW - 156, 2, 36, 26, 800);
+    g.font = `800 ${fitted.size}px "Be Vietnam Pro", sans-serif`;
     g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    const lines = wrapLines(g, txt, rowW - 148).slice(0, 2);
-    if (lines.length === 1) g.fillText(lines[0], -rowW / 2 + 122, 2);
-    else { g.fillText(lines[0], -rowW / 2 + 122, -20); g.fillText(lines[1], -rowW / 2 + 122, 24); }
+    if (fitted.lines.length === 1) g.fillText(fitted.lines[0], -rowW / 2 + 118, 2);
+    else {
+      const half = Math.round(fitted.size * 0.62);
+      g.fillText(fitted.lines[0], -rowW / 2 + 118, -half);
+      g.fillText(fitted.lines[1], -rowW / 2 + 118, half);
+    }
     g.restore();
   });
 }
@@ -2113,16 +2132,18 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py) {
   const quoteStr = revealWordsByProgress(fullQuote, 0.0, 0.36, p) || fullQuote.split(/\s+/)[0];
   const accent = (sc.accent || '').trim();
 
-  // Quote appears IMMEDIATELY (no blank screen at start of scene!)
+  // Quote appears IMMEDIATELY & auto-fits strictly inside safe zone!
   g.save();
-  g.font = '900 66px "Be Vietnam Pro", sans-serif';
+  const qFit = fitLinesToBox(g, fullQuote, SAFE.width - 56, 3, 62, 38, 900);
+  g.font = `900 ${qFit.size}px "Be Vietnam Pro", sans-serif`;
   g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 22;
   g.textBaseline = 'alphabetic';
-  const qLines = wrapLines(g, quoteStr, SAFE.width - 24).slice(0, 3);
-  const startY = 760 - (qLines.length - 1) * 34 + py;
+  const qLines = wrapLines(g, quoteStr, SAFE.width - 56).slice(0, 3);
+  const lineStep = qFit.size + 18;
+  const startY = 760 - (qLines.length - 1) * (lineStep * 0.42) + py;
 
   qLines.forEach((ln, idx) => {
-    const ly = startY + idx * 84;
+    const ly = startY + idx * lineStep;
     if (accent && ln.toLowerCase().includes(accent.toLowerCase())) {
       const pos = ln.toLowerCase().indexOf(accent.toLowerCase());
       const b = ln.slice(0, pos), m = ln.slice(pos, pos + accent.length), a = ln.slice(pos + accent.length);
@@ -2137,12 +2158,17 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py) {
   });
   g.restore();
 
-  // Next Episode CTA Card (pops in at 40% synced with "Theo dõi để xem phần 2...")
+  // Flexible CTA Card (Comment / Follow / Save — fully customizable, auto-fits cleanly!)
   const ctaIn = easeOutBack(clamp01((p - 0.40) * 5.2));
-  if (ctaIn > 0.01) {
+  const ctaBody = (state.nextTopic || '').trim();
+  const ctaHdr = (state.ctaLabel || '').trim().toUpperCase();
+  if (ctaIn > 0.01 && (ctaBody || ctaHdr)) {
     if (state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
-    const nextTopic = (state.nextTopic || 'Mẹo tiếp theo').trim();
-    const boxW = SAFE.width - 30, boxH = 166;
+    const boxW = SAFE.width - 40;
+    const tFit = fitLinesToBox(g, ctaBody || ctaHdr, boxW - 64, 2, 36, 24, 900);
+    const hasBoth = Boolean(ctaHdr && ctaBody);
+    const boxH = hasBoth ? (tFit.lines.length > 1 ? 184 : 152) : 128;
+
     g.save();
     g.translate(cx, 1140 + py);
     g.scale(0.86 + ctaIn * 0.14, 0.86 + ctaIn * 0.14);
@@ -2150,13 +2176,22 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py) {
     cGrad.addColorStop(0, th.deep); cGrad.addColorStop(1, th.primary);
     drawGlassCard(g, -boxW / 2, -boxH / 2, boxW, boxH, 28, cGrad, 'rgba(255,255,255,0.65)', 3.5, th.primary);
 
-    g.font = '800 26px "Be Vietnam Pro", sans-serif';
-    g.fillStyle = 'rgba(255,255,255,0.92)'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('THEO DÕI ĐỂ XEM PHẦN TIẾP THEO:', 0, -34);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (hasBoth) {
+      g.font = '800 24px "Be Vietnam Pro", sans-serif';
+      g.fillStyle = 'rgba(255,255,255,0.90)';
+      g.fillText(ctaHdr, 0, -boxH / 2 + 40);
 
-    g.font = '900 38px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff';
-    const tLines = wrapLines(g, nextTopic, boxW - 54).slice(0, 2);
-    tLines.forEach((ln, i) => g.fillText(ln, 0, (tLines.length === 1 ? 26 : 16) + i * 44));
+      g.font = `900 ${tFit.size}px "Be Vietnam Pro", sans-serif`;
+      g.fillStyle = '#ffffff';
+      const baseY = tFit.lines.length === 1 ? 22 : 4;
+      tFit.lines.forEach((ln, i) => g.fillText(ln, 0, baseY + i * (tFit.size + 10)));
+    } else {
+      g.font = `900 ${tFit.size}px "Be Vietnam Pro", sans-serif`;
+      g.fillStyle = '#ffffff';
+      const startLineY = tFit.lines.length === 1 ? 2 : -(tFit.size * 0.55);
+      tFit.lines.forEach((ln, i) => g.fillText(ln, 0, startLineY + i * (tFit.size + 10)));
+    }
     g.restore();
   }
 }
@@ -3221,8 +3256,23 @@ function bootApp() {
   const sInp = document.getElementById('seriesTagInput');
   if (sInp) sInp.addEventListener('input', e => { state.seriesTag = e.target.value; });
 
+  const ctaLblInp = document.getElementById('ctaLabelInput');
+  if (ctaLblInp) ctaLblInp.addEventListener('input', e => { state.ctaLabel = e.target.value; });
+
   const nInp = document.getElementById('nextTopicInput');
   if (nInp) nInp.addEventListener('input', e => { state.nextTopic = e.target.value; });
+
+  document.querySelectorAll('.cta-preset-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const b = e.currentTarget;
+      state.ctaLabel = b.dataset.ctaLabel || '';
+      state.nextTopic = b.dataset.ctaBody || '';
+      if (ctaLblInp) ctaLblInp.value = state.ctaLabel;
+      if (nInp) nInp.value = state.nextTopic;
+      saveDraftSafe();
+      showToast(`Đã đổi CTA: ${state.ctaLabel}`);
+    });
+  });
 
   const chkClean = document.getElementById('chkCleanNoWatermark');
   const wmRow = document.getElementById('optionalWatermarkRow');
@@ -3304,7 +3354,7 @@ function bootApp() {
 
   const btnCopyPrompt = document.getElementById('btnCopyPrompt');
   if (btnCopyPrompt) btnCopyPrompt.addEventListener('click', async () => {
-    const promptText = `Hãy viết kịch bản video ngắn hoặc dài (tùy ý 5–20 cảnh cho video 25s đến 2 phút) theo đúng mảng JSON sau. Xoay vòng đa dạng 8 kiểu đồ họa và KHÔNG lặp 2 cảnh liền kề: big_stat, bar_chart, growth_line, tree_branch, before_after, chat_prompt, checklist, closing_quote.
+    const promptText = `Hãy viết kịch bản video ngắn hoặc dài (tùy ý 5–20 cảnh cho video 25s đến 2 phút) theo đúng mảng JSON sau. QUY TẮC CHỮ TINH GỌN: Chữ hiện trên hình CHỈ ghi ý chính 3–6 từ (tiêu đề ≤ 32 ký tự, mỗi mục checklist/nhánh ≤ 36 ký tự), tuyệt đối không chép lại cả câu thoại dài lên màn hình; câu thoại đầy đủ để trong trường voice. Xoay vòng đa dạng 8 kiểu đồ họa và KHÔNG lặp 2 cảnh liền kề: big_stat, bar_chart, growth_line, tree_branch, before_after, chat_prompt, checklist, closing_quote.
 Ví dụ từng kiểu:
 - big_stat: { "layout": "big_stat", "stat": "3X", "title": "Tiêu đề ngắn", "accent": "từ nhấn", "note": "1 dòng giải thích", "voice": "Lời đọc" }
 - bar_chart: { "layout": "bar_chart", "title": "Tiêu đề", "chartData": [{"label":"Cũ","value":120,"unit":"p"},{"label":"Mới","value":20,"unit":"p"}], "voice": "Lời đọc" }
@@ -3363,12 +3413,13 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
       localStorage.setItem('rs3d_v9_draft', JSON.stringify({
         theme: state.theme,
         seriesTag: state.seriesTag,
+        ctaLabel: state.ctaLabel,
         nextTopic: state.nextTopic,
         scriptRaw: document.getElementById('scriptInput')?.value || ''
       }));
     } catch (e) {}
   }
-  ['seriesTagInput', 'nextTopicInput', 'scriptInput'].forEach(id => {
+  ['seriesTagInput', 'ctaLabelInput', 'nextTopicInput', 'scriptInput'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', saveDraftSafe);
   });
@@ -3387,6 +3438,7 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
           updateThreeTheme(d.theme);
         }
         if (d.seriesTag !== undefined) { state.seriesTag = d.seriesTag; if (sInp) sInp.value = d.seriesTag; }
+        if (d.ctaLabel !== undefined) { state.ctaLabel = d.ctaLabel; if (ctaLblInp) ctaLblInp.value = d.ctaLabel; }
         if (d.nextTopic !== undefined) { state.nextTopic = d.nextTopic; if (nInp) nInp.value = d.nextTopic; }
         const scInp = document.getElementById('scriptInput');
         if (scInp) scInp.value = d.scriptRaw;
