@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v9.4 — Safe-Zone Auto-Fit & Flexible CTA
+   REELS STUDIO 3D v9.5 — Safe-Zone Auto-Fit & Flexible CTA
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -389,7 +389,17 @@ const state = {
   webglReady: false,
   webglLost: false,
   renderErrorShown: false,
-  fallbackParticles: []
+  fallbackParticles: [],
+  tapSync: {
+    active: false,
+    mode: 'items', // 'items' | 'scenes'
+    plan: [],
+    cursor: 0,
+    liveSceneIdx: 0,
+    liveSceneStartSec: 0,
+    recordedStarts: [],
+    recordedCues: {}
+  }
 };
 
 let compositeCanvas = null;
@@ -532,6 +542,244 @@ function getGraphicPace() {
   const v = sel ? parseFloat(sel.value) : 1.0;
   return Number.isFinite(v) && v >= 0.5 && v <= 1.6 ? v : 1.0;
 }
+
+// Split Hook note into 2 visual beats (e.g. "Lỗi không nằm ở câu lệnh, mà ở thiếu bối cảnh")
+function splitHookNote(noteText) {
+  const raw = String(noteText || '').trim();
+  if (!raw) return { beat2: '', beat3: '' };
+  const parts = raw.split(/,\s+|\s+[—–-]\s+|\.\s+/).map(s => s.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return { beat2: parts[0], beat3: parts.slice(1).join(', ') };
+  }
+  return { beat2: raw, beat3: '' };
+}
+
+// Unified sub-item reveal timing: supports Live Tap-to-Sync exact timestamps AND automatic pace!
+function getSubCueProgress(sc, cueIdx, defaultStartP, currentP, sceneElapsedSec, animDur = 0.36, isGhost = false) {
+  if (isGhost) return 1.0;
+  if (!state.isPlaying && currentP >= 0.25) return 1.0;
+
+  // During active Tap-to-Sync in 'items' mode, hide sub-items until tapped!
+  if (state.tapSync.active && state.tapSync.mode === 'items') {
+    const recArr = state.tapSync.recordedCues[state.tapSync.liveSceneIdx];
+    if (recArr && typeof recArr[cueIdx] === 'number') {
+      return clamp01((sceneElapsedSec - recArr[cueIdx]) / animDur);
+    }
+    return 0;
+  }
+
+  // Recorded manual cues -> 100% millisecond-exact voice sync!
+  if (Array.isArray(sc.cues) && typeof sc.cues[cueIdx] === 'number') {
+    const dt = sceneElapsedSec - sc.cues[cueIdx];
+    if (dt < 0) return 0;
+    return clamp01(dt / animDur);
+  }
+
+  // Fallback automatic timing scaled by Graphic Pace selector
+  const startP = Math.min(0.86, defaultStartP * getGraphicPace());
+  if (currentP < startP) return 0;
+  const durP = Math.max(0.05, animDur / Math.max(1.2, sc.duration || 5.0));
+  return clamp01((currentP - startP) / durP);
+}
+
+function getPromptDisplayLines(sc) {
+  const mCtx = ctx || makeCanvas(1080, 1920).getContext('2d');
+  const fullPrompt = (sc.prompt || sc.voice || '').trim();
+  const boxW = SAFE.width - 12;
+  return fitLinesToBox(mCtx, fullPrompt, boxW - 112, 6, 35, 24, 700, '"Be Vietnam Pro", sans-serif', false);
+}
+
+// Build ordered cue list for Live Tap-to-Sync
+function buildTapSyncPlan(mode) {
+  const plan = [];
+  state.scenes.forEach((sc, idx) => {
+    if (idx > 0) {
+      plan.push({
+        type: 'scene',
+        sceneIdx: idx,
+        label: `Cảnh #${idx + 1}: ${smartClauseTrim(sc.title || sc.voice, 32)}`
+      });
+    }
+    if (mode !== 'items') return;
+
+    if (sc.layout === 'big_stat') {
+      const { beat2, beat3 } = splitHookNote(sc.note || '');
+      if (beat2) plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 0, label: `Hook Ý 1: ${smartClauseTrim(beat2, 30)}` });
+      if (beat3 || idx === 0) plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 1, label: `Hook Ý 2: ${smartClauseTrim(beat3 || 'Mở nút tò mò', 30)}` });
+    } else if (sc.layout === 'before_after') {
+      plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 0, label: `Thẻ SAU: ${smartClauseTrim(sc.afterLabel || sc.afterText, 30)}` });
+    } else if (sc.layout === 'bar_chart') {
+      const cnt = Math.min(4, (sc.chartData || []).length || 3);
+      for (let k = 1; k < cnt; k++) {
+        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k - 1, label: `Cột #${k + 1}: ${sc.chartData[k]?.label || ''}` });
+      }
+    } else if (sc.layout === 'growth_line') {
+      const cnt = Math.min(5, (sc.chartData || []).length || 4);
+      for (let k = 1; k < cnt; k++) {
+        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k - 1, label: `Mốc #${k + 1}: ${sc.chartData[k]?.label || ''}` });
+      }
+    } else if (sc.layout === 'tree_branch') {
+      const brs = (sc.branches || []).slice(0, 4);
+      brs.forEach((b, k) => {
+        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k, label: `Nhánh #${k + 1}: ${smartClauseTrim(b.title, 26)}` });
+      });
+    } else if (sc.layout === 'chat_prompt') {
+      const pFit = getPromptDisplayLines(sc);
+      for (let k = 1; k < pFit.lines.length; k++) {
+        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k - 1, label: `Dòng #${k + 1}: ${smartClauseTrim(pFit.lines[k], 28)}` });
+      }
+    } else if (sc.layout === 'checklist') {
+      const its = (sc.items || []).slice(0, 4);
+      its.forEach((it, k) => {
+        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k, label: `Mục #${k + 1}: ${smartClauseTrim(it, 28)}` });
+      });
+    } else if (sc.layout === 'closing_quote') {
+      plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 0, label: `Bật CTA: ${smartClauseTrim(state.ctaLabel || state.nextTopic, 28)}` });
+    }
+  });
+  return plan;
+}
+
+function updateTapSyncUi() {
+  const bigBtn = document.getElementById('btnTapCueNow');
+  const metaEl = document.getElementById('tapCueMeta');
+  const promptEl = document.getElementById('tapCuePrompt');
+  const statusEl = document.getElementById('tapSyncStatus');
+  const clearBtn = document.getElementById('btnClearTapCues');
+  const hasCues = state.scenes.some(s => Array.isArray(s.cues) && s.cues.length > 0);
+  if (clearBtn) clearBtn.classList.toggle('hidden', !hasCues && !state.tapSync.active);
+
+  if (!state.tapSync.active) {
+    if (bigBtn) bigBtn.classList.add('hidden');
+    if (statusEl) {
+      statusEl.innerHTML = hasCues
+        ? '✅ <b>Đã khóa mốc chạm thủ công!</b> Hình &amp; ý sẽ bật đúng khớp giọng đọc.'
+        : 'Mẹo: Nạp audio rồi bấm <b>🎯 Chạm khớp từng ý</b> để bật từng nhánh/thẻ đúng khớp lời nói 100%.';
+    }
+    return;
+  }
+
+  if (bigBtn) bigBtn.classList.remove('hidden');
+  const cur = state.tapSync.plan[state.tapSync.cursor];
+  if (cur) {
+    if (metaEl) metaEl.textContent = `Mốc ${state.tapSync.cursor + 1} / ${state.tapSync.plan.length} • ${formatTime(state.currentTime)}`;
+    if (promptEl) promptEl.textContent = `👆 CHẠM KHI NGHE: ${cur.label}`;
+    if (statusEl) statusEl.textContent = 'Nghe giọng đọc → chạm nút cam (hoặc phím Space) đúng lúc tới ý trên.';
+  } else {
+    if (metaEl) metaEl.textContent = `Đã xong toàn bộ mốc!`;
+    if (promptEl) promptEl.textContent = `✅ Đợi hết giọng hoặc bấm để lưu ngay`;
+  }
+}
+
+function startTapSync(mode) {
+  if (!state.scenes.length) return showToast('Chưa có kịch bản để khớp nhịp!');
+  const plan = buildTapSyncPlan(mode);
+  if (!plan.length) return showToast('Kịch bản quá ngắn để khớp nhịp!');
+  state.tapSync = {
+    active: true,
+    mode,
+    plan,
+    cursor: 0,
+    liveSceneIdx: 0,
+    liveSceneStartSec: 0,
+    recordedStarts: [0],
+    recordedCues: {}
+  };
+  startPlayback(null, true);
+  updateTapSyncUi();
+  showToast('Bắt đầu nghe & chạm khớp nhịp (có thể bấm phím Space)!');
+}
+
+function recordNextTapCue() {
+  if (!state.tapSync.active) return;
+  const tNow = Math.max(0.1, state.currentTime);
+  const cur = state.tapSync.plan[state.tapSync.cursor];
+  if (!cur) {
+    finishTapSync(true);
+    return;
+  }
+
+  if (cur.type === 'scene') {
+    state.tapSync.liveSceneIdx = cur.sceneIdx;
+    state.tapSync.liveSceneStartSec = tNow;
+    state.tapSync.recordedStarts[cur.sceneIdx] = tNow;
+    state.activeSceneIdx = cur.sceneIdx;
+    state.lastTriggeredScene = cur.sceneIdx;
+    state.lastPopStep = -1;
+    triggerSceneCameraCut(cur.sceneIdx);
+    playSfx('whoosh');
+  } else if (cur.type === 'cue') {
+    const relSec = Math.max(0, tNow - state.tapSync.liveSceneStartSec);
+    if (!state.tapSync.recordedCues[cur.sceneIdx]) state.tapSync.recordedCues[cur.sceneIdx] = [];
+    state.tapSync.recordedCues[cur.sceneIdx][cur.cueIdx] = +relSec.toFixed(2);
+    playSfx('pop');
+  }
+
+  state.tapSync.cursor++;
+  updateTapSyncUi();
+}
+
+function finishTapSync(applyResults = true) {
+  if (!state.tapSync.active) return;
+  const ts = state.tapSync;
+  const totalAudioSec = state.audioBuffer
+    ? (state.audioBuffer.duration / Math.max(0.7, state.playbackRate))
+    : Math.max(state.totalDuration, state.currentTime + 2.0);
+
+  if (applyResults && ts.cursor > 0) {
+    // Fill any remaining untapped scene starts proportionally to the end
+    const starts = ts.recordedStarts.slice();
+    starts[0] = 0;
+    let lastKnownIdx = 0;
+    for (let i = 1; i < state.scenes.length; i++) {
+      if (typeof starts[i] === 'number' && starts[i] > starts[lastKnownIdx]) {
+        lastKnownIdx = i;
+      } else {
+        const remScenes = state.scenes.length - lastKnownIdx;
+        const remTime = Math.max(1.5 * remScenes, totalAudioSec - starts[lastKnownIdx]);
+        const step = remTime / remScenes;
+        for (let j = lastKnownIdx + 1; j < state.scenes.length; j++) {
+          starts[j] = starts[lastKnownIdx] + step * (j - lastKnownIdx);
+        }
+        break;
+      }
+    }
+
+    for (let i = 0; i < state.scenes.length; i++) {
+      const sStart = starts[i] || 0;
+      const sEnd = (i < state.scenes.length - 1) ? (starts[i + 1] || totalAudioSec) : Math.max(totalAudioSec, sStart + 1.5);
+      state.scenes[i].duration = Math.max(1.2, +(sEnd - sStart).toFixed(2));
+      if (ts.mode === 'items' && Array.isArray(ts.recordedCues[i]) && ts.recordedCues[i].length) {
+        state.scenes[i].cues = ts.recordedCues[i].slice();
+      } else if (ts.mode === 'scenes') {
+        state.scenes[i].cues = null;
+      }
+    }
+    recalcTimeline();
+    renderSceneEditorList();
+    if (typeof window.__rsSaveDraft === 'function') window.__rsSaveDraft();
+    showToast(`✅ Đã lưu chuẩn ${ts.cursor} mốc khớp theo giọng đọc!`);
+  }
+
+  state.tapSync.active = false;
+  stopPlayback();
+  resetPlaybackView();
+  updateTapSyncUi();
+}
+
+function clearTapSyncCues() {
+  if (state.tapSync.active) finishTapSync(false);
+  state.scenes.forEach(s => { s.cues = null; });
+  if (state.audioBuffer) {
+    if (!autoSyncScenesBySilence(state.audioBuffer, getSelectedSpeed())) {
+      syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
+    }
+  }
+  renderSceneEditorList();
+  updateTapSyncUi();
+  if (typeof window.__rsSaveDraft === 'function') window.__rsSaveDraft();
+  showToast('Đã xóa mốc chạm thủ công — quay về nhịp tự động.');
+}
 function setExportStatus(msg) {
   const el = document.getElementById('exportStatus');
   if (el) el.textContent = msg;
@@ -550,10 +798,10 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v9.4 Sẵn sàng';
+    el.textContent = '3D Smooth v9.5 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = '3D Perspective v9.4';
+    el.textContent = '3D Perspective v9.5';
   }
 }
 function showToast(msg) {
@@ -1597,80 +1845,199 @@ function drawRealMediaForeground(g, sc, th, p, contentTop, px, py) {
   g.restore();
 }
 
-// 1. BIG STAT — Animated Counting Number + Glowing Gauge Ring + Crisp Explanation
-function drawBigStatForeground(g, sc, th, p, elapsedSec, px, py) {
-  const isHook = state.activeSceneIdx === 0;
-  const slam = easeOutBack(clamp01(p * (isHook ? 4.5 : 5.5)));
+// 1. BIG STAT — Viral 3-Beat Kinetic Visual Hook (Floating Chips + Dual Tech Reticle + Punch + Reveal!)
+function drawBigStatForeground(g, sc, scIdx, th, p, elapsedSec, px, py, sceneElapsedSec, isGhost) {
+  const isHook = scIdx === 0;
+  const slam = easeOutBack(clamp01(p * 5.2));
   const cx = SAFE.cx + px;
-  const cy = 835 + py;
 
+  // BEAT 1A: Top Hook Headline Question (visible immediately so viewers read the hook in 0.5s!)
+  const hookTitle = (sc.title || '').trim();
+  const accent = (sc.accent || '').trim();
+  if (hookTitle) {
+    const tFit = fitLinesToBox(g, hookTitle, SAFE.width - 36, 2, 48, 32, 900, '"Be Vietnam Pro", sans-serif', true);
+    g.save();
+    g.font = `900 ${tFit.size}px "Be Vietnam Pro", sans-serif`;
+    g.shadowColor = 'rgba(0,0,0,0.78)'; g.shadowBlur = 18;
+    g.textBaseline = 'alphabetic';
+    tFit.lines.forEach((ln, i) => {
+      const ly = SAFE.top + 138 + i * (tFit.size + 14) + py * 0.35;
+      if (accent && ln.toLowerCase().includes(accent.toLowerCase())) {
+        const pos = ln.toLowerCase().indexOf(accent.toLowerCase());
+        const b = ln.slice(0, pos), m = ln.slice(pos, pos + accent.length), a = ln.slice(pos + accent.length);
+        let tx = cx - g.measureText(ln).width / 2;
+        g.textAlign = 'left';
+        g.fillStyle = '#ffffff'; g.fillText(b, tx, ly); tx += g.measureText(b).width;
+        g.fillStyle = th.primary; g.fillText(m, tx, ly); tx += g.measureText(m).width;
+        g.fillStyle = '#ffffff'; g.fillText(a, tx, ly);
+      } else {
+        g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.fillText(ln, cx, ly);
+      }
+    });
+    g.restore();
+  }
+
+  // BEAT 1B: Contextual Floating Mini-Cards drifting behind the hero reticle (breaks flat slide look!)
+  const isProblemHook = /nhạt|sai|lỗi|chậm|bẫy|rác|mất|hết|không/i.test(`${sc.title} ${sc.note}`);
+  const chips = sc.hookCards && sc.hookCards.length
+    ? sc.hookCards
+    : (/prompt|lệnh/i.test(`${sc.title} ${sc.voice}`)
+      ? ['Prompt #12', 'Prompt #58', 'Prompt #99']
+      : ['Cách cũ #1', 'Mẫu #2', 'Thử lại #3']);
+
+  const chipSpecs = [
+    { ox: -255, oy: -125, rot: -0.11, d: 0.04 },
+    { ox: 245, oy: -95, rot: 0.10, d: 0.12 },
+    { ox: -230, oy: 95, rot: 0.08, d: 0.18 }
+  ];
+  const centerY = 855 + py;
+  chips.slice(0, 3).forEach((lbl, idx) => {
+    const sp = chipSpecs[idx];
+    const cp = easeOutBack(clamp01((p - sp.d) * 5.0));
+    if (cp <= 0.02) return;
+    const fx = cx + sp.ox * (0.75 + cp * 0.25) + Math.sin(elapsedSec * 1.4 + idx * 2) * 8;
+    const fy = centerY + sp.oy + Math.cos(elapsedSec * 1.2 + idx * 1.7) * 9;
+    g.save();
+    g.translate(fx, fy);
+    g.rotate(sp.rot + Math.sin(elapsedSec * 0.9 + idx) * 0.03);
+    g.scale(0.8 + cp * 0.2, 0.8 + cp * 0.2);
+    g.globalAlpha = 0.78 * cp;
+    drawGlassCard(g, -96, -28, 192, 56, 16, th.cardBg, isProblemHook ? th.mutedBorder : th.cardBorder, 2);
+    g.font = '700 22px "JetBrains Mono", monospace';
+    g.fillStyle = '#cbd5e1'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(lbl, isProblemHook ? -10 : 0, 1);
+    if (isProblemHook) {
+      g.fillStyle = th.primary;
+      g.font = '900 22px "Be Vietnam Pro", sans-serif';
+      g.fillText('✕', 72, 1);
+    }
+    g.restore();
+  });
+
+  // BEAT 1C: Hero Tech Reticle (Dual Counter-Rotating Rings + Tick Marks + Giant Counting Stat)
   g.save();
-  g.translate(cx, cy);
-  g.scale(0.68 + slam * 0.32, 0.68 + slam * 0.32);
+  g.translate(cx, centerY);
+  g.scale(0.72 + slam * 0.28, 0.72 + slam * 0.28);
 
-  // Animated circular progress ring cleanly above note text
-  const ringCy = -82;
-  const ringR = 205;
-  g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 10;
-  g.beginPath(); g.arc(0, ringCy, ringR, 0, Math.PI * 2); g.stroke();
-  const arcSpan = easeOutQuart(clamp01(p * 3.5)) * Math.PI * 1.75;
+  const ringR = 186;
+  // Outer dashed rotating ring
+  g.save();
+  g.rotate(elapsedSec * 0.45);
+  g.strokeStyle = th.primary + '55'; g.lineWidth = 4; g.setLineDash([16, 18]);
+  g.beginPath(); g.arc(0, 0, ringR + 28, 0, Math.PI * 2); g.stroke();
+  g.restore();
+
+  // Inner radial tick marks
+  g.save();
+  g.rotate(-elapsedSec * 0.25);
+  for (let i = 0; i < 24; i++) {
+    const a = (Math.PI * 2 * i) / 24;
+    const isMajor = i % 6 === 0;
+    g.strokeStyle = isMajor ? th.bright : th.primary + '55';
+    g.lineWidth = isMajor ? 4 : 2;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * (ringR - 12), Math.sin(a) * (ringR - 12));
+    g.lineTo(Math.cos(a) * (ringR + (isMajor ? 8 : 0)), Math.sin(a) * (ringR + (isMajor ? 8 : 0)));
+    g.stroke();
+  }
+  g.restore();
+
+  // Main luminous progress arc
+  g.strokeStyle = 'rgba(255,255,255,0.09)'; g.lineWidth = 10;
+  g.beginPath(); g.arc(0, 0, ringR, 0, Math.PI * 2); g.stroke();
+  const arcSpan = easeOutQuart(clamp01(p * 3.8)) * Math.PI * 1.75;
   g.strokeStyle = th.primary; g.lineWidth = 10; g.lineCap = 'round';
-  g.shadowColor = th.primary; g.shadowBlur = 24;
-  g.beginPath(); g.arc(0, ringCy, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + arcSpan); g.stroke();
+  g.shadowColor = th.primary; g.shadowBlur = 26;
+  g.beginPath(); g.arc(0, 0, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + arcSpan); g.stroke();
   g.shadowBlur = 0;
 
-  // Snappy counting number (finishes in first 12% so hook hits immediately!)
-  const rawStat = (sc.stat || '90%').trim().toUpperCase();
+  // Giant counting number
+  const rawStat = (sc.stat || '100+').trim().toUpperCase();
   const numMatch = rawStat.match(/^(-?)(\d+(?:[.,]\d+)?)(.*)$/);
   let displayStat = rawStat;
-  if (numMatch && state.isPlaying && p < 0.14) {
+  if (numMatch && state.isPlaying && !isGhost && p < 0.16) {
     const sign = numMatch[1];
     const targetVal = parseFloat(numMatch[2].replace(',', '.'));
     const suffix = numMatch[3];
-    const curVal = targetVal * easeOutCubic(clamp01(p / 0.14));
+    const curVal = targetVal * easeOutCubic(clamp01(p / 0.16));
     const formatted = Number.isInteger(targetVal) ? Math.round(curVal) : curVal.toFixed(1);
     displayStat = `${sign}${formatted}${suffix}`;
   }
-
-  let fSize = 178;
+  let fSize = 158;
   g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
-  while (g.measureText(displayStat).width > ringR * 1.65 && fSize > 72) {
+  while (g.measureText(displayStat).width > ringR * 1.56 && fSize > 68) {
     fSize -= 6;
     g.font = `900 ${fSize}px "Be Vietnam Pro", sans-serif`;
   }
-  const numGrad = g.createLinearGradient(0, ringCy - 110, 0, ringCy + 110);
+  const numGrad = g.createLinearGradient(0, -90, 0, 90);
   numGrad.addColorStop(0, '#ffffff');
   numGrad.addColorStop(0.55, th.bright);
   numGrad.addColorStop(1, th.primary);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = th.primary; g.shadowBlur = 32;
   g.fillStyle = numGrad;
-  g.fillText(displayStat, 0, ringCy + 4);
+  g.fillText(displayStat, 0, 4);
   g.shadowBlur = 0;
+  g.restore();
 
-  // Clean separator bar safely BELOW the ring
-  g.fillStyle = th.primary;
-  drawRoundRect(g, -72, 168, 144, 6, 3); g.fill();
+  // BEAT 2: Problem / Key-Fact Punch Card (pops at ~30% or exact tapped Cue #0!)
+  const { beat2, beat3 } = splitHookNote(sc.note || '');
+  const b2Prog = getSubCueProgress(sc, 0, 0.28, p, sceneElapsedSec, 0.34, isGhost);
+  if (beat2 && b2Prog > 0.01) {
+    if (!isGhost && b2Prog > 0.2 && state.isPlaying && !state.tapSync.active && state.lastPopStep < 1) {
+      state.lastPopStep = 1; playSfx('pop');
+    }
+    const b2Ease = easeOutBack(b2Prog);
+    const cardW = SAFE.width - 44;
+    const f2 = fitLinesToBox(g, beat2, cardW - 64, 2, 38, 26, 800, '"Be Vietnam Pro", sans-serif', true);
+    const cardH = f2.lines.length > 1 ? 128 : 96;
+    const b2Y = centerY + ringR + 82;
 
-  // Show full concise note immediately in one crisp balanced block (no slow word-by-word lag!)
-  const fullNote = (sc.note || sc.title || '').trim();
-  if (fullNote) {
-    const noteIn = easeOutQuart(clamp01(p * 6.0));
-    const fitted = fitLinesToBox(g, fullNote, SAFE.width - 76, 2, 44, 28, 800, '"Be Vietnam Pro", sans-serif', true);
     g.save();
-    g.globalAlpha = 0.2 + noteIn * 0.8;
-    g.translate(0, (1 - noteIn) * 18);
-    g.font = `800 ${fitted.size}px "Be Vietnam Pro", sans-serif`;
-    g.fillStyle = '#ffffff';
-    g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 14;
-    fitted.lines.forEach((ln, i) => g.fillText(ln, 0, 236 + i * (fitted.size + 14)));
+    g.translate(cx, b2Y + cardH / 2);
+    g.scale(0.84 + b2Ease * 0.16, 0.84 + b2Ease * 0.16);
+    drawGlassCard(g, -cardW / 2, -cardH / 2, cardW, cardH, 22, th.cardBgTop, th.primary, 3.5);
+    // Left glowing accent bar
+    g.fillStyle = th.primary;
+    drawRoundRect(g, -cardW / 2 + 16, -cardH / 2 + 18, 8, cardH - 36, 4); g.fill();
+    g.font = `800 ${f2.size}px "Be Vietnam Pro", sans-serif`;
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const st2 = f2.size + 10;
+    const sy2 = f2.lines.length === 1 ? 2 : -st2 * 0.48;
+    f2.lines.forEach((ln, i) => g.fillText(ln, 6, sy2 + i * st2));
     g.restore();
   }
-  g.restore();
+
+  // BEAT 3: Curiosity-Gap Reveal Pill (pops at ~62% or exact tapped Cue #1 — pulls straight into Scene 2!)
+  const b3Text = beat3 || (isHook ? 'VÌ SAO? XEM NGAY ↓' : '');
+  const b3Prog = getSubCueProgress(sc, 1, 0.62, p, sceneElapsedSec, 0.34, isGhost);
+  if (b3Text && b3Prog > 0.01) {
+    if (!isGhost && b3Prog > 0.2 && state.isPlaying && !state.tapSync.active && state.lastPopStep < 2) {
+      state.lastPopStep = 2; playSfx('chime');
+    }
+    const b3Ease = easeOutBack(b3Prog);
+    const pillMaxW = SAFE.width - 60;
+    const f3 = fitLinesToBox(g, b3Text.toUpperCase(), pillMaxW - 56, 1, 30, 21, 900, '"Be Vietnam Pro", sans-serif', false);
+    g.font = `900 ${f3.size}px "Be Vietnam Pro", sans-serif`;
+    const pillW = Math.min(pillMaxW, Math.max(320, Math.ceil(g.measureText(f3.lines[0] || b3Text).width) + 64));
+    const pillH = 74;
+    const b3Y = Math.min(SAFE.bottom - 52, centerY + ringR + 248);
+
+    g.save();
+    g.translate(cx, b3Y);
+    g.scale(0.84 + b3Ease * 0.16, 0.84 + b3Ease * 0.16);
+    const pGrad = g.createLinearGradient(-pillW / 2, 0, pillW / 2, 0);
+    pGrad.addColorStop(0, th.deep); pGrad.addColorStop(1, th.primary);
+    drawGlassCard(g, -pillW / 2, -pillH / 2, pillW, pillH, 37, pGrad, 'rgba(255,255,255,0.65)', 3, th.primary);
+    g.font = `900 ${f3.size}px "Be Vietnam Pro", sans-serif`;
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(f3.lines[0] || b3Text.toUpperCase(), 0, 2);
+    g.restore();
+  }
 }
 
 // 2. BAR CHART — Animated Vertical Bars with Gridlines, Value Pills & Labels
-function drawBarChartForeground(g, sc, th, p, contentTop, px, py) {
+function drawBarChartForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
   const data = (Array.isArray(sc.chartData) && sc.chartData.length ? sc.chartData : [
     { label: 'Cách cũ', value: 100, unit: 'p' },
     { label: 'Hỏi chung', value: 55, unit: 'p' },
@@ -1704,9 +2071,10 @@ function drawBarChartForeground(g, sc, th, p, contentTop, px, py) {
   const barW = Math.min(138, slotW * 0.56);
 
   data.forEach((d, idx) => {
-    const pace = getGraphicPace();
-    const startAt = Math.min(0.82, (0.06 + idx * (0.58 / count)) * pace);
-    const grow = easeOutQuart(clamp01((p - startAt) * 4.2));
+    const rawGrow = idx === 0
+      ? (isGhost ? 1 : clamp01(p * 4.5))
+      : getSubCueProgress(sc, idx - 1, 0.18 + (idx - 1) * (0.58 / Math.max(1, count - 1)), p, sceneElapsedSec, 0.45, isGhost);
+    const grow = easeOutQuart(rawGrow);
     const val = Math.abs(Number(d.value) || 0);
     const targetH = Math.max(24, (val / maxVal) * (plotH - 28));
     const curH = targetH * grow;
@@ -1714,7 +2082,7 @@ function drawBarChartForeground(g, sc, th, p, contentTop, px, py) {
     const y = plotY + plotH - curH;
     const isBest = idx === count - 1;
 
-    if (grow > 0.15 && state.isPlaying && state.lastPopStep < idx) {
+    if (!isGhost && grow > 0.15 && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
       state.lastPopStep = idx;
       playSfx(isBest ? 'chime' : 'pop');
     }
@@ -1761,7 +2129,7 @@ function drawBarChartForeground(g, sc, th, p, contentTop, px, py) {
 }
 
 // 3. GROWTH LINE — Animated Glowing Curve + Area Fill + Milestone Nodes + Trend Badge
-function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
+function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
   const data = (Array.isArray(sc.chartData) && sc.chartData.length >= 2 ? sc.chartData : [
     { label: 'Bản 1', value: 35, unit: '%' },
     { label: 'Soi lỗi', value: 62, unit: '%' },
@@ -1804,10 +2172,17 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
     d
   }));
 
-  // Progressive line draw across 6%..76% of scene!
-  const drawFrac = easeOutCubic(clamp01((p - 0.05) / Math.min(0.86, 0.68 * getGraphicPace())));
+  // Progressive line draw (follows exact tapped cues if present, otherwise smooth pace!)
   const totalSegs = pts.length - 1;
-  const segFloat = drawFrac * totalSegs;
+  let segFloat = 0;
+  if (isGhost) {
+    segFloat = totalSegs;
+  } else {
+    for (let s = 0; s < totalSegs; s++) {
+      const sp = getSubCueProgress(sc, s, 0.14 + s * (0.62 / Math.max(1, totalSegs)), p, sceneElapsedSec, 0.42, isGhost);
+      segFloat += easeOutCubic(sp);
+    }
+  }
   const fullSegs = Math.floor(segFloat);
   const partial = segFloat - fullSegs;
 
@@ -1847,7 +2222,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
   pts.forEach((pt, idx) => {
     const reached = segFloat >= idx - 0.05;
     if (reached) {
-      if (state.isPlaying && state.lastPopStep < idx) {
+      if (!isGhost && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
         state.lastPopStep = idx;
         playSfx(idx === pts.length - 1 ? 'chime' : 'pop');
       }
@@ -1873,7 +2248,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
 }
 
 // 4. TREE BRANCH — Animated Mindmap / Branching Tree with Smooth Bezier Connectors!
-function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
+function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
   const branches = (Array.isArray(sc.branches) && sc.branches.length ? sc.branches : [
     { title: 'Nhánh 1', sub: 'Vai trò & bối cảnh' },
     { title: 'Nhánh 2', sub: 'Dữ liệu gốc thật' },
@@ -1929,16 +2304,14 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
     g.restore();
   }
 
-  const pace = getGraphicPace();
-  const stepSpan = Math.min(0.76, 0.64 * pace) / Math.max(1, count);
+  const defaultSpan = 0.68 / Math.max(1, count);
   branches.forEach((br, idx) => {
-    const startAt = Math.min(0.82, 0.08 * pace + idx * stepSpan);
-    const prog = clamp01((p - startAt) * 5.2);
+    const prog = getSubCueProgress(sc, idx, 0.08 + idx * defaultSpan, p, sceneElapsedSec, 0.36, isGhost);
     const enter = easeOutBack(prog);
     const cy = startNodeY + idx * (cardH + cardGap) + cardH / 2;
     const topStemY = rootY + rootH + 26;
 
-    if (prog > 0.15 && state.isPlaying && state.lastPopStep < idx) {
+    if (!isGhost && prog > 0.15 && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
       state.lastPopStep = idx;
       playSfx(idx === count - 1 ? 'chime' : 'pop');
     }
@@ -1995,16 +2368,16 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
 }
 
 // 5. BEFORE / AFTER — Unified Theme Harmony
-function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
+function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
   const cardW = SAFE.width - 14;
   const cardH = 264;
   const cx = SAFE.cx + px;
   const topY = contentTop + 42 + py;
   const botY = topY + cardH + 68;
 
-  const topIn = easeOutQuart(clamp01(p * 6.0));
-  const botStart = Math.min(0.68, 0.48 * getGraphicPace());
-  const botIn = easeOutBack(clamp01((p - botStart) * 5.5));
+  const topIn = isGhost ? 1 : easeOutQuart(clamp01(p * 6.0));
+  const botRaw = getSubCueProgress(sc, 0, 0.50, p, sceneElapsedSec, 0.36, isGhost);
+  const botIn = botRaw > 0.001 ? easeOutBack(botRaw) : 0;
 
   // BEFORE card
   g.save();
@@ -2028,7 +2401,7 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
 
   // Transition Arrow + AFTER card (pops in cleanly as a complete block!)
   if (botIn > 0.02) {
-    if (state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
+    if (!isGhost && state.isPlaying && !state.tapSync.active && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
     const ay = topY + cardH + 34;
     g.save(); g.translate(cx, ay); g.scale(Math.min(1, botIn), Math.min(1, botIn));
     g.fillStyle = th.cardBgTop; g.strokeStyle = th.primary; g.lineWidth = 4;
@@ -2059,7 +2432,7 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
 }
 
 // 6. CHAT PROMPT — Crisp Steady AI Chat Box (Easy to Screenshot!)
-function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) {
+function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py, sceneElapsedSec, isGhost) {
   const enter = easeOutQuart(clamp01(p * 6.0));
   const boxW = SAFE.width - 12;
   const boxH = 590;
@@ -2093,12 +2466,17 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) 
   const pFit = fitLinesToBox(g, fullPrompt, boxW - 112, 6, 35, 24, 700, '"Be Vietnam Pro", sans-serif', false);
   const allLines = pFit.lines;
   const lineStep = pFit.size + 20;
-  // Reveal line-by-line (each complete clause pops in smoothly across first 42% of scene!)
-  const chatSpan = Math.min(0.82, 0.64 * getGraphicPace());
-  const visibleCount = (!state.isPlaying && p >= 0.2)
-    ? allLines.length
-    : Math.max(1, Math.min(allLines.length, Math.ceil(clamp01((p - 0.03) / chatSpan) * allLines.length)));
-  if (state.isPlaying && visibleCount > state.lastPopStep + 1) {
+  // Reveal line-by-line synced to exact tapped cues (Line 1 visible at start, Lines 2..N on cue!)
+  let visibleCount = 1;
+  if (isGhost || (!state.isPlaying && p >= 0.25)) {
+    visibleCount = allLines.length;
+  } else {
+    for (let li = 1; li < allLines.length; li++) {
+      const lp = getSubCueProgress(sc, li - 1, 0.16 + (li - 1) * (0.60 / Math.max(1, allLines.length - 1)), p, sceneElapsedSec, 0.25, isGhost);
+      if (lp > 0.02) visibleCount = li + 1;
+    }
+  }
+  if (!isGhost && state.isPlaying && !state.tapSync.active && visibleCount > state.lastPopStep + 1) {
     state.lastPopStep = visibleCount - 1;
     playSfx('pop');
   }
@@ -2131,7 +2509,7 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) 
 }
 
 // 7. CHECKLIST — Zero Z-Fighting Crisp Animated Checkboxes!
-function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
+function drawChecklistForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
   const items = (sc.items && sc.items.length ? sc.items : ['Bước 1', 'Bước 2', 'Bước 3']).slice(0, 4);
   const count = items.length;
   const rowW = SAFE.width - 14;
@@ -2139,18 +2517,16 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
   const gap = count >= 4 ? 22 : 28;
   const totalH = count * rowH + (count - 1) * gap;
   const startY = contentTop + (SAFE.bottom - contentTop - totalH) / 2 + py;
-  const pace = getGraphicPace();
-  const stepSpan = Math.min(0.76, 0.66 * pace) / Math.max(1, count);
+  const defaultSpan = 0.68 / Math.max(1, count);
 
   items.forEach((rawTxt, idx) => {
     const txt = String(rawTxt).replace(/^\d+[\.)]\s*/, '');
-    const appearAt = Math.min(0.80, 0.06 * pace + idx * stepSpan);
-    const tickAt = Math.min(0.88, appearAt + stepSpan * 0.42);
-    const enter = easeOutBack(clamp01((p - appearAt) * 5.8));
-    const tickProg = clamp01((p - tickAt) * 5.5);
+    const itemProg = getSubCueProgress(sc, idx, 0.06 + idx * defaultSpan, p, sceneElapsedSec, 0.34, isGhost);
+    if (itemProg <= 0.005) return;
+    const enter = easeOutBack(itemProg);
+    const tickProg = isGhost ? 1 : clamp01((itemProg - 0.35) / 0.55);
 
-    if (p < appearAt && state.isPlaying) return;
-    if (tickProg > 0.25 && state.isPlaying && state.lastPopStep < idx) {
+    if (!isGhost && tickProg > 0.25 && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
       state.lastPopStep = idx;
       playSfx(idx === count - 1 ? 'chime' : 'pop');
     }
@@ -2198,7 +2574,7 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
 }
 
 // 8. CLOSING QUOTE — Open 3D Space, Immediate Quote Reveal + Next Part CTA!
-function drawClosingQuoteForeground(g, sc, th, p, px, py) {
+function drawClosingQuoteForeground(g, sc, th, p, px, py, sceneElapsedSec, isGhost) {
   const cx = SAFE.cx + px;
   const fullQuote = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
   const accent = (sc.accent || '').trim();
@@ -2233,12 +2609,12 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py) {
   g.restore();
 
   // Flexible CTA Card (Comment / Follow / Save — fully customizable, auto-fits cleanly!)
-  const ctaStart = Math.min(0.72, 0.54 * getGraphicPace());
-  const ctaIn = easeOutBack(clamp01((p - ctaStart) * 5.5));
+  const ctaRaw = getSubCueProgress(sc, 0, 0.56, p, sceneElapsedSec, 0.36, isGhost);
+  const ctaIn = ctaRaw > 0.001 ? easeOutBack(ctaRaw) : 0;
   const ctaBody = (state.nextTopic || '').trim();
   const ctaHdr = (state.ctaLabel || '').trim().toUpperCase();
   if (ctaIn > 0.01 && (ctaBody || ctaHdr)) {
-    if (state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
+    if (!isGhost && state.isPlaying && !state.tapSync.active && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
     const boxW = SAFE.width - 40;
     const tFit = fitLinesToBox(g, ctaBody || ctaHdr, boxW - 64, 2, 36, 24, 900);
     const hasBoth = Boolean(ctaHdr && ctaBody);
@@ -2525,29 +2901,56 @@ function renderCompositeFrame(nowTs, dt) {
     draw2DFallbackBg(ctx, th, dt, elapsedSec, camX, camY, state.isPlaying ? (inHook ? 1.1 : (0.55 + midShift * 0.35)) : 0.14);
   }
 
-  // 2. Render crisp 1080x1920 foreground motion graphics with gentle camera-linked parallax
+  // 2. Render crisp 1080x1920 foreground with SMOOTH CROSS-FADE DISSOLVE (ZERO empty background flash!)
   const px = -camX * (isSteady ? 5 : 14);
   const py = camY * (isSteady ? 5 : 14);
-  const contentTop = drawSceneHeader(ctx, sc, th, state.sceneProgress, px, py);
 
-  if (sc.mediaType && (sc.videoEl || sc.imageObj)) {
-    drawRealMediaForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
-  } else if (sc.layout === 'big_stat') {
-    drawBigStatForeground(ctx, sc, th, state.sceneProgress, elapsedSec, px, py);
-  } else if (sc.layout === 'bar_chart') {
-    drawBarChartForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
-  } else if (sc.layout === 'growth_line') {
-    drawGrowthLineForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
-  } else if (sc.layout === 'tree_branch') {
-    drawTreeBranchForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
-  } else if (sc.layout === 'before_after') {
-    drawBeforeAfterForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
-  } else if (sc.layout === 'chat_prompt') {
-    drawChatPromptForeground(ctx, sc, th, state.sceneProgress, elapsedSec, contentTop, px, py);
-  } else if (sc.layout === 'checklist') {
-    drawChecklistForeground(ctx, sc, th, state.sceneProgress, contentTop, px, py);
+  const renderSingleSceneForeground = (targetSc, targetIdx, prog, scElapsed, alpha, exitScale, isGhost) => {
+    if (!targetSc || alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = clamp01(alpha);
+    if (exitScale !== 1.0) {
+      ctx.translate(SAFE.cx, 960);
+      ctx.scale(exitScale, exitScale);
+      ctx.translate(-SAFE.cx, -960);
+    }
+    const cTop = drawSceneHeader(ctx, targetSc, th, prog, px, py);
+    if (targetSc.mediaType && (targetSc.videoEl || targetSc.imageObj)) {
+      drawRealMediaForeground(ctx, targetSc, th, prog, cTop, px, py);
+    } else if (targetSc.layout === 'big_stat') {
+      drawBigStatForeground(ctx, targetSc, targetIdx, th, prog, elapsedSec, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'bar_chart') {
+      drawBarChartForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'growth_line') {
+      drawGrowthLineForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'tree_branch') {
+      drawTreeBranchForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'before_after') {
+      drawBeforeAfterForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'chat_prompt') {
+      drawChatPromptForeground(ctx, targetSc, th, prog, elapsedSec, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'checklist') {
+      drawChecklistForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else {
+      drawClosingQuoteForeground(ctx, targetSc, th, prog, px, py, scElapsed, isGhost);
+    }
+    ctx.restore();
+  };
+
+  const scElapsedSec = state.tapSync.active
+    ? Math.max(0, state.currentTime - state.tapSync.liveSceneStartSec)
+    : Math.max(0, state.currentTime - (sc.startTime || 0));
+
+  const TRANSITION_SEC = 0.45;
+  if (state.isPlaying && state.activeSceneIdx > 0 && scElapsedSec < TRANSITION_SEC) {
+    const prevSc = state.scenes[state.activeSceneIdx - 1];
+    const tf = easeOutCubic(clamp01(scElapsedSec / TRANSITION_SEC));
+    // Previous scene dissolves smoothly out (no abrupt blank background!)
+    renderSingleSceneForeground(prevSc, state.activeSceneIdx - 1, 1.0, prevSc.duration || 5, 1.0 - tf, 1.0 - tf * 0.05, true);
+    // Current scene dissolves cleanly in on top
+    renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, tf, 1.0, false);
   } else {
-    drawClosingQuoteForeground(ctx, sc, th, state.sceneProgress, px, py);
+    renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, 1.0, 1.0, false);
   }
 
   drawSafeZoneGuide(ctx);
@@ -2780,6 +3183,8 @@ function normalizeScene(raw, idx, total, prevLayout) {
     branches,
     voice,
     duration: o.duration && Number(o.duration) > 0 ? Number(o.duration) : estimateSpeechDuration(voice),
+    cues: Array.isArray(o.cues) ? o.cues.map(Number).filter(Number.isFinite) : null,
+    hookCards: Array.isArray(o.hookCards) ? o.hookCards.map(s => String(s).trim()).filter(Boolean).slice(0, 3) : null,
     mediaType: o.mediaType || null,
     imageObj: o.imageObj || null,
     videoEl: o.videoEl || null
@@ -2892,7 +3297,7 @@ function applyHookVariant(idx) {
   s0.note = hv.note || s0.note;
   s0.voice = hv.voice || s0.voice;
   state.activeSceneIdx = 0; state.sceneProgress = 0.55; state.currentTime = 0;
-  renderHookVariants(); renderSceneEditorList();
+  renderHookVariants(); renderSceneEditorList(); updateTapSyncUi();
   triggerSceneCameraCut(0); playSfx('sub_hit');
 }
 
@@ -2947,17 +3352,38 @@ function animationLoop(ts) {
     }
     state.currentTime = elapsed;
 
-    if (state.currentTime >= state.totalDuration) {
-      if (state.isExporting) stopPlayback();
-      else { startPlayback(null, true); return requestAnimationFrame(animationLoop); }
+    const endLimit = (state.tapSync.active && state.audioBuffer)
+      ? (state.audioBuffer.duration / Math.max(0.7, state.playbackRate))
+      : state.totalDuration;
+
+    if (state.currentTime >= endLimit) {
+      if (state.tapSync.active) {
+        finishTapSync(true);
+      } else if (state.isExporting) {
+        stopPlayback();
+      } else {
+        startPlayback(null, true);
+        return requestAnimationFrame(animationLoop);
+      }
     }
 
     if (state.isPlaying) {
-      let idx = state.scenes.findIndex(s => state.currentTime >= s.startTime && state.currentTime < s.endTime);
-      if (idx === -1) idx = state.scenes.length - 1;
-      state.activeSceneIdx = idx;
-      const sc = state.scenes[idx];
-      state.sceneProgress = clamp01((state.currentTime - sc.startTime) / Math.max(0.1, sc.duration));
+      if (state.tapSync.active) {
+        state.activeSceneIdx = state.tapSync.liveSceneIdx;
+        const sc = state.scenes[state.activeSceneIdx];
+        const scElapsed = Math.max(0, state.currentTime - state.tapSync.liveSceneStartSec);
+        state.sceneProgress = clamp01(scElapsed / Math.max(1.0, sc.duration || 5.0));
+        const metaEl = document.getElementById('tapCueMeta');
+        if (metaEl && state.tapSync.plan[state.tapSync.cursor]) {
+          metaEl.textContent = `Mốc ${state.tapSync.cursor + 1} / ${state.tapSync.plan.length} • ${formatTime(state.currentTime)}`;
+        }
+      } else {
+        let idx = state.scenes.findIndex(s => state.currentTime >= s.startTime && state.currentTime < s.endTime);
+        if (idx === -1) idx = state.scenes.length - 1;
+        state.activeSceneIdx = idx;
+        const sc = state.scenes[idx];
+        state.sceneProgress = clamp01((state.currentTime - sc.startTime) / Math.max(0.1, sc.duration));
+      }
     }
   }
 
@@ -3029,6 +3455,7 @@ function stopPlayback() {
 }
 
 function resetPlaybackView() {
+  if (state.tapSync.active) { state.tapSync.active = false; updateTapSyncUi(); }
   stopPlayback();
   state.currentTime = 0; state.activeSceneIdx = 0; state.sceneProgress = 0.55;
   state.lastTriggeredScene = -1; state.lastPopStep = -1;
@@ -3398,7 +3825,7 @@ function loadPreset(presetKey) {
     }
   } else recalcTimeline();
 
-  renderHookVariants(); renderSceneEditorList();
+  renderHookVariants(); renderSceneEditorList(); updateTapSyncUi();
   showToast(`Đã nạp ${p.series} (${state.scenes.length} cảnh • ${state.totalDuration.toFixed(0)}s)!`);
 }
 
@@ -3620,7 +4047,7 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
     e.currentTarget.value = '';
   });
 
-  // Auto-save draft
+  // Auto-save draft (including custom Tap-to-Sync durations & cues!)
   function saveDraftSafe() {
     try {
       localStorage.setItem('rs3d_v9_draft', JSON.stringify({
@@ -3628,10 +4055,31 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
         seriesTag: state.seriesTag,
         ctaLabel: state.ctaLabel,
         nextTopic: state.nextTopic,
-        scriptRaw: document.getElementById('scriptInput')?.value || ''
+        scriptRaw: document.getElementById('scriptInput')?.value || '',
+        timings: state.scenes.map(s => ({ d: s.duration, c: s.cues || null }))
       }));
     } catch (e) {}
   }
+  window.__rsSaveDraft = saveDraftSafe;
+
+  const btnTapItems = document.getElementById('btnStartTapItems');
+  if (btnTapItems) btnTapItems.addEventListener('click', () => startTapSync('items'));
+  const btnTapScenes = document.getElementById('btnStartTapScenes');
+  if (btnTapScenes) btnTapScenes.addEventListener('click', () => startTapSync('scenes'));
+  const btnTapNow = document.getElementById('btnTapCueNow');
+  if (btnTapNow) btnTapNow.addEventListener('click', recordNextTapCue);
+  const btnClearCues = document.getElementById('btnClearTapCues');
+  if (btnClearCues) btnClearCues.addEventListener('click', clearTapSyncCues);
+
+  window.addEventListener('keydown', e => {
+    if (state.tapSync.active && (e.code === 'Space' || e.key === ' ')) {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        recordNextTapCue();
+      }
+    }
+  });
   ['seriesTagInput', 'ctaLabelInput', 'nextTopicInput', 'scriptInput'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', saveDraftSafe);
@@ -3656,6 +4104,15 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
         const scInp = document.getElementById('scriptInput');
         if (scInp) scInp.value = d.scriptRaw;
         applyScriptFromBox();
+        if (Array.isArray(d.timings) && d.timings.length === state.scenes.length) {
+          d.timings.forEach((tm, i) => {
+            if (tm && Number(tm.d) > 0) state.scenes[i].duration = Number(tm.d);
+            if (tm && Array.isArray(tm.c)) state.scenes[i].cues = tm.c;
+          });
+          recalcTimeline();
+          renderSceneEditorList();
+          updateTapSyncUi();
+        }
         restored = true;
       }
     }

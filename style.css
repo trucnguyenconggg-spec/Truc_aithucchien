@@ -774,3 +774,55 @@ textarea {
   flex-wrap: wrap;
   margin-bottom: 8px;
 }
+
+.tap-sync-panel {
+  width: 100%;
+  max-width: 312px;
+  background: var(--card-dark);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tap-sync-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.tap-big-btn {
+  width: 100%;
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+}
+
+.tap-cue-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  opacity: 0.92;
+}
+
+.tap-cue-prompt {
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.tap-sync-status {
+  font-size: 0.71rem;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.35;
+}
