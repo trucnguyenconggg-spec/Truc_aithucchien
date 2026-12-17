@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v9.6 — Safe-Zone Auto-Fit & Flexible CTA
+   REELS STUDIO 3D v9.7 — Safe-Zone Auto-Fit & Flexible CTA
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -389,22 +389,7 @@ const state = {
   webglReady: false,
   webglLost: false,
   renderErrorShown: false,
-  fallbackParticles: [],
-  tapSync: {
-    active: false,
-    mode: 'items', // 'items' | 'scenes'
-    startSceneIdx: 0,
-    plan: [],
-    cursor: 0,
-    liveSceneIdx: 0,
-    liveSceneStartSec: 0,
-    recordedStarts: [],
-    recordedCues: {},
-    history: [],
-    lastTapWallMs: 0,
-    flashText: '',
-    flashUntilMs: 0
-  }
+  fallbackParticles: []
 };
 
 let compositeCanvas = null;
@@ -559,28 +544,10 @@ function splitHookNote(noteText) {
   return { beat2: raw, beat3: '' };
 }
 
-// Unified sub-item reveal timing: supports Live Tap-to-Sync exact timestamps AND automatic pace!
+// Automatic real-time sub-item reveal timing scaled by Graphic Pace selector
 function getSubCueProgress(sc, cueIdx, defaultStartP, currentP, sceneElapsedSec, animDur = 0.36, isGhost = false) {
   if (isGhost) return 1.0;
   if (!state.isPlaying && currentP >= 0.25) return 1.0;
-
-  // During active Tap-to-Sync in 'items' mode, hide sub-items until tapped!
-  if (state.tapSync.active && state.tapSync.mode === 'items') {
-    const recArr = state.tapSync.recordedCues[state.tapSync.liveSceneIdx];
-    if (recArr && typeof recArr[cueIdx] === 'number') {
-      return clamp01((sceneElapsedSec - recArr[cueIdx]) / animDur);
-    }
-    return 0;
-  }
-
-  // Recorded manual cues -> 100% millisecond-exact voice sync!
-  if (Array.isArray(sc.cues) && typeof sc.cues[cueIdx] === 'number') {
-    const dt = sceneElapsedSec - sc.cues[cueIdx];
-    if (dt < 0) return 0;
-    return clamp01(dt / animDur);
-  }
-
-  // Fallback automatic timing scaled by Graphic Pace selector
   const startP = Math.min(0.86, defaultStartP * getGraphicPace());
   if (currentP < startP) return 0;
   const durP = Math.max(0.05, animDur / Math.max(1.2, sc.duration || 5.0));
@@ -594,312 +561,6 @@ function getPromptDisplayLines(sc) {
   return fitLinesToBox(mCtx, fullPrompt, boxW - 112, 6, 35, 24, 700, '"Be Vietnam Pro", sans-serif', false);
 }
 
-// Build ordered cue list for Live Tap-to-Sync (supports starting from Scene 0 OR current scene!)
-function buildTapSyncPlan(mode, startSceneIdx = 0) {
-  const plan = [];
-  const safeStart = Math.max(0, Math.min(state.scenes.length - 1, startSceneIdx));
-  state.scenes.forEach((sc, idx) => {
-    if (idx < safeStart) return;
-    if (idx > safeStart) {
-      plan.push({
-        type: 'scene',
-        sceneIdx: idx,
-        label: `Cảnh #${idx + 1}: ${smartClauseTrim(sc.title || sc.voice, 32)}`
-      });
-    }
-    if (mode !== 'items') return;
-
-    if (sc.layout === 'big_stat') {
-      const { beat2, beat3 } = splitHookNote(sc.note || '');
-      if (beat2) plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 0, label: `Hook Ý 1: ${smartClauseTrim(beat2, 30)}` });
-      if (beat3 || idx === 0) plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 1, label: `Hook Ý 2: ${smartClauseTrim(beat3 || 'Mở nút tò mò', 30)}` });
-    } else if (sc.layout === 'before_after') {
-      plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 0, label: `Thẻ SAU: ${smartClauseTrim(sc.afterLabel || sc.afterText, 30)}` });
-    } else if (sc.layout === 'bar_chart') {
-      const cnt = Math.min(4, (sc.chartData || []).length || 3);
-      for (let k = 1; k < cnt; k++) {
-        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k - 1, label: `Cột #${k + 1}: ${sc.chartData[k]?.label || ''}` });
-      }
-    } else if (sc.layout === 'growth_line') {
-      const cnt = Math.min(5, (sc.chartData || []).length || 4);
-      for (let k = 1; k < cnt; k++) {
-        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k - 1, label: `Mốc #${k + 1}: ${sc.chartData[k]?.label || ''}` });
-      }
-    } else if (sc.layout === 'tree_branch') {
-      const brs = (sc.branches || []).slice(0, 4);
-      brs.forEach((b, k) => {
-        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k, label: `Nhánh #${k + 1}: ${smartClauseTrim(b.title, 26)}` });
-      });
-    } else if (sc.layout === 'chat_prompt') {
-      const pFit = getPromptDisplayLines(sc);
-      for (let k = 1; k < pFit.lines.length; k++) {
-        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k - 1, label: `Dòng #${k + 1}: ${smartClauseTrim(pFit.lines[k], 28)}` });
-      }
-    } else if (sc.layout === 'checklist') {
-      const its = (sc.items || []).slice(0, 4);
-      its.forEach((it, k) => {
-        plan.push({ type: 'cue', sceneIdx: idx, cueIdx: k, label: `Mục #${k + 1}: ${smartClauseTrim(it, 28)}` });
-      });
-    } else if (sc.layout === 'closing_quote') {
-      plan.push({ type: 'cue', sceneIdx: idx, cueIdx: 0, label: `Bật CTA: ${smartClauseTrim(state.ctaLabel || state.nextTopic, 28)}` });
-    }
-  });
-  return plan;
-}
-
-function updateTapFromHereButton() {
-  const fromBtn = document.getElementById('btnTapFromCurrent');
-  if (!fromBtn) return;
-  const showFromHere = !state.tapSync.active && state.activeSceneIdx > 0 && state.scenes.length > 1;
-  fromBtn.classList.toggle('hidden', !showFromHere);
-  if (showFromHere) {
-    fromBtn.textContent = `▶ Canh từ Cảnh #${state.activeSceneIdx + 1} (${formatTime(state.scenes[state.activeSceneIdx]?.startTime || 0)})`;
-  }
-}
-
-function updateTapSyncUi() {
-  const panel = document.getElementById('tapSyncPanel');
-  const idleRow = document.getElementById('tapIdleRow');
-  const activeCtrls = document.getElementById('tapActiveControls');
-  const bigBtn = document.getElementById('btnTapCueNow');
-  const undoBtn = document.getElementById('btnTapUndo');
-  const metaEl = document.getElementById('tapCueMeta');
-  const promptEl = document.getElementById('tapCuePrompt');
-  const statusEl = document.getElementById('tapSyncStatus');
-  const clearBtn = document.getElementById('btnClearTapCues');
-  const canvasFrame = compositeCanvas ? compositeCanvas.closest('.canvas-frame') : null;
-  const hasCues = state.scenes.some(s => Array.isArray(s.cues) && s.cues.length > 0);
-
-  if (panel) panel.classList.toggle('is-recording', state.tapSync.active);
-  if (canvasFrame) canvasFrame.classList.toggle('is-tap-recording', state.tapSync.active);
-  if (idleRow) idleRow.classList.toggle('hidden', state.tapSync.active);
-  if (activeCtrls) activeCtrls.classList.toggle('hidden', !state.tapSync.active);
-  if (clearBtn) clearBtn.classList.toggle('hidden', !hasCues || state.tapSync.active);
-  if (undoBtn) undoBtn.disabled = !state.tapSync.history.length;
-  updateTapFromHereButton();
-
-  if (!state.tapSync.active) {
-    if (bigBtn) bigBtn.classList.add('hidden');
-    if (statusEl) {
-      statusEl.innerHTML = hasCues
-        ? '✅ <b>Đã lưu mốc chạm khớp thoại!</b> Bấm <b>▶ Phát thử</b> để xem lại hoặc sửa từ 1 cảnh bất kỳ.'
-        : 'Nạp audio xong → bấm nút trên để phát từ đầu, rồi <b>chạm nút cam hoặc chạm thẳng vào video</b> khi tới từng ý.';
-    }
-    return;
-  }
-
-  if (bigBtn) bigBtn.classList.remove('hidden');
-  const cur = state.tapSync.plan[state.tapSync.cursor];
-  if (cur) {
-    if (metaEl) metaEl.textContent = `Mốc ${state.tapSync.cursor + 1} / ${state.tapSync.plan.length} • ${formatTime(state.currentTime)} (chạm video hoặc nút này)`;
-    if (promptEl) promptEl.textContent = `👆 ${cur.label}`;
-    if (statusEl) statusEl.innerHTML = 'Đang ghi mốc — <b>đừng bấm nút về đầu</b>. Hết giọng tự lưu, hoặc bấm <b>Lưu tới đây</b>.';
-  } else {
-    if (metaEl) metaEl.textContent = `Đã xong toàn bộ ${state.tapSync.plan.length} mốc!`;
-    if (promptEl) promptEl.textContent = `✅ Đợi hết giọng hoặc chạm để LƯU NGAY`;
-  }
-}
-
-function startTapSync(mode, startSceneIdx = 0) {
-  // Guard: never wipe & replay from 00:00 if tap-sync is already active!
-  if (state.tapSync.active) {
-    recordNextTapCue();
-    return;
-  }
-  if (!state.scenes.length) return showToast('Chưa có kịch bản để khớp nhịp!');
-  const safeStart = Math.max(0, Math.min(state.scenes.length - 1, startSceneIdx));
-  const plan = buildTapSyncPlan(mode, safeStart);
-  if (!plan.length) return showToast('Không còn mốc nào phía sau để canh!');
-
-  const startTimeSec = safeStart === 0 ? 0 : (state.scenes[safeStart].startTime || 0);
-  const recordedStarts = [];
-  for (let i = 0; i <= safeStart; i++) {
-    recordedStarts[i] = i === 0 ? 0 : (state.scenes[i].startTime || 0);
-  }
-  const recordedCues = {};
-  if (mode === 'items') {
-    for (let i = 0; i < safeStart; i++) {
-      if (Array.isArray(state.scenes[i].cues)) recordedCues[i] = state.scenes[i].cues.slice();
-    }
-  }
-
-  state.tapSync = {
-    active: true,
-    mode,
-    startSceneIdx: safeStart,
-    plan,
-    cursor: 0,
-    liveSceneIdx: safeStart,
-    liveSceneStartSec: startTimeSec,
-    recordedStarts,
-    recordedCues,
-    history: [],
-    lastTapWallMs: 0,
-    flashText: safeStart === 0 ? 'BẮT ĐẦU TỪ 00:00' : `BẮT ĐẦU TỪ CẢNH #${safeStart + 1}`,
-    flashUntilMs: performance.now() + 1400
-  };
-
-  if (safeStart === 0) {
-    startPlayback(null, true);
-  } else {
-    state.currentTime = startTimeSec;
-    startPlayback(null, false);
-    state.activeSceneIdx = safeStart;
-    state.lastTriggeredScene = safeStart;
-    state.lastPopStep = -1;
-  }
-  updateTapSyncUi();
-
-  const panel = document.getElementById('tapSyncPanel');
-  if (panel && typeof panel.scrollIntoView === 'function') {
-    try { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
-  }
-  showToast(safeStart === 0 ? 'Đang chạy từ 00:00 — chạm nút cam hoặc chạm màn hình video!' : `Đang canh từ Cảnh #${safeStart + 1} (${formatTime(startTimeSec)})!`);
-}
-
-function recordNextTapCue() {
-  if (!state.tapSync.active) return;
-  const wallNow = performance.now();
-  // Prevent accidental double-tap firing 2 cues in < 140ms
-  if (wallNow - (state.tapSync.lastTapWallMs || 0) < 140) return;
-  state.tapSync.lastTapWallMs = wallNow;
-
-  const tNow = Math.max(0.05, state.currentTime);
-  const cur = state.tapSync.plan[state.tapSync.cursor];
-  if (!cur) {
-    finishTapSync(true);
-    return;
-  }
-
-  // Save snapshot for Undo 1 step
-  state.tapSync.history.push({
-    cursor: state.tapSync.cursor,
-    liveSceneIdx: state.tapSync.liveSceneIdx,
-    liveSceneStartSec: state.tapSync.liveSceneStartSec,
-    prevStart: state.tapSync.recordedStarts[cur.sceneIdx],
-    hadCueArr: Boolean(state.tapSync.recordedCues[cur.sceneIdx]),
-    prevCueVal: state.tapSync.recordedCues[cur.sceneIdx]?.[cur.cueIdx],
-    type: cur.type,
-    sceneIdx: cur.sceneIdx,
-    cueIdx: cur.cueIdx
-  });
-
-  if (cur.type === 'scene') {
-    state.tapSync.liveSceneIdx = cur.sceneIdx;
-    state.tapSync.liveSceneStartSec = tNow;
-    state.tapSync.recordedStarts[cur.sceneIdx] = tNow;
-    state.activeSceneIdx = cur.sceneIdx;
-    state.lastTriggeredScene = cur.sceneIdx;
-    state.lastPopStep = -1;
-    triggerSceneCameraCut(cur.sceneIdx);
-    playSfx('whoosh');
-  } else if (cur.type === 'cue') {
-    const relSec = Math.max(0, tNow - state.tapSync.liveSceneStartSec);
-    if (!state.tapSync.recordedCues[cur.sceneIdx]) state.tapSync.recordedCues[cur.sceneIdx] = [];
-    state.tapSync.recordedCues[cur.sceneIdx][cur.cueIdx] = +relSec.toFixed(2);
-    playSfx('pop');
-  }
-
-  state.tapSync.flashText = `✓ ${smartClauseTrim(cur.label, 24)} (${formatTime(tNow)})`;
-  state.tapSync.flashUntilMs = wallNow + 900;
-  state.tapSync.cursor++;
-  updateTapSyncUi();
-}
-
-function undoLastTapCue() {
-  if (!state.tapSync.active || !state.tapSync.history.length) return;
-  const snap = state.tapSync.history.pop();
-  state.tapSync.cursor = snap.cursor;
-  state.tapSync.liveSceneIdx = snap.liveSceneIdx;
-  state.tapSync.liveSceneStartSec = snap.liveSceneStartSec;
-  state.activeSceneIdx = snap.liveSceneIdx;
-
-  if (snap.type === 'scene') {
-    if (snap.prevStart === undefined) delete state.tapSync.recordedStarts[snap.sceneIdx];
-    else state.tapSync.recordedStarts[snap.sceneIdx] = snap.prevStart;
-  } else if (snap.type === 'cue') {
-    const arr = state.tapSync.recordedCues[snap.sceneIdx];
-    if (arr) {
-      if (snap.prevCueVal === undefined) delete arr[snap.cueIdx];
-      else arr[snap.cueIdx] = snap.prevCueVal;
-    }
-  }
-  state.tapSync.flashText = '↩ Đã lùi 1 mốc';
-  state.tapSync.flashUntilMs = performance.now() + 700;
-  updateTapSyncUi();
-}
-
-function finishTapSync(applyResults = true) {
-  if (!state.tapSync.active) return;
-  const ts = state.tapSync;
-  const totalAudioSec = state.audioBuffer
-    ? (state.audioBuffer.duration / Math.max(0.7, state.playbackRate))
-    : Math.max(state.totalDuration, state.currentTime + 2.0);
-
-  if (applyResults && ts.cursor > 0) {
-    const starts = ts.recordedStarts.slice();
-    starts[0] = 0;
-    let lastKnownIdx = ts.startSceneIdx || 0;
-    for (let i = Math.max(1, ts.startSceneIdx || 0); i < state.scenes.length; i++) {
-      if (typeof starts[i] === 'number' && starts[i] > (starts[Math.max(0, i - 1)] || 0)) {
-        lastKnownIdx = i;
-      } else {
-        const remScenes = state.scenes.length - lastKnownIdx;
-        const baseStart = starts[lastKnownIdx] || 0;
-        const remTime = Math.max(1.5 * remScenes, totalAudioSec - baseStart);
-        const step = remTime / remScenes;
-        for (let j = lastKnownIdx + 1; j < state.scenes.length; j++) {
-          starts[j] = baseStart + step * (j - lastKnownIdx);
-        }
-        break;
-      }
-    }
-
-    for (let i = ts.startSceneIdx || 0; i < state.scenes.length; i++) {
-      const sStart = starts[i] || 0;
-      const sEnd = (i < state.scenes.length - 1) ? (starts[i + 1] || totalAudioSec) : Math.max(totalAudioSec, sStart + 1.5);
-      state.scenes[i].duration = Math.max(1.2, +(sEnd - sStart).toFixed(2));
-      if (ts.mode === 'items' && Array.isArray(ts.recordedCues[i]) && ts.recordedCues[i].length) {
-        state.scenes[i].cues = ts.recordedCues[i].slice();
-      } else if (ts.mode === 'scenes') {
-        state.scenes[i].cues = null;
-      }
-    }
-    recalcTimeline();
-    renderSceneEditorList();
-    if (typeof window.__rsSaveDraft === 'function') window.__rsSaveDraft();
-    showToast(`✅ Đã lưu ${ts.cursor} mốc khớp giọng! Bấm ▶ Phát thử để xem.`);
-  } else if (!applyResults) {
-    showToast('Đã hủy canh nhịp — giữ nguyên mốc cũ.');
-  }
-
-  state.tapSync.active = false;
-  state.tapSync.history = [];
-  state.tapSync.flashText = '';
-  stopPlayback();
-  if (applyResults && ts.startSceneIdx > 0) {
-    seekToTime(state.scenes[ts.startSceneIdx]?.startTime || 0);
-    const bp = document.getElementById('btnPlayPause');
-    if (bp) bp.textContent = '▶ Tiếp tục';
-  } else {
-    resetPlaybackView();
-  }
-  updateTapSyncUi();
-}
-
-function clearTapSyncCues() {
-  if (state.tapSync.active) finishTapSync(false);
-  state.scenes.forEach(s => { s.cues = null; });
-  if (state.audioBuffer) {
-    if (!autoSyncScenesBySilence(state.audioBuffer, getSelectedSpeed())) {
-      syncScenesToAudioDuration(state.audioBuffer.duration, getSelectedSpeed());
-    }
-  }
-  renderSceneEditorList();
-  updateTapSyncUi();
-  if (typeof window.__rsSaveDraft === 'function') window.__rsSaveDraft();
-  showToast('Đã xóa mốc chạm thủ công — quay về nhịp tự động.');
-}
 function setExportStatus(msg) {
   const el = document.getElementById('exportStatus');
   if (el) el.textContent = msg;
@@ -918,10 +579,10 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v9.6 Sẵn sàng';
+    el.textContent = '3D Smooth v9.7 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = '3D Perspective v9.6';
+    el.textContent = '3D Perspective v9.7';
   }
 }
 function showToast(msg) {
@@ -2104,7 +1765,7 @@ function drawBigStatForeground(g, sc, scIdx, th, p, elapsedSec, px, py, sceneEla
   const { beat2, beat3 } = splitHookNote(sc.note || '');
   const b2Prog = getSubCueProgress(sc, 0, 0.28, p, sceneElapsedSec, 0.34, isGhost);
   if (beat2 && b2Prog > 0.01) {
-    if (!isGhost && b2Prog > 0.2 && state.isPlaying && !state.tapSync.active && state.lastPopStep < 1) {
+    if (!isGhost && b2Prog > 0.2 && state.isPlaying && state.lastPopStep < 1) {
       state.lastPopStep = 1; playSfx('pop');
     }
     const b2Ease = easeOutBack(b2Prog);
@@ -2132,7 +1793,7 @@ function drawBigStatForeground(g, sc, scIdx, th, p, elapsedSec, px, py, sceneEla
   const b3Text = beat3 || (isHook ? 'VÌ SAO? XEM NGAY ↓' : '');
   const b3Prog = getSubCueProgress(sc, 1, 0.62, p, sceneElapsedSec, 0.34, isGhost);
   if (b3Text && b3Prog > 0.01) {
-    if (!isGhost && b3Prog > 0.2 && state.isPlaying && !state.tapSync.active && state.lastPopStep < 2) {
+    if (!isGhost && b3Prog > 0.2 && state.isPlaying && state.lastPopStep < 2) {
       state.lastPopStep = 2; playSfx('chime');
     }
     const b3Ease = easeOutBack(b3Prog);
@@ -2202,7 +1863,7 @@ function drawBarChartForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSe
     const y = plotY + plotH - curH;
     const isBest = idx === count - 1;
 
-    if (!isGhost && grow > 0.15 && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
+    if (!isGhost && grow > 0.15 && state.isPlaying && state.lastPopStep < idx) {
       state.lastPopStep = idx;
       playSfx(isBest ? 'chime' : 'pop');
     }
@@ -2342,7 +2003,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py, sceneElapsed
   pts.forEach((pt, idx) => {
     const reached = segFloat >= idx - 0.05;
     if (reached) {
-      if (!isGhost && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
+      if (!isGhost && state.isPlaying && state.lastPopStep < idx) {
         state.lastPopStep = idx;
         playSfx(idx === pts.length - 1 ? 'chime' : 'pop');
       }
@@ -2431,7 +2092,7 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py, sceneElapsed
     const cy = startNodeY + idx * (cardH + cardGap) + cardH / 2;
     const topStemY = rootY + rootH + 26;
 
-    if (!isGhost && prog > 0.15 && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
+    if (!isGhost && prog > 0.15 && state.isPlaying && state.lastPopStep < idx) {
       state.lastPopStep = idx;
       playSfx(idx === count - 1 ? 'chime' : 'pop');
     }
@@ -2521,7 +2182,7 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py, sceneElapse
 
   // Transition Arrow + AFTER card (pops in cleanly as a complete block!)
   if (botIn > 0.02) {
-    if (!isGhost && state.isPlaying && !state.tapSync.active && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
+    if (!isGhost && state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
     const ay = topY + cardH + 34;
     g.save(); g.translate(cx, ay); g.scale(Math.min(1, botIn), Math.min(1, botIn));
     g.fillStyle = th.cardBgTop; g.strokeStyle = th.primary; g.lineWidth = 4;
@@ -2596,7 +2257,7 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py, 
       if (lp > 0.02) visibleCount = li + 1;
     }
   }
-  if (!isGhost && state.isPlaying && !state.tapSync.active && visibleCount > state.lastPopStep + 1) {
+  if (!isGhost && state.isPlaying && visibleCount > state.lastPopStep + 1) {
     state.lastPopStep = visibleCount - 1;
     playSfx('pop');
   }
@@ -2646,7 +2307,7 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py, sceneElapsedS
     const enter = easeOutBack(itemProg);
     const tickProg = isGhost ? 1 : clamp01((itemProg - 0.35) / 0.55);
 
-    if (!isGhost && tickProg > 0.25 && state.isPlaying && !state.tapSync.active && state.lastPopStep < idx) {
+    if (!isGhost && tickProg > 0.25 && state.isPlaying && state.lastPopStep < idx) {
       state.lastPopStep = idx;
       playSfx(idx === count - 1 ? 'chime' : 'pop');
     }
@@ -2734,7 +2395,7 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py, sceneElapsedSec, isGho
   const ctaBody = (state.nextTopic || '').trim();
   const ctaHdr = (state.ctaLabel || '').trim().toUpperCase();
   if (ctaIn > 0.01 && (ctaBody || ctaHdr)) {
-    if (!isGhost && state.isPlaying && !state.tapSync.active && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
+    if (!isGhost && state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
     const boxW = SAFE.width - 40;
     const tFit = fitLinesToBox(g, ctaBody || ctaHdr, boxW - 64, 2, 36, 24, 900);
     const hasBoth = Boolean(ctaHdr && ctaBody);
@@ -3057,9 +2718,7 @@ function renderCompositeFrame(nowTs, dt) {
     ctx.restore();
   };
 
-  const scElapsedSec = state.tapSync.active
-    ? Math.max(0, state.currentTime - state.tapSync.liveSceneStartSec)
-    : Math.max(0, state.currentTime - (sc.startTime || 0));
+  const scElapsedSec = Math.max(0, state.currentTime - (sc.startTime || 0));
 
   const TRANSITION_SEC = 0.45;
   if (state.isPlaying && state.activeSceneIdx > 0 && scElapsedSec < TRANSITION_SEC) {
@@ -3087,25 +2746,7 @@ function renderCompositeFrame(nowTs, dt) {
   const cLbl = document.getElementById('scrubClockLabel');
   if (cLbl) cLbl.textContent = `${state.currentTime.toFixed(1)}s / ${state.totalDuration.toFixed(1)}s`;
 
-  // Live Tap-Sync confirmation badge on preview canvas
-  const frameEl = compositeCanvas ? compositeCanvas.closest('.canvas-frame') : null;
-  if (frameEl) {
-    let fBadge = document.getElementById('tapFlashBadge');
-    const showFlash = state.tapSync.active && !state.isExporting && state.tapSync.flashText && performance.now() < state.tapSync.flashUntilMs;
-    if (showFlash) {
-      if (!fBadge) {
-        fBadge = document.createElement('div');
-        fBadge.id = 'tapFlashBadge';
-        fBadge.className = 'tap-flash-badge';
-        frameEl.appendChild(fBadge);
-      }
-      fBadge.textContent = state.tapSync.flashText;
-      fBadge.classList.remove('hidden');
-    } else if (fBadge) {
-      fBadge.classList.add('hidden');
-    }
-  }
-  if (!state.isPlaying && !state.tapSync.active) updateTapFromHereButton();
+
 }
 
 /* ==========================================================================
@@ -3437,7 +3078,7 @@ function applyHookVariant(idx) {
   s0.note = hv.note || s0.note;
   s0.voice = hv.voice || s0.voice;
   state.activeSceneIdx = 0; state.sceneProgress = 0.55; state.currentTime = 0;
-  renderHookVariants(); renderSceneEditorList(); updateTapSyncUi();
+  renderHookVariants(); renderSceneEditorList();
   triggerSceneCameraCut(0); playSfx('sub_hit');
 }
 
@@ -3492,38 +3133,20 @@ function animationLoop(ts) {
     }
     state.currentTime = elapsed;
 
-    const endLimit = (state.tapSync.active && state.audioBuffer)
-      ? (state.audioBuffer.duration / Math.max(0.7, state.playbackRate))
-      : state.totalDuration;
-
-    if (state.currentTime >= endLimit) {
-      if (state.tapSync.active) {
-        finishTapSync(true);
-      } else if (state.isExporting) {
-        stopPlayback();
-      } else {
+    if (state.currentTime >= state.totalDuration) {
+      if (state.isExporting) stopPlayback();
+      else {
         startPlayback(null, true);
         return requestAnimationFrame(animationLoop);
       }
     }
 
     if (state.isPlaying) {
-      if (state.tapSync.active) {
-        state.activeSceneIdx = state.tapSync.liveSceneIdx;
-        const sc = state.scenes[state.activeSceneIdx];
-        const scElapsed = Math.max(0, state.currentTime - state.tapSync.liveSceneStartSec);
-        state.sceneProgress = clamp01(scElapsed / Math.max(1.0, sc.duration || 5.0));
-        const metaEl = document.getElementById('tapCueMeta');
-        if (metaEl && state.tapSync.plan[state.tapSync.cursor]) {
-          metaEl.textContent = `Mốc ${state.tapSync.cursor + 1} / ${state.tapSync.plan.length} • ${formatTime(state.currentTime)} (chạm video hoặc nút này)`;
-        }
-      } else {
-        let idx = state.scenes.findIndex(s => state.currentTime >= s.startTime && state.currentTime < s.endTime);
-        if (idx === -1) idx = state.scenes.length - 1;
-        state.activeSceneIdx = idx;
-        const sc = state.scenes[idx];
-        state.sceneProgress = clamp01((state.currentTime - sc.startTime) / Math.max(0.1, sc.duration));
-      }
+      let idx = state.scenes.findIndex(s => state.currentTime >= s.startTime && state.currentTime < s.endTime);
+      if (idx === -1) idx = state.scenes.length - 1;
+      state.activeSceneIdx = idx;
+      const sc = state.scenes[idx];
+      state.sceneProgress = clamp01((state.currentTime - sc.startTime) / Math.max(0.1, sc.duration));
     }
   }
 
@@ -3595,7 +3218,6 @@ function stopPlayback() {
 }
 
 function resetPlaybackView() {
-  if (state.tapSync.active) { state.tapSync.active = false; updateTapSyncUi(); }
   stopPlayback();
   state.currentTime = 0; state.activeSceneIdx = 0; state.sceneProgress = 0.55;
   state.lastTriggeredScene = -1; state.lastPopStep = -1;
@@ -3613,7 +3235,6 @@ function triggerBlobDownload(blob, filename) {
 
 async function exportVideo1080p(forceOverride = false) {
   if (state.isExporting) return;
-  if (state.tapSync.active) finishTapSync(true);
   const audit = runPreExportAudit();
   renderAuditResult(audit);
   if (!audit.ok && !forceOverride) {
@@ -3966,7 +3587,7 @@ function loadPreset(presetKey) {
     }
   } else recalcTimeline();
 
-  renderHookVariants(); renderSceneEditorList(); updateTapSyncUi();
+  renderHookVariants(); renderSceneEditorList();
   showToast(`Đã nạp ${p.series} (${state.scenes.length} cảnh • ${state.totalDuration.toFixed(0)}s)!`);
 }
 
@@ -4126,10 +3747,8 @@ function bootApp() {
     scrub.addEventListener('pointerdown', () => { state.isScrubbing = true; });
     scrub.addEventListener('pointerup', () => { state.isScrubbing = false; });
     scrub.addEventListener('input', e => {
-      if (state.tapSync.active) finishTapSync(false);
       if (state.isPlaying) stopPlayback();
       seekToTime((Number(e.target.value) / 1000) * state.totalDuration);
-      updateTapFromHereButton();
       const bp = document.getElementById('btnPlayPause');
       if (bp) bp.textContent = state.currentTime > 0.1 ? '▶ Tiếp tục' : '▶ Phát thử';
     });
@@ -4205,39 +3824,6 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
   }
   window.__rsSaveDraft = saveDraftSafe;
 
-  const btnTapItems = document.getElementById('btnStartTapItems');
-  if (btnTapItems) btnTapItems.addEventListener('click', () => startTapSync('items', 0));
-  const btnTapScenes = document.getElementById('btnStartTapScenes');
-  if (btnTapScenes) btnTapScenes.addEventListener('click', () => startTapSync('scenes', 0));
-  const btnTapFromCur = document.getElementById('btnTapFromCurrent');
-  if (btnTapFromCur) btnTapFromCur.addEventListener('click', () => startTapSync('items', state.activeSceneIdx));
-  const btnTapNow = document.getElementById('btnTapCueNow');
-  if (btnTapNow) btnTapNow.addEventListener('click', recordNextTapCue);
-  const btnTapUndo = document.getElementById('btnTapUndo');
-  if (btnTapUndo) btnTapUndo.addEventListener('click', undoLastTapCue);
-  const btnTapSaveNow = document.getElementById('btnTapSaveNow');
-  if (btnTapSaveNow) btnTapSaveNow.addEventListener('click', () => finishTapSync(true));
-  const btnTapCancel = document.getElementById('btnTapCancel');
-  if (btnTapCancel) btnTapCancel.addEventListener('click', () => finishTapSync(false));
-  const btnClearCues = document.getElementById('btnClearTapCues');
-  if (btnClearCues) btnClearCues.addEventListener('click', clearTapSyncCues);
-
-  // Also allow tapping straight on the video preview while recording cues!
-  if (compositeCanvas) {
-    compositeCanvas.addEventListener('pointerdown', () => {
-      if (state.tapSync.active) recordNextTapCue();
-    });
-  }
-
-  window.addEventListener('keydown', e => {
-    if (state.tapSync.active && (e.code === 'Space' || e.key === ' ')) {
-      const tag = (document.activeElement && document.activeElement.tagName) || '';
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-        e.preventDefault();
-        recordNextTapCue();
-      }
-    }
-  });
   ['seriesTagInput', 'ctaLabelInput', 'nextTopicInput', 'scriptInput'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', saveDraftSafe);
@@ -4269,7 +3855,7 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
           });
           recalcTimeline();
           renderSceneEditorList();
-          updateTapSyncUi();
+         
         }
         restored = true;
       }
