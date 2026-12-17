@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v8.1 — Audio-Synced Kinetic Engine + Pre-Export Audit
+   REELS STUDIO 3D v8.3 Final — Audio-Synced Kinetic Engine + Pre-Export Audit
    - Deep multi-layer Three.js 3D space (dual floor+ceiling perspective grids,
      drifting volumetric light beams, 3D glass monoliths, expanding shockwave,
      foreground+background bokeh parallax, 2s hook punch & mid-video zoom)
@@ -450,6 +450,7 @@ const state = {
   lastPopStep: -1,
   isScrubbing: false,
   cameraImpulse: { z: 0, x: 0, y: 0, roll: 0 },
+  camOrbitPhase: 0,
   shockwave: { active: false, startSec: 0 },
   webglReady: false,
   webglLost: false,
@@ -585,7 +586,7 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Depth v8 Sẵn sàng';
+    el.textContent = '3D Depth v8.3 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
     el.textContent = 'Chế độ 2D Kinetic';
@@ -1245,12 +1246,411 @@ function fixWebmDuration(arrayBuffer, durationMs) {
   return { patched: false, bytes };
 }
 
+
+/* ==========================================================================
+   PURE-JS fMP4 -> STANDARD PROGRESSIVE MP4 REMUXER (Fast-Start for Shorts!)
+   Converts Chrome MediaRecorder fragmented MP4 (moof+mdat x N) into a
+   single-mdat standard MP4 (ftyp + moov[stsd,stts,ctts,stss,stsc,stsz,stco]
+   + mdat) accepted directly by YouTube Shorts, TikTok, Reels & CapCut mobile.
+   ========================================================================== */
+function makeMp4Box(typeStr, payload) {
+  const out = new Uint8Array(8 + payload.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, out.length, false);
+  writeBoxType(out, 4, typeStr);
+  out.set(payload, 8);
+  return out;
+}
+
+function makeMp4FullBox(typeStr, version, flags, payload) {
+  const out = new Uint8Array(12 + payload.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, out.length, false);
+  writeBoxType(out, 4, typeStr);
+  out[8] = version & 0xFF;
+  out[9] = (flags >>> 16) & 0xFF;
+  out[10] = (flags >>> 8) & 0xFF;
+  out[11] = flags & 0xFF;
+  out.set(payload, 12);
+  return out;
+}
+
+function concatUint8(arrays) {
+  let total = 0;
+  for (let i = 0; i < arrays.length; i++) total += arrays[i].length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (let i = 0; i < arrays.length; i++) {
+    out.set(arrays[i], off);
+    off += arrays[i].length;
+  }
+  return out;
+}
+
+function convertFmp4ToStandardMp4(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const len = bytes.length;
+  if (len < 64) return { converted: false, reason: 'Tệp quá nhỏ' };
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  function walkRange(start, end, cb) {
+    let p = start;
+    while (p < end) {
+      const b = readBoxHeader(bytes, dv, p, end);
+      if (!b) break;
+      cb(b);
+      p = b.end;
+    }
+  }
+
+  let moov = null;
+  const moofBoxes = [];
+  walkRange(0, len, b => {
+    if (b.type === 'moov') moov = b;
+    else if (b.type === 'moof') moofBoxes.push(b);
+  });
+
+  if (!moov || moofBoxes.length === 0) {
+    return { converted: false, reason: 'Đã là MP4 chuẩn (không có phân đoạn moof)' };
+  }
+
+  // 1. Extract mvhd, trex defaults, and track templates (tkhd, mdhd, hdlr, vmhd/smhd, dinf, stsd)
+  let mvhdRaw = null;
+  let mvhdVer = 0;
+  let mvhdTs = 1000;
+  const trexDefaults = new Map();
+  const traks = [];
+
+  walkRange(moov.dataStart, moov.end, b => {
+    if (b.type === 'mvhd') {
+      mvhdRaw = bytes.slice(b.pos, b.end);
+      mvhdVer = mvhdRaw[8];
+      const mdv = new DataView(mvhdRaw.buffer);
+      mvhdTs = mvhdVer === 0 ? mdv.getUint32(20, false) : mdv.getUint32(28, false);
+    } else if (b.type === 'mvex') {
+      walkRange(b.dataStart, b.end, sb => {
+        if (sb.type === 'trex' && sb.size >= sb.hdrLen + 24) {
+          const tid = dv.getUint32(sb.dataStart + 4, false);
+          const defDur = dv.getUint32(sb.dataStart + 12, false);
+          const defSize = dv.getUint32(sb.dataStart + 16, false);
+          const defFlags = dv.getUint32(sb.dataStart + 20, false);
+          trexDefaults.set(tid, { defDur, defSize, defFlags });
+        }
+      });
+    } else if (b.type === 'trak') {
+      const t = {
+        tid: null, tkhd: null, tkhdVer: 0, mdhd: null, mdhdVer: 0, mdhdTs: 0,
+        hdlr: null, handler: '', mediaHdr: null, dinf: null, stsd: null,
+        chunks: [], chunkRelOffsets: [], sampleDurs: [], sampleSizes: [],
+        sampleCtos: [], syncSamples: [], hasNonZeroCto: false, totalTicks: 0
+      };
+      walkRange(b.dataStart, b.end, sb => {
+        if (sb.type === 'tkhd') {
+          t.tkhd = bytes.slice(sb.pos, sb.end);
+          t.tkhdVer = t.tkhd[8];
+          const tdv = new DataView(t.tkhd.buffer);
+          t.tid = t.tkhdVer === 0 ? tdv.getUint32(20, false) : tdv.getUint32(28, false);
+        } else if (sb.type === 'mdia') {
+          walkRange(sb.dataStart, sb.end, mb => {
+            if (mb.type === 'mdhd') {
+              t.mdhd = bytes.slice(mb.pos, mb.end);
+              t.mdhdVer = t.mdhd[8];
+              const mdv = new DataView(t.mdhd.buffer);
+              t.mdhdTs = t.mdhdVer === 0 ? mdv.getUint32(20, false) : mdv.getUint32(28, false);
+            } else if (mb.type === 'hdlr') {
+              t.hdlr = bytes.slice(mb.pos, mb.end);
+              if (mb.size >= mb.hdrLen + 12) t.handler = readAscii4(bytes, mb.dataStart + 8);
+            } else if (mb.type === 'minf') {
+              walkRange(mb.dataStart, mb.end, mnb => {
+                if (mnb.type === 'vmhd' || mnb.type === 'smhd' || mnb.type === 'nmhd' || mnb.type === 'hmhd') {
+                  t.mediaHdr = bytes.slice(mnb.pos, mnb.end);
+                } else if (mnb.type === 'dinf') {
+                  t.dinf = bytes.slice(mnb.pos, mnb.end);
+                } else if (mnb.type === 'stbl') {
+                  walkRange(mnb.dataStart, mnb.end, stb => {
+                    if (stb.type === 'stsd') t.stsd = bytes.slice(stb.pos, stb.end);
+                  });
+                }
+              });
+            }
+          });
+        }
+      });
+      if (t.tid !== null && t.stsd && t.mdhd && t.tkhd && t.hdlr) traks.push(t);
+    }
+  });
+
+  if (!mvhdRaw || mvhdTs <= 0 || traks.length === 0) {
+    return { converted: false, reason: 'Thiếu thông tin moov/trak để gộp MP4 chuẩn' };
+  }
+
+  const byTid = new Map();
+  traks.forEach(t => byTid.set(t.tid, t));
+  const interleavedChunks = [];
+
+  // 2. Walk every moof -> traf -> trun and collect interleaved chunks & sample metadata
+  for (let mi = 0; mi < moofBoxes.length; mi++) {
+    const moof = moofBoxes[mi];
+    let prevDataEnd = moof.pos;
+
+    let abortReason = '';
+    walkRange(moof.dataStart, moof.end, ch => {
+      if (abortReason || ch.type !== 'traf') return;
+      let tid = null, baseOff = null, defaultBaseMoof = false;
+      let tfhdDefDur = 0, tfhdDefSize = 0, tfhdDefFlags = null;
+      const truns = [];
+
+      walkRange(ch.dataStart, ch.end, sb => {
+        if (sb.type === 'tfhd' && sb.size >= sb.hdrLen + 8) {
+          const fl = readU24(bytes, sb.dataStart + 1);
+          tid = dv.getUint32(sb.dataStart + 4, false);
+          let cur = sb.dataStart + 8;
+          if (fl & 0x000001) { baseOff = readU64(dv, cur); cur += 8; }
+          if (fl & 0x000002) cur += 4;
+          if (fl & 0x000008) { tfhdDefDur = dv.getUint32(cur, false); cur += 4; }
+          if (fl & 0x000010) { tfhdDefSize = dv.getUint32(cur, false); cur += 4; }
+          if (fl & 0x000020) { tfhdDefFlags = dv.getUint32(cur, false); cur += 4; }
+          defaultBaseMoof = Boolean(fl & 0x020000);
+        } else if (sb.type === 'trun' && sb.size >= sb.hdrLen + 8) {
+          truns.push(sb);
+        }
+      });
+
+      const t = tid !== null ? byTid.get(tid) : null;
+      if (!t) return;
+      const td = trexDefaults.get(tid) || { defDur: 0, defSize: 0, defFlags: 0 };
+      const defDur = tfhdDefDur || td.defDur || 0;
+      const defSize = tfhdDefSize || td.defSize || 0;
+      const defFlags = tfhdDefFlags !== null ? tfhdDefFlags : td.defFlags;
+      const trafBase = baseOff !== null ? baseOff : (defaultBaseMoof ? moof.pos : prevDataEnd);
+
+      for (let ti = 0; ti < truns.length; ti++) {
+        const trun = truns[ti];
+        const fl = readU24(bytes, trun.dataStart + 1);
+        const sc = dv.getUint32(trun.dataStart + 4, false);
+        if (sc === 0) continue;
+        let cur = trun.dataStart + 8;
+        let dataOff = 0;
+        if (fl & 0x000001) { dataOff = dv.getInt32(cur, false); cur += 4; }
+        let firstFl = null;
+        if (fl & 0x000004) { firstFl = dv.getUint32(cur, false); cur += 4; }
+        const hd = Boolean(fl & 0x000100);
+        const hs = Boolean(fl & 0x000200);
+        const hf = Boolean(fl & 0x000400);
+        const hc = Boolean(fl & 0x000800);
+
+        const srcStart = trafBase + dataOff;
+        let chunkBytes = 0;
+        for (let s = 0; s < sc; s++) {
+          const sd = hd ? dv.getUint32(cur, false) : defDur; if (hd) cur += 4;
+          const ssz = hs ? dv.getUint32(cur, false) : defSize; if (hs) cur += 4;
+          const sfl = hf ? dv.getUint32(cur, false) : ((s === 0 && firstFl !== null) ? firstFl : defFlags); if (hf) cur += 4;
+          const scto = hc ? dv.getInt32(cur, false) : 0; if (hc) cur += 4;
+          if (scto !== 0) t.hasNonZeroCto = true;
+
+          const sampleNum1 = t.sampleSizes.length + 1;
+          t.sampleDurs.push(sd);
+          t.sampleSizes.push(ssz);
+          t.sampleCtos.push(scto);
+          if (t.handler === 'vide' && !(sfl & 0x00010000)) {
+            t.syncSamples.push(sampleNum1);
+          }
+          chunkBytes += ssz;
+        }
+
+        if (srcStart < 0 || srcStart + chunkBytes > len) {
+          abortReason = `Offset chunk vượt biên (${srcStart}+${chunkBytes})`;
+          return;
+        }
+        t.chunks.push(sc);
+        interleavedChunks.push({ track: t, srcStart, byteLen: chunkBytes });
+        prevDataEnd = srcStart + chunkBytes;
+      }
+    });
+    if (abortReason) return { converted: false, reason: abortReason };
+  }
+
+  // 3. Update mvhd, tkhd, mdhd durations
+  let maxSec = 0;
+  traks.forEach(t => {
+    let sum = 0;
+    for (let i = 0; i < t.sampleDurs.length; i++) sum += t.sampleDurs[i];
+    t.totalTicks = sum;
+    if (t.mdhdTs > 0 && sum > 0) maxSec = Math.max(maxSec, sum / t.mdhdTs);
+  });
+  if (maxSec <= 0 || interleavedChunks.length === 0) {
+    return { converted: false, reason: 'Không tìm thấy sample để đóng gói MP4 chuẩn' };
+  }
+
+  const mvhdDur = Math.round(maxSec * mvhdTs);
+  const mvhdDv = new DataView(mvhdRaw.buffer);
+  if (mvhdVer === 0) mvhdDv.setUint32(24, Math.min(0xFFFFFFFF, mvhdDur), false);
+  else writeU64(mvhdDv, 32, mvhdDur);
+
+  traks.forEach(t => {
+    const durSec = t.mdhdTs > 0 ? t.totalTicks / t.mdhdTs : 0;
+    const tkhdDur = Math.round(durSec * mvhdTs);
+    const tdv = new DataView(t.tkhd.buffer);
+    if (t.tkhdVer === 0) tdv.setUint32(28, Math.min(0xFFFFFFFF, tkhdDur), false);
+    else writeU64(tdv, 36, tkhdDur);
+    const mdv = new DataView(t.mdhd.buffer);
+    if (t.mdhdVer === 0) mdv.setUint32(24, Math.min(0xFFFFFFFF, t.totalTicks), false);
+    else writeU64(mdv, 32, t.totalTicks);
+  });
+
+  // 4. Compute relative offsets inside unified mdat payload
+  let relOff = 0;
+  for (let i = 0; i < interleavedChunks.length; i++) {
+    const item = interleavedChunks[i];
+    item.track.chunkRelOffsets.push(relOff);
+    relOff += item.byteLen;
+  }
+  const totalMdatPayload = relOff;
+  if (totalMdatPayload > 0x70000000) {
+    return { converted: false, reason: 'Tệp quá lớn cho stco 32-bit' };
+  }
+
+  function buildMoov(mdatPayloadAbsStart) {
+    const trakBoxes = traks.map(t => {
+      // stts (run-length encoded)
+      const sttsRuns = [];
+      for (let i = 0; i < t.sampleDurs.length; i++) {
+        const d = t.sampleDurs[i];
+        if (sttsRuns.length && sttsRuns[sttsRuns.length - 1][1] === d) sttsRuns[sttsRuns.length - 1][0]++;
+        else sttsRuns.push([1, d]);
+      }
+      const sttsPl = new Uint8Array(4 + sttsRuns.length * 8);
+      const sttsDv = new DataView(sttsPl.buffer);
+      sttsDv.setUint32(0, sttsRuns.length, false);
+      for (let i = 0; i < sttsRuns.length; i++) {
+        sttsDv.setUint32(4 + i * 8, sttsRuns[i][0], false);
+        sttsDv.setUint32(8 + i * 8, sttsRuns[i][1], false);
+      }
+      const stts = makeMp4FullBox('stts', 0, 0, sttsPl);
+
+      // ctts (only if non-zero composition offsets exist)
+      let ctts = new Uint8Array(0);
+      if (t.hasNonZeroCto) {
+        const cttsRuns = [];
+        for (let i = 0; i < t.sampleCtos.length; i++) {
+          const o = t.sampleCtos[i];
+          if (cttsRuns.length && cttsRuns[cttsRuns.length - 1][1] === o) cttsRuns[cttsRuns.length - 1][0]++;
+          else cttsRuns.push([1, o]);
+        }
+        const cttsPl = new Uint8Array(4 + cttsRuns.length * 8);
+        const cttsDv = new DataView(cttsPl.buffer);
+        cttsDv.setUint32(0, cttsRuns.length, false);
+        for (let i = 0; i < cttsRuns.length; i++) {
+          cttsDv.setUint32(4 + i * 8, cttsRuns[i][0], false);
+          cttsDv.setInt32(8 + i * 8, cttsRuns[i][1], false);
+        }
+        ctts = makeMp4FullBox('ctts', 1, 0, cttsPl);
+      }
+
+      // stss (keyframes for video track)
+      let stss = new Uint8Array(0);
+      if (t.handler === 'vide' && t.syncSamples.length > 0) {
+        const stssPl = new Uint8Array(4 + t.syncSamples.length * 4);
+        const stssDv = new DataView(stssPl.buffer);
+        stssDv.setUint32(0, t.syncSamples.length, false);
+        for (let i = 0; i < t.syncSamples.length; i++) stssDv.setUint32(4 + i * 4, t.syncSamples[i], false);
+        stss = makeMp4FullBox('stss', 0, 0, stssPl);
+      }
+
+      // stsc (run-length encoded chunk sample counts)
+      const stscEntries = [];
+      for (let i = 0; i < t.chunks.length; i++) {
+        const spc = t.chunks[i];
+        if (!stscEntries.length || stscEntries[stscEntries.length - 1][1] !== spc) {
+          stscEntries.push([i + 1, spc, 1]);
+        }
+      }
+      const stscPl = new Uint8Array(4 + stscEntries.length * 12);
+      const stscDv = new DataView(stscPl.buffer);
+      stscDv.setUint32(0, stscEntries.length, false);
+      for (let i = 0; i < stscEntries.length; i++) {
+        stscDv.setUint32(4 + i * 12, stscEntries[i][0], false);
+        stscDv.setUint32(8 + i * 12, stscEntries[i][1], false);
+        stscDv.setUint32(12 + i * 12, stscEntries[i][2], false);
+      }
+      const stsc = makeMp4FullBox('stsc', 0, 0, stscPl);
+
+      // stsz
+      const stszPl = new Uint8Array(8 + t.sampleSizes.length * 4);
+      const stszDv = new DataView(stszPl.buffer);
+      stszDv.setUint32(0, 0, false);
+      stszDv.setUint32(4, t.sampleSizes.length, false);
+      for (let i = 0; i < t.sampleSizes.length; i++) stszDv.setUint32(8 + i * 4, t.sampleSizes[i], false);
+      const stsz = makeMp4FullBox('stsz', 0, 0, stszPl);
+
+      // stco (32-bit absolute chunk offsets)
+      const stcoPl = new Uint8Array(4 + t.chunkRelOffsets.length * 4);
+      const stcoDv = new DataView(stcoPl.buffer);
+      stcoDv.setUint32(0, t.chunkRelOffsets.length, false);
+      for (let i = 0; i < t.chunkRelOffsets.length; i++) {
+        stcoDv.setUint32(4 + i * 4, mdatPayloadAbsStart + t.chunkRelOffsets[i], false);
+      }
+      const stco = makeMp4FullBox('stco', 0, 0, stcoPl);
+
+      const stbl = makeMp4Box('stbl', concatUint8([t.stsd, stts, ctts, stss, stsc, stsz, stco]));
+      const minf = makeMp4Box('minf', concatUint8([t.mediaHdr || new Uint8Array(0), t.dinf || new Uint8Array(0), stbl]));
+      const mdia = makeMp4Box('mdia', concatUint8([t.mdhd, t.hdlr, minf]));
+      return makeMp4Box('trak', concatUint8([t.tkhd, mdia]));
+    });
+
+    return makeMp4Box('moov', concatUint8([mvhdRaw, ...trakBoxes]));
+  }
+
+  // Standard progressive MP4 ftyp (mp42 / isom / iso2 / avc1 / mp41 — no fragmented iso6!)
+  const ftypPl = new Uint8Array(28);
+  writeBoxType(ftypPl, 0, 'mp42');
+  // minor_version = 0 at bytes 4..7
+  writeBoxType(ftypPl, 8, 'isom');
+  writeBoxType(ftypPl, 12, 'iso2');
+  writeBoxType(ftypPl, 16, 'avc1');
+  writeBoxType(ftypPl, 20, 'mp41');
+  writeBoxType(ftypPl, 24, 'mp42');
+  const ftyp = makeMp4Box('ftyp', ftypPl);
+
+  // Two-pass Fast-Start assembly (moov right before single mdat!)
+  const moovPass1 = buildMoov(0);
+  const mdatPayloadStart = ftyp.length + moovPass1.length + 8;
+  const moovFinal = buildMoov(mdatPayloadStart);
+
+  const finalBytes = new Uint8Array(ftyp.length + moovFinal.length + 8 + totalMdatPayload);
+  let cursor = 0;
+  finalBytes.set(ftyp, cursor); cursor += ftyp.length;
+  finalBytes.set(moovFinal, cursor); cursor += moovFinal.length;
+  const fdv = new DataView(finalBytes.buffer);
+  fdv.setUint32(cursor, 8 + totalMdatPayload, false);
+  writeBoxType(finalBytes, cursor + 4, 'mdat');
+  cursor += 8;
+  for (let i = 0; i < interleavedChunks.length; i++) {
+    const it = interleavedChunks[i];
+    finalBytes.set(bytes.subarray(it.srcStart, it.srcStart + it.byteLen), cursor);
+    cursor += it.byteLen;
+  }
+
+  return {
+    converted: true,
+    patched: true,
+    isStandardMp4: true,
+    bytes: finalBytes,
+    maxDurationSec: maxSec,
+    moofCount: moofBoxes.length
+  };
+}
+
 async function patchExportedVideoBlob(blob, mimeType, fallbackDurationSec) {
   try {
     const ab = await blob.arrayBuffer();
     const headBytes = new Uint8Array(ab, 0, Math.min(12, ab.byteLength));
     const isMp4 = (headBytes.length >= 8 && readAscii4(headBytes, 4) === 'ftyp') || String(mimeType).includes('mp4');
     if (isMp4) {
+      const stdRes = convertFmp4ToStandardMp4(ab);
+      if (stdRes.converted) {
+        return { blob: new Blob([stdRes.bytes], { type: 'video/mp4' }), info: stdRes };
+      }
       const res = fixFmp4Duration(ab);
       return res.patched
         ? { blob: new Blob([res.bytes], { type: mimeType || 'video/mp4' }), info: res }
@@ -1891,8 +2291,8 @@ function buildChatPromptScene(sc, th) {
     update(p, elapsedSec) {
       const enter = easeOutQuart(clamp01(p * 4.5));
       grp.scale.setScalar(0.84 + enter * 0.16);
-      grp.rotation.y = (1 - enter) * -0.4 + Math.sin(elapsedSec * 0.8) * 0.11;
-      grp.rotation.x = 0.04 + Math.cos(elapsedSec * 0.65) * 0.035;
+      grp.rotation.y = (1 - enter) * -0.26 + Math.sin(elapsedSec * 0.55) * 0.035;
+      grp.rotation.x = 0.02 + Math.cos(elapsedSec * 0.45) * 0.015;
 
       if (lastDraw >= 0 && Math.abs(elapsedSec - lastDraw) < 0.033 && p > 0.02) return;
       lastDraw = elapsedSec;
@@ -2281,8 +2681,10 @@ function drawSafeZoneTypography(context, sc, th) {
         context.font = `900 ${kwSize}px "Be Vietnam Pro", sans-serif`;
       }
       context.shadowColor = 'rgba(0,0,0,0.85)'; context.shadowBlur = 18;
+      const kwModeEl = document.getElementById('keywordColorMode');
+      const kwMode = (kwModeEl && kwModeEl.value) || 'white';
       const words = text.split(/\s+/);
-      if (words.length >= 2) {
+      if (kwMode === 'split' && words.length >= 2) {
         const first = words.slice(0, -1).join(' ') + ' ';
         const last = words[words.length - 1];
         let cx = -context.measureText(first + last).width / 2;
@@ -2291,7 +2693,8 @@ function drawSafeZoneTypography(context, sc, th) {
         context.fillStyle = th.primary; context.fillText(last, cx, 0);
       } else {
         context.textAlign = 'center';
-        context.fillStyle = th.primary; context.fillText(text, 0, 0);
+        context.fillStyle = kwMode === 'theme' ? th.primary : '#ffffff';
+        context.fillText(text, 0, 0);
       }
       context.restore();
     }
@@ -2412,22 +2815,25 @@ function renderCompositeFrame(nowTs, dt) {
       }
 
       // Gently animate volumetric light beams on backdrop (~12fps for silky efficiency)
-      if (backdropCanvas && backdropMesh && (lastBackdropPaintSec < 0 || Math.abs(elapsedSec - lastBackdropPaintSec) > 0.085)) {
+      if (backdropCanvas && backdropMesh && (lastBackdropPaintSec < 0 || Math.abs(elapsedSec - lastBackdropPaintSec) > 0.11)) {
         lastBackdropPaintSec = elapsedSec;
         paintVolumetricBackdrop(backdropCanvas, th, elapsedSec);
         backdropMesh.material.map.needsUpdate = true;
       }
 
-      // Dynamic camera: Hook zoom punch + Mid-video dolly zoom closer + wider parallax orbit
-      const orbitAmp = 0.48 + midShift * 0.42;
-      const midZoomPull = -midShift * 1.15;
+      // Dynamic camera: accumulate phase smoothly (ZERO FM jitter!) & stabilize chat_prompt for easy reading/screenshotting
+      const isSteadyRead = sc.layout === 'chat_prompt' || Boolean(sc.mediaType);
+      const orbitSpeed = isSteadyRead ? 0.24 : (0.52 + midShift * 0.16);
+      state.camOrbitPhase += dt * orbitSpeed;
+      const orbitAmp = isSteadyRead ? 0.16 : (0.42 + midShift * 0.28);
+      const midZoomPull = isSteadyRead ? -midShift * 0.45 : -midShift * 1.05;
       const hookZoomKick = inHookBurst ? -Math.sin((state.currentTime / 2.0) * Math.PI) * 0.55 : 0;
 
-      camera.position.x = Math.sin(elapsedSec * (0.58 + midShift * 0.3)) * orbitAmp + state.cameraImpulse.x;
-      camera.position.y = Math.cos(elapsedSec * 0.48) * 0.26 + state.cameraImpulse.y;
+      camera.position.x = Math.sin(state.camOrbitPhase) * orbitAmp + state.cameraImpulse.x;
+      camera.position.y = Math.cos(state.camOrbitPhase * 0.82) * (isSteadyRead ? 0.10 : 0.22) + state.cameraImpulse.y;
       camera.position.z = CAM_Z + midZoomPull + hookZoomKick + state.cameraImpulse.z;
       camera.lookAt(0, 0.0, 0);
-      camera.rotation.z += state.cameraImpulse.roll + midShift * Math.sin(elapsedSec * 0.7) * 0.015;
+      camera.rotation.z += state.cameraImpulse.roll + (isSteadyRead ? 0 : midShift * Math.sin(state.camOrbitPhase * 0.9) * 0.012);
 
       // Dual corridor grids accelerate during 2s hook & mid-video rhythm shift
       const gridSpeed = state.isPlaying ? (inHookBurst ? 1.15 : (0.55 + midShift * 0.42)) : 0.16;
@@ -3105,7 +3511,7 @@ async function exportVideo1080p(forceOverride = false) {
     }
     const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
     const chunks = [];
-    const opts = { videoBitsPerSecond: 6800000 };
+    const opts = { videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 };
     if (mimeType) opts.mimeType = mimeType;
     recorder = new MediaRecorder(mixedStream, opts);
     recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
@@ -3123,7 +3529,7 @@ async function exportVideo1080p(forceOverride = false) {
       stopSilentKeepAlive();
       state.isExporting = false;
       state.exportAudioDest = null;
-      if (txt) txt.textContent = 'Đang vá header thời lượng MP4...';
+      if (txt) txt.textContent = 'Đang đóng gói MP4 chuẩn Shorts / Reels...';
 
       const rawBlob = new Blob(chunks, { type: mimeType || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       const { blob: fixedBlob, info } = await patchExportedVideoBlob(rawBlob, rawBlob.type, state.totalDuration);
@@ -3136,8 +3542,8 @@ async function exportVideo1080p(forceOverride = false) {
 
       if (info && info.patched) {
         const durLabel = (info.maxDurationSec || state.totalDuration).toFixed(1);
-        const extras = [info.insertedMehd ? '+mehd' : '', info.appendedMfra ? '+mfra' : ''].filter(Boolean).join(' ');
-        setExportStatus(`✅ Đã xuất ${filename} (${durLabel}s • ${mb} MB • bản sạch • đã vá header${extras ? ' ' + extras : ''}).`);
+        const fmtTag = info.isStandardMp4 ? 'MP4 chuẩn Fast-Start (Shorts/Reels)' : 'đã vá fMP4';
+        setExportStatus(`✅ Đã xuất ${filename} (${durLabel}s • ${mb} MB • ${fmtTag}).`);
         showToast(`Đã xuất bản sạch Hook #${hookNum} (${durLabel}s)!`);
       } else {
         setExportStatus(`✅ Đã xuất ${filename} (${mb} MB).`);
@@ -3174,19 +3580,29 @@ async function exportVideo1080p(forceOverride = false) {
 
 async function handleFixOldVideoFile(file) {
   if (!file) return;
-  setExportStatus(`⏳ Đang đọc & vá header cho ${file.name}...`);
+  setExportStatus(`⏳ Đang đóng gói lại ${file.name} sang MP4 chuẩn Shorts/Reels...`);
   try {
-    const res = fixFmp4Duration(await file.arrayBuffer());
+    const ab = await file.arrayBuffer();
+    const stdRes = convertFmp4ToStandardMp4(ab);
+    if (stdRes.converted) {
+      const outName = file.name.replace(/\.mp4$/i, '') + '_shorts.mp4';
+      const mb = (stdRes.bytes.length / (1024 * 1024)).toFixed(1);
+      triggerBlobDownload(new Blob([stdRes.bytes], { type: 'video/mp4' }), outName);
+      setExportStatus(`✅ Đã đổi thành công ${outName} (${stdRes.maxDurationSec.toFixed(2)}s • ${mb} MB • MP4 chuẩn Fast-Start)!`);
+      showToast(`Đã đổi sang MP4 chuẩn Shorts (${stdRes.maxDurationSec.toFixed(1)}s)!`);
+      return;
+    }
+    const res = fixFmp4Duration(ab);
     if (!res.patched) {
-      setExportStatus(`⚠️ Không vá được ${file.name}: ${res.reason}`);
-      return showToast(`Không vá được: ${res.reason}`);
+      setExportStatus(`⚠️ Không xử lý được ${file.name}: ${stdRes.reason || res.reason}`);
+      return showToast(`Không xử lý được: ${stdRes.reason || res.reason}`);
     }
     const outName = file.name.replace(/\.mp4$/i, '') + '_fixed.mp4';
     triggerBlobDownload(new Blob([res.bytes], { type: 'video/mp4' }), outName);
-    setExportStatus(`✅ Đã vá xong ${outName} (${res.maxDurationSec.toFixed(2)}s • ${res.moofCount} moof).`);
+    setExportStatus(`✅ Đã vá xong ${outName} (${res.maxDurationSec.toFixed(2)}s).`);
     showToast(`Đã vá xong thời lượng ${res.maxDurationSec.toFixed(1)}s!`);
   } catch (err) {
-    setExportStatus(`⚠️ Lỗi vá file: ${err.message || err}`);
+    setExportStatus(`⚠️ Lỗi xử lý file: ${err.message || err}`);
   }
 }
 
@@ -3267,10 +3683,13 @@ function renderSceneEditorList() {
         <span class="${bLen > 60 && sc.layout !== 'chat_prompt' && sc.layout !== 'checklist' ? 'char-over' : ''}">Thẻ: ${bLen} kt</span>
       </div>
       ${bodyEditorHtml}
+      <div style="margin-top:6px;">
+        <label class="field-lbl" style="margin-bottom:3px;">Từ khóa nổi bật phía dưới (cách nhau dấu phẩy):</label>
+        <input type="text" data-field="keywords" data-idx="${idx}" placeholder="Vd: CHỤP MÀN HÌNH, DÙNG NGAY (để trống nếu muốn ẩn)" value="${escapeAttr((sc.keywords || []).join(', '))}" />
+      </div>
       <details class="scene-details">
-        <summary>Từ khóa nổi bật &amp; Lời đọc</summary>
-        <input type="text" data-field="keywords" data-idx="${idx}" placeholder="Từ khóa (cách nhau dấu phẩy)" value="${escapeAttr((sc.keywords || []).join(', '))}" style="margin-bottom:6px;" />
-        <input type="text" data-field="voice" data-idx="${idx}" placeholder="Ghi chú lời đọc cảnh này" value="${escapeAttr(sc.voice)}" />
+        <summary>Ghi chú lời đọc (để đối chiếu kiểm lỗi tự động)</summary>
+        <input type="text" data-field="voice" data-idx="${idx}" placeholder="Lời đọc cảnh này" value="${escapeAttr(sc.voice)}" />
       </details>
     `;
     host.appendChild(div);
@@ -3638,8 +4057,66 @@ Chủ đề: [ĐIỀN CHỦ ĐỀ]`;
     e.currentTarget.value = '';
   });
 
+  // 1-click Copy Voiceover for ElevenLabs
+  const btnCopyVoice = document.getElementById('btnCopyVoiceover');
+  if (btnCopyVoice) btnCopyVoice.addEventListener('click', async () => {
+    if (!state.scenes.length) return showToast('Chưa có kịch bản để copy thoại!');
+    const voiceText = state.scenes.map(s => (s.voice || s.title || '').trim()).filter(Boolean).join('\n\n');
+    const ok = await copyTextWithFallback(voiceText);
+    showToast(ok ? 'Đã copy toàn bộ lời thoại (dán thẳng vào ElevenLabs)!' : 'Không tự copy được.');
+  });
+
+  // Safe localStorage auto-save so refreshing Chrome never loses your script
+  function saveDraftSafe() {
+    try {
+      const payload = {
+        theme: state.theme,
+        seriesTag: state.seriesTag,
+        nextTopic: state.nextTopic,
+        kwColor: document.getElementById('keywordColorMode')?.value || 'white',
+        scriptRaw: document.getElementById('scriptInput')?.value || ''
+      };
+      localStorage.setItem('rs3d_v8_draft', JSON.stringify(payload));
+    } catch (e) {}
+  }
+  ['seriesTagInput', 'nextTopicInput', 'scriptInput', 'keywordColorMode'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', saveDraftSafe);
+  });
+  document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', saveDraftSafe));
+
   initThreeStage();
-  try { loadPreset('prompt_formula'); } catch (e) { setExportStatus(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
+  let restored = false;
+  try {
+    const rawDraft = localStorage.getItem('rs3d_v8_draft');
+    if (rawDraft) {
+      const d = JSON.parse(rawDraft);
+      if (d && d.scriptRaw && d.scriptRaw.trim().length > 10) {
+        if (d.theme && THEMES[d.theme]) {
+          state.theme = d.theme;
+          document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === d.theme));
+          updateThreeTheme(d.theme);
+        }
+        if (d.seriesTag) {
+          state.seriesTag = d.seriesTag;
+          if (sInp) sInp.value = d.seriesTag;
+        }
+        if (d.nextTopic) {
+          state.nextTopic = d.nextTopic;
+          if (nInp) nInp.value = d.nextTopic;
+        }
+        const kwSel = document.getElementById('keywordColorMode');
+        if (kwSel && d.kwColor) kwSel.value = d.kwColor;
+        const scInp = document.getElementById('scriptInput');
+        if (scInp) scInp.value = d.scriptRaw;
+        applyScriptFromBox();
+        restored = true;
+      }
+    }
+  } catch (e) {}
+  if (!restored) {
+    try { loadPreset('prompt_formula'); } catch (e) { setExportStatus(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
+  }
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => { activeSceneKey = ''; }).catch(() => {});

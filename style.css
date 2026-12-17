@@ -760,3 +760,10 @@ textarea {
   flex-direction: column;
   gap: 6px;
 }
+
+.kw-color-select {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  border-radius: 8px;
+}

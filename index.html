@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#030712" />
-  <title>Reels Studio 3D v8 — Kinetic Depth Engine</title>
+  <title>Reels Studio 3D v8.3 Final — Standard MP4 Shorts/Reels</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -19,8 +19,8 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v8.1</span></h1>
-          <p>5 Layout Theo Nhịp Thoại • Kiểm Lỗi Tự Động • Clean MP4</p>
+          <h1>REELS STUDIO <span>3D v8.3</span></h1>
+          <p>Xuất MP4 Chuẩn Shorts/Reels • Auto-Save • Kiểm Lỗi • Clean MP4</p>
         </div>
       </div>
       <div class="status-pills">
@@ -71,6 +71,11 @@
               <input type="checkbox" id="chkKeywords" checked />
               <span>Từ khóa nhấn</span>
             </label>
+            <select id="keywordColorMode" class="select-input kw-color-select" aria-label="Màu chữ từ khóa">
+              <option value="white" selected>Chữ trắng đồng bộ</option>
+              <option value="theme">Chữ màu chủ đạo</option>
+              <option value="split">Trắng + Màu nhấn</option>
+            </select>
           </div>
         </div>
       </section>
@@ -126,7 +131,10 @@
           <div class="card card-compact">
             <div class="card-head">
               <h2>JSON / Kịch bản thô (3–4 mục, 20–30s)</h2>
-              <span id="sceneCountBadge" class="mini-badge">5 cảnh</span>
+              <div class="head-actions">
+                <button id="btnCopyVoiceover" class="btn btn-xs btn-ghost" type="button">🗣️ Copy thoại (ElevenLabs)</button>
+                <span id="sceneCountBadge" class="mini-badge">5 cảnh</span>
+              </div>
             </div>
             <textarea id="scriptInput" rows="7" placeholder="Dán mảng JSON hoặc gõ 4-5 dòng ngắn — App tự chia 5 layout xoay vòng, không lặp 2 cảnh liền kề."></textarea>
             <div class="row-actions">
@@ -217,18 +225,18 @@
               <div class="progress-bar"><div id="exportProgressFill" class="progress-fill"></div></div>
               <span id="exportProgressText">Đang kết xuất... 0%</span>
             </div>
-            <div id="exportStatus" class="status-box">Sẵn sàng kết xuất (tự vá header fMP4 chống lỗi 3s).</div>
+            <div id="exportStatus" class="status-box">Sẵn sàng kết xuất MP4 chuẩn nguyên khối (tương thích YouTube Shorts / TikTok / Reels).</div>
           </div>
 
           <div class="card card-compact">
             <div class="card-head">
-              <h2>Vá nhanh file MP4 cũ bị báo 3s</h2>
+              <h2>Đổi file MP4 cũ sang chuẩn Shorts / Reels</h2>
               <label class="btn btn-xs btn-ghost" style="cursor:pointer;">
                 🔧 Chọn file MP4
                 <input type="file" id="fixOldMp4Input" accept="video/mp4,.mp4" style="display:none;" />
               </label>
             </div>
-            <p class="hint" style="margin-bottom:0;">Xử lý cục bộ trên máy, ghi đè chuẩn <code>mvhd</code>, <code>tkhd</code>, <code>mdhd</code>, <code>mehd</code>, <code>mfra</code>.</p>
+            <p class="hint" style="margin-bottom:0;">Gộp fMP4 thành <b>MP4 nguyên khối (Fast-Start)</b> ngay trên máy để app YouTube Shorts, TikTok, Reels nhận trực tiếp.</p>
           </div>
         </div>
       </section>
