@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040916" />
+  <title>Reels Studio 3D — Depth Motion Engine v7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Thư viện mã nguồn mở nạp qua CDN (không cần tải lên GitHub) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1>REELS STUDIO <span>3D</span></h1>
+          <p>52 Minh họa từ khóa • Đa bố cục • Nạp Audio &amp; Xuất MP4 v7</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span id="libStatus" class="pill pill-warn">Đang khởi tạo...</span>
+        <span id="audioStatusPill" class="pill pill-warn">Chưa nạp file âm thanh</span>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left / Top: 9:16 Live 3D Stage -->
+      <section class="stage-panel">
+        <div class="canvas-frame">
+          <canvas id="compositeCanvas" width="1080" height="1920"></canvas>
+          <div id="sceneOverlayBadge" class="floating-time">00:00 / 00:00</div>
+        </div>
+
+        <!-- Preview Scrubber (outside exported video) -->
+        <div class="scrub-wrap">
+          <input type="range" id="timelineScrub" min="0" max="1000" value="0" aria-label="Tua xem trước" />
+          <div class="scrub-meta">
+            <span id="scrubSceneLabel">Cảnh 1</span>
+            <span id="scrubClockLabel">0.0s / 0.0s</span>
+          </div>
+        </div>
+
+        <!-- Transport & Quick Controls -->
+        <div class="transport-bar">
+          <button id="btnPlayPause" class="btn btn-primary" type="button">▶ Phát thử</button>
+          <button id="btnStop" class="btn btn-ghost" type="button">⏹ Dừng</button>
+          <button id="btnTestSfx" class="btn btn-ghost" type="button">🔊 Test SFX</button>
+        </div>
+
+        <!-- Theme & Keyword Toggles -->
+        <div class="quick-options">
+          <div class="theme-group" role="group" aria-label="Bảng màu 3D">
+            <button class="theme-btn active" data-theme="cyan" type="button">Sapphire AI</button>
+            <button class="theme-btn" data-theme="emerald" type="button">Emerald Gold</button>
+            <button class="theme-btn" data-theme="crimson" type="button">Crimson Pulse</button>
+          </div>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chkSubtitles" checked />
+            <span>Từ khóa nổi bật</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Right / Bottom: 3-Tab Studio Controls -->
+      <section class="control-panel">
+        <nav class="tab-nav">
+          <button class="tab-btn active" data-tab="tab-script" type="button">1. Kịch bản &amp; Mẫu</button>
+          <button class="tab-btn" data-tab="tab-scenes" type="button">2. Cảnh 3D &amp; Ảnh</button>
+          <button class="tab-btn" data-tab="tab-export" type="button">3. Âm Thanh &amp; Xuất</button>
+        </nav>
+
+        <!-- TAB 1: SCRIPT & PRESETS -->
+        <div id="tab-script" class="tab-pane active">
+          <div class="card">
+            <div class="card-head">
+              <h2>Kịch bản mẫu đa dạng chủ đề</h2>
+              <button id="btnCopyPrompt" class="btn btn-xs btn-accent" type="button">📋 Copy Prompt AI</button>
+            </div>
+            <div class="preset-grid">
+              <button class="preset-btn" data-preset="workslop_ai" type="button">⚠️ Bẫy Rác AI Đẹp Mã</button>
+              <button class="preset-btn" data-preset="finance_rule" type="button">💰 Chia Tiền 50/30/20</button>
+              <button class="preset-btn" data-preset="habit_focus" type="button">🎯 Thoát Quá Tải Việc Vặt</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Dán JSON / Kịch bản thô (0đ API, tự đổi minh họa)</h2>
+              <span id="sceneCountBadge" class="mini-badge">0 cảnh</span>
+            </div>
+            <textarea id="scriptInput" rows="9" placeholder="Dán mảng JSON hoặc gõ từng dòng: Nhãn | Tiêu đề | Lời đọc | Ý 1; Ý 2 — App tự dò 52 biểu tượng theo từ khóa &amp; đổi cách trình bày chống lặp khuôn."></textarea>
+            <div class="row-actions">
+              <div class="channel-box">
+                <label for="channelName">Tên kênh:</label>
+                <input type="text" id="channelName" value="@TramAIVanPhong" />
+              </div>
+              <button id="btnParseScript" class="btn btn-primary" type="button">⚡ Nạp Vào Sân Khấu 3D</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SCENE EDITOR & IMAGE -->
+        <div id="tab-scenes" class="tab-pane">
+          <div class="card">
+            <div class="card-head">
+              <h2>Tinh chỉnh từng cảnh (10 bố cục &amp; 52 biểu tượng)</h2>
+              <div class="head-actions">
+                <button id="btnShuffleVariety" class="btn btn-xs btn-accent" type="button">🎲 Đổi cách trình bày</button>
+                <button id="btnAddScene" class="btn btn-xs btn-primary" type="button">+ Thêm cảnh</button>
+                <button id="btnAutoTiming" class="btn btn-xs btn-ghost" type="button">⏱ Siết ~2.8s</button>
+              </div>
+            </div>
+            <p class="hint">App tự nhận diện từ khóa để chọn trong <b>52 biểu tượng/minh họa</b> và đổi cách trình bày qua từng cảnh (không lặp một khuôn). Không cần chèn ảnh nếu làm kênh format chung; nếu cần vẫn bấm <b>📷 Chèn ảnh</b>.</p>
+            <div id="sceneList" class="scene-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: AUDIO FILE & EXPORT -->
+        <div id="tab-export" class="tab-pane">
+          <div class="card">
+            <div class="card-head">
+              <h2>Nạp file âm thanh giọng đọc từ máy</h2>
+              <div class="head-actions">
+                <label class="btn btn-xs btn-accent" style="cursor:pointer;">
+                  🎵 Chọn file âm thanh
+                  <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" style="display:none;" />
+                </label>
+                <button id="btnClearAudio" class="btn btn-xs btn-danger-ghost" type="button">✕ Gỡ</button>
+              </div>
+            </div>
+            <p class="hint">Tự tạo giọng bằng công cụ bất kỳ (CapCut, Vbee, ElevenLabs, tự thu âm...) rồi chọn file tại đây. App tự đo thời lượng audio, chia đều nhịp các cảnh và <b>xuất gộp cả file âm thanh + SFX vào video</b> — không cần qua CapCut.</p>
+            <div class="row-actions" style="margin-top:0;">
+              <label class="channel-box" for="voiceSpeed">
+                <span>Tốc độ phát giọng:</span>
+                <select id="voiceSpeed" class="select-input speed-select">
+                  <option value="0.95">0.95x</option>
+                  <option value="1.0" selected>1.0x</option>
+                  <option value="1.1">1.1x</option>
+                  <option value="1.15">1.15x</option>
+                  <option value="1.2">1.2x</option>
+                </select>
+              </label>
+            </div>
+            <div id="audioStatusBox" class="status-box">Chưa nạp file âm thanh — đang dùng nhịp ước lượng + SFX.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Xuất Video Dọc 1080×1920 (Gộp Âm Thanh + SFX)</h2>
+            </div>
+            <p class="hint">Video xuất ra bao gồm hình 3D, từ khóa nổi bật, file âm thanh bạn đã nạp và 8 lớp SFX, kèm <b>tự vá header thời lượng fMP4</b> (<code>mvhd</code>, <code>tkhd</code>, <code>mdhd</code>, <code>mehd</code>, <code>mfra</code>) để Android đọc đủ độ dài.</p>
+            <button id="btnExportVideo" class="btn btn-export" type="button">🎬 Kết Xuất &amp; Tải Video 1080×1920</button>
+            <div id="exportProgressWrap" class="progress-wrap hidden">
+              <div class="progress-bar"><div id="exportProgressFill" class="progress-fill"></div></div>
+              <span id="exportProgressText">Đang kết xuất... 0%</span>
+            </div>
+            <div id="exportStatus" class="status-box">Sẵn sàng kết xuất.</div>
+          </div>
+
+          <div class="card card-compact">
+            <div class="card-head">
+              <h2>Vá lại file MP4 cũ bị báo 3s</h2>
+              <label class="btn btn-xs btn-ghost" style="cursor:pointer;">
+                🔧 Chọn file MP4 cũ
+                <input type="file" id="fixOldMp4Input" accept="video/mp4,video/webm,.mp4,.webm" style="display:none;" />
+              </label>
+            </div>
+            <p class="hint" style="margin-bottom:0;">Sửa trực tiếp trên thiết bị (không tải lên mạng) cho các file MP4 đã xuất trước đó.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden Offscreen 3D Renderer -->
+  <div id="offscreenContainer" aria-hidden="true">
+    <canvas id="webglCanvas" width="1080" height="1920"></canvas>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
