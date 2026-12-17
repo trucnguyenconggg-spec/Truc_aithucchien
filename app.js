@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v9.1 — Safe-Zone Auto-Fit & Flexible CTA
+   REELS STUDIO 3D v9.2 — Safe-Zone Auto-Fit & Flexible CTA
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -524,7 +524,7 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v9.1 Sẵn sàng';
+    el.textContent = '3D Smooth v9.2 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
     el.textContent = '2D Smooth Mode';
@@ -544,10 +544,9 @@ function formatTime(sec) {
 }
 
 const TRAILING_CONNECTORS = new Set([
-  'là', 'của', 'và', 'nhưng', 'để', 'tự', 'cần', 'chỉ', 'với', 'mà', 'thì',
-  'cho', 'vào', 'ra', 'bị', 'được', 'đều', 'ngay', 'các', 'những', 'một',
-  'từ', 'khi', 'nếu', 'vì', 'nên', 'hay', 'hoặc', 'theo', 'trong', 'trên',
-  'dưới', 'về', 'tại', 'qua', 'đến', 'rồi', 'sẽ', 'đã', 'đang', 'vẫn', 'còn'
+  'là', 'của', 'và', 'nhưng', 'để', 'với', 'mà', 'thì',
+  'bị', 'các', 'những', 'một', 'khi', 'nếu', 'vì', 'hoặc',
+  'tại', 'sẽ', 'đã', 'đang'
 ]);
 const PLACEHOLDER_DEFAULTS = [
   'cách cũ chưa tối ưu',
@@ -640,13 +639,13 @@ function detectTruncatedTextIssue(text) {
   const lastRaw = words[words.length - 1];
   const lastClean = lastRaw.toLowerCase().replace(/[.,!?:;"'()[\]…]+$/g, '');
   if (/^(b|c|d|đ|g|h|k|l|m|n|p|q|r|s|t|v|x|ch|gh|gi|kh|ng|ngh|nh|ph|qu|th|tr)$/i.test(lastClean)) {
-    return `Cụt chữ cuối "${lastRaw}"`;
+    return { level: 'error', msg: `Cụt chữ cuối "${lastRaw}"` };
   }
   if (/(đầ|đấ|tiê|chuyê|nguyê|khuyê|hiể|kiể|điể|biể|miễ|nhiề|chiề|thiế|chiế|giớ|mớ|lớ|nướ|bướ|trướ|đượ|lượ|tượ|phươ|thươ|chươ|hướ|sướ|cướ)$/i.test(lastClean)) {
-    return `Từ cuối bị cắt dở "${lastRaw}"`;
+    return { level: 'error', msg: `Từ cuối bị cắt dở "${lastRaw}"` };
   }
   if (words.length >= 3 && !/[.?!…]$/.test(s) && TRAILING_CONNECTORS.has(lastClean)) {
-    return `Câu kết thúc lửng ở từ "${lastRaw}"`;
+    return { level: 'warn', msg: `Gợi ý xem lại từ cuối "${lastRaw}" (nếu cố ý thì bỏ qua)` };
   }
   return null;
 }
@@ -749,11 +748,14 @@ function runPreExportAudit() {
     }
     if (sc.layout === 'chat_prompt') fields.push({ name: 'Prompt', val: sc.prompt, maxChars: 170 });
     if (sc.layout === 'checklist') (sc.items || []).forEach((it, k) => fields.push({ name: `Mục #${k + 1}`, val: it, maxChars: 60 }));
-    if (sc.layout === 'tree_branch') (sc.branches || []).forEach((br, k) => fields.push({ name: `Nhánh #${k + 1}`, val: `${br.title} ${br.sub}`, maxChars: 54 }));
+    if (sc.layout === 'tree_branch') (sc.branches || []).forEach((br, k) => fields.push({ name: `Nhánh #${k + 1}`, val: `${br.title} ${br.sub}`, maxChars: 68 }));
 
     fields.forEach(f => {
       const trunc = detectTruncatedTextIssue(f.val);
-      if (trunc) errors.push(`${tag} — ${f.name}: ${trunc}. Hãy viết gọn lại.`);
+      if (trunc) {
+        if (trunc.level === 'error') errors.push(`${tag} — ${f.name}: ${trunc.msg}. Hãy viết gọn lại.`);
+        else warnings.push(`${tag} — ${f.name}: ${trunc.msg}.`);
+      }
       if (PLACEHOLDER_DEFAULTS.includes(String(f.val || '').trim().toLowerCase())) {
         errors.push(`${tag} — ${f.name} vẫn là chữ mẫu mặc định ("${f.val}").`);
       }
@@ -1616,7 +1618,7 @@ function drawBigStatForeground(g, sc, th, p, elapsedSec, px, py) {
 
   // Explanation line (reveals snappily across 12%..62% so it finishes clearly while voice is speaking!)
   const fullNote = (sc.note || sc.title || '').trim();
-  const shownNote = revealWordsByProgress(fullNote, 0.12, 0.62, p);
+  const shownNote = revealWordsByProgress(fullNote, 0.04, 0.28, p);
   if (shownNote) {
     const fitted = fitLinesToBox(g, fullNote, SAFE.width - 72, 2, 44, 30, 800);
     g.font = `800 ${fitted.size}px "Be Vietnam Pro", sans-serif`;
@@ -1664,8 +1666,8 @@ function drawBarChartForeground(g, sc, th, p, contentTop, px, py) {
   const barW = Math.min(138, slotW * 0.56);
 
   data.forEach((d, idx) => {
-    const startAt = 0.08 + idx * (0.52 / count);
-    const grow = easeOutQuart(clamp01((p - startAt) * 3.4));
+    const startAt = 0.03 + idx * (0.40 / count);
+    const grow = easeOutQuart(clamp01((p - startAt) * 4.6));
     const val = Math.abs(Number(d.value) || 0);
     const targetH = Math.max(24, (val / maxVal) * (plotH - 28));
     const curH = targetH * grow;
@@ -1764,7 +1766,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py) {
   }));
 
   // Progressive line draw across 6%..76% of scene!
-  const drawFrac = easeOutCubic(clamp01((p - 0.06) / 0.70));
+  const drawFrac = easeOutCubic(clamp01((p - 0.03) / 0.49));
   const totalSegs = pts.length - 1;
   const segFloat = drawFrac * totalSegs;
   const fullSegs = Math.floor(segFloat);
@@ -1865,7 +1867,7 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
   const cardW = SAFE.right - cardX - 10 + px * 0.4;
 
   // Connect root bottom-center to trunk start
-  const stemProg = easeOutCubic(clamp01((p - 0.06) * 5.0));
+  const stemProg = easeOutCubic(clamp01((p - 0.02) * 7.5));
   if (stemProg > 0.01) {
     g.save();
     g.strokeStyle = th.primary; g.lineWidth = 5; g.lineCap = 'round';
@@ -1882,10 +1884,10 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py) {
     g.restore();
   }
 
-  const stepSpan = 0.66 / Math.max(1, count);
+  const stepSpan = 0.50 / Math.max(1, count);
   branches.forEach((br, idx) => {
-    const startAt = 0.12 + idx * stepSpan;
-    const prog = clamp01((p - startAt) * 4.5);
+    const startAt = 0.04 + idx * stepSpan;
+    const prog = clamp01((p - startAt) * 6.0);
     const enter = easeOutBack(prog);
     const cy = startNodeY + idx * (cardH + cardGap) + cardH / 2;
     const topStemY = rootY + rootH + 26;
@@ -1948,7 +1950,7 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
   const botY = topY + cardH + 68;
 
   const topIn = easeOutQuart(clamp01(p * 6.0));
-  const botIn = easeOutBack(clamp01((p - 0.36) * 5.0));
+  const botIn = easeOutBack(clamp01((p - 0.30) * 6.0));
 
   // BEFORE card
   g.save();
@@ -1962,7 +1964,7 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
   g.fillStyle = th.mutedLabel; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(bLbl, -cardW / 2 + 52, -cardH / 2 + 50);
 
-  const shownBefore = revealWordsByProgress(sc.beforeText || '', 0.04, 0.36, p);
+  const shownBefore = revealWordsByProgress(sc.beforeText || '', 0.02, 0.22, p);
   g.font = '700 40px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#e2e8f0';
   wrapLines(g, shownBefore, cardW - 68).slice(0, 2).forEach((ln, i) => g.fillText(ln, -cardW / 2 + 34, -8 + i * 56));
   g.restore();
@@ -1990,7 +1992,7 @@ function drawBeforeAfterForeground(g, sc, th, p, contentTop, px, py) {
     g.fillStyle = '#030712'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(aLbl, -cardW / 2 + 54, -cardH / 2 + 50);
 
-    const shownAfter = revealWordsByProgress(sc.afterText || '', 0.38, 0.78, p);
+    const shownAfter = revealWordsByProgress(sc.afterText || '', 0.32, 0.56, p);
     g.font = '800 40px "Be Vietnam Pro", sans-serif'; g.fillStyle = '#ffffff';
     wrapLines(g, shownAfter, cardW - 68).slice(0, 2).forEach((ln, i) => g.fillText(ln, -cardW / 2 + 34, -8 + i * 56));
     g.restore();
@@ -2029,8 +2031,8 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py) 
   g.strokeStyle = th.cardBorder; g.lineWidth = 2; g.stroke();
 
   const fullPrompt = (sc.prompt || sc.voice || '').trim();
-  const shown = revealWordsByProgress(fullPrompt, 0.04, 0.72, p);
-  const caret = p < 0.74 && Math.floor(elapsedSec * 3.2) % 2 === 0 ? ' ▌' : '';
+  const shown = revealWordsByProgress(fullPrompt, 0.02, 0.38, p);
+  const caret = p < 0.40 && Math.floor(elapsedSec * 3.5) % 2 === 0 ? ' ▌' : '';
 
   g.font = '700 36px "Be Vietnam Pro", sans-serif'; g.textBaseline = 'alphabetic';
   const lines = wrapLines(g, shown + caret, boxW - 112).slice(0, 5);
@@ -2068,12 +2070,12 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
   const gap = count >= 4 ? 22 : 28;
   const totalH = count * rowH + (count - 1) * gap;
   const startY = contentTop + (SAFE.bottom - contentTop - totalH) / 2 + py;
-  const stepSpan = 0.70 / Math.max(1, count);
+  const stepSpan = 0.52 / Math.max(1, count);
 
   items.forEach((rawTxt, idx) => {
     const txt = String(rawTxt).replace(/^\d+[\.)]\s*/, '');
-    const appearAt = 0.04 + idx * stepSpan;
-    const tickAt = appearAt + stepSpan * 0.42;
+    const appearAt = 0.02 + idx * stepSpan;
+    const tickAt = appearAt + stepSpan * 0.34;
     const enter = easeOutBack(clamp01((p - appearAt) * 5.8));
     const tickProg = clamp01((p - tickAt) * 5.5);
 
@@ -2129,7 +2131,7 @@ function drawChecklistForeground(g, sc, th, p, contentTop, px, py) {
 function drawClosingQuoteForeground(g, sc, th, p, px, py) {
   const cx = SAFE.cx + px;
   const fullQuote = (sc.title || 'Prompt rõ, kết quả sắc.').trim();
-  const quoteStr = revealWordsByProgress(fullQuote, 0.0, 0.36, p) || fullQuote.split(/\s+/)[0];
+  const quoteStr = revealWordsByProgress(fullQuote, 0.0, 0.22, p) || fullQuote.split(/\s+/)[0];
   const accent = (sc.accent || '').trim();
 
   // Quote appears IMMEDIATELY & auto-fits strictly inside safe zone!
@@ -2159,7 +2161,7 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py) {
   g.restore();
 
   // Flexible CTA Card (Comment / Follow / Save — fully customizable, auto-fits cleanly!)
-  const ctaIn = easeOutBack(clamp01((p - 0.40) * 5.2));
+  const ctaIn = easeOutBack(clamp01((p - 0.34) * 6.0));
   const ctaBody = (state.nextTopic || '').trim();
   const ctaHdr = (state.ctaLabel || '').trim().toUpperCase();
   if (ctaIn > 0.01 && (ctaBody || ctaHdr)) {
