@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v10.1.1 — Varied Motion & High-Perf Engine
+   REELS STUDIO 3D v10.3 — Clean High-Perf + Chat Duel & Stamp
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -114,6 +114,7 @@ const LAYOUT_ORDER = [
   'comparison_table',
   'multi_panel',
   'timeline',
+  'chat_duel',
   'closing_quote'
 ];
 
@@ -128,7 +129,8 @@ const LAYOUT_LABELS = {
   comparison_table: '8. Bảng so sánh (Đa cột)',
   multi_panel: '9. Nhiều bảng xếp tầng (2–3 bảng)',
   timeline: '10. Lộ trình / Timeline dọc',
-  closing_quote: '11. Câu chốt & CTA Series'
+  chat_duel: '11. Đấu khẩu chat (Hỏi thường vs Hỏi phản biện)',
+  closing_quote: '12. Câu chốt & CTA Series'
 };
 
 // Strict 4-side Safe Zone on 1080x1920 (clears top UI, bottom captions, AND right-side TikTok/Shorts buttons!)
@@ -136,12 +138,78 @@ const SAFE = {
   left: 84,       // ~7.8% left clear
   right: 946,     // ~12.4% right clear for TikTok/Shorts Like/Comment/Share icons
   top: 346,       // 18% top clear
-  bottom: 1536,   // 20% bottom clear
+  rawBottom: 1536, // 20% bottom clear
+  get bottom() { return (typeof state !== 'undefined' && state.captionsOn) ? 1408 : this.rawBottom; },
   get width() { return this.right - this.left; },   // 862px
   get cx() { return (this.left + this.right) / 2; } // 515px
 };
 
 const PRESETS = {
+  ai_khen_ao_v2: {
+    series: 'TRAMAI #1',
+    nextTopic: 'Bộ 5 câu lệnh ép AI nói thật',
+    ctaLabel: 'BÌNH LUẬN “CHÊ” ĐỂ NHẬN:',
+    theme: 'cobalt',
+    hookVariants: [
+      {
+        label: 'Hook #1 • Dấu đỏ',
+        layout: 'big_stat', stat: '100%', stamp: 'BỊ NỊNH',
+        title: 'AI khen ý tưởng nào cũng hay?', accent: 'cũng hay?',
+        note: 'Một câu lệnh để nó chê thật',
+        voice: 'AI khen mọi thứ? Một câu lệnh, nó chê thật.'
+      },
+      {
+        label: 'Hook #2 • Bằng chứng',
+        layout: 'big_stat', stat: '10/10', stamp: 'ĐÁNG NGỜ',
+        title: 'AI chấm 10/10 ý tưởng dở?', accent: 'ý tưởng dở?',
+        note: 'Đây là cách bắt nó nói thật',
+        voice: 'AI chấm mười trên mười cho ý tưởng dở? Đây là cách bắt nó nói thật.'
+      }
+    ],
+    scenes: [
+      {
+        layout: 'big_stat', stat: '100%', stamp: 'BỊ NỊNH',
+        title: 'AI khen ý tưởng nào cũng hay?', accent: 'cũng hay?',
+        note: 'Một câu lệnh để nó chê thật',
+        hookCards: ['Ý này hay đấy!', 'Rất tiềm năng!', 'Khen lấy lòng'],
+        voice: 'AI khen mọi thứ? Một câu lệnh, nó chê thật.'
+      },
+      {
+        layout: 'chat_duel',
+        title: 'Cùng một ý tưởng, hai cách hỏi', accent: 'hai cách hỏi',
+        duel: [
+          { label: 'HỎI THƯỜNG', ask: 'Ý tưởng bán khóa học này thế nào?', reply: 'Ý tưởng tuyệt vời! Rất tiềm năng, bạn cứ làm đi!', good: false, tag: '✗ BỊ NỊNH' },
+          { label: 'HỎI PHẢN BIỆN', ask: 'Đóng vai khách khó tính, chỉ 3 điểm yếu nhất.', reply: '1) Giá cao, khó tin 2) Chưa có kết quả thật 3) Giống đối thủ.', good: true, tag: '✓ NÓI THẬT' }
+        ],
+        voice: 'Hỏi thường thì được khen. Hỏi phản biện thì lộ ngay ba điểm yếu.'
+      },
+      {
+        layout: 'before_after',
+        title: 'AI mặc định đồng tình với bạn', accent: 'đồng tình',
+        beforeLabel: 'MẶC ĐỊNH', beforeText: 'Đồng tình, khen chung chung',
+        afterLabel: 'KHI ÉP VAI', afterText: 'Chỉ thẳng rủi ro, nêu lý do',
+        voice: 'AI mặc định đồng tình. Ép nó vào vai khách khó tính là xong.'
+      },
+      {
+        layout: 'chat_prompt',
+        title: 'Copy đúng câu lệnh đóng vai này', accent: 'đóng vai',
+        chatHeader: 'LỆNH ÉP AI NÓI THẬT',
+        prompt: 'Đóng vai [khách hàng khó tính].\nCấm khen, chỉ ra [3 điểm yếu nhất].\nĐề xuất cách sửa [ngắn gọn, thực tế].',
+        voice: 'Copy câu lệnh này, thay chữ trong ngoặc rồi gửi.'
+      },
+      {
+        layout: 'checklist',
+        title: '3 lúc dùng đắt giá nhất', accent: 'đắt giá',
+        items: ['Kiểm tra kịch bản trước khi quay', 'Chốt ý tưởng bán hàng mới', 'Soi lỗi bài viết quan trọng'],
+        voice: 'Dùng nó trước khi quay, trước khi bán, và trước khi đăng bài.'
+      },
+      {
+        layout: 'closing_quote',
+        title: 'Nghe lời chê sớm, đỡ sửa về sau.', accent: 'đỡ sửa về sau.',
+        voice: 'Nghe lời chê sớm, đỡ sửa về sau. Bình luận CHÊ, mình gửi bộ đầy đủ.'
+      }
+    ]
+  },
   table_multipanel_demo: {
     series: 'TRAMAI #v10.1',
     nextTopic: 'Cách ép AI không bịa số liệu',
@@ -479,7 +547,10 @@ const state = {
   webglReady: false,
   webglLost: false,
   renderErrorShown: false,
-  fallbackParticles: []
+  fallbackParticles: [],
+  captionsOn: false,
+  stampPlayed: false,
+  ctaLabelPreset: null
 };
 
 let compositeCanvas = null;
@@ -661,7 +732,7 @@ function getPromptDisplayLines(sc) {
   const mCtx = ctx || makeCanvas(1080, 1920).getContext('2d');
   const fullPrompt = (sc.prompt || sc.voice || '').trim();
   const boxW = SAFE.width - 12;
-  return fitLinesToBox(mCtx, fullPrompt, boxW - 112, 6, 35, 24, 700, '"Be Vietnam Pro", sans-serif', false);
+  return fitLinesToBox(mCtx, fullPrompt, boxW - 112, 5, 44, 26, 700, '"Be Vietnam Pro", sans-serif', false);
 }
 
 function setExportStatus(msg) {
@@ -682,10 +753,10 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v10.1 Sẵn sàng';
+    el.textContent = '3D Smooth v10.3 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = '3D Perspective v10.1';
+    el.textContent = '3D Perspective v10.3';
   }
 }
 function showToast(msg) {
@@ -927,6 +998,16 @@ function runPreExportAudit() {
       const w = wrapLines(mCtx, sc.title, SAFE.width - 20);
       if (w.length > 2) errors.push(`${tag} — Tiêu đề tràn ${w.length} dòng. Hãy rút ngắn lại.`);
     }
+
+    // Nhịp giữ chân: cảnh quá dài dễ bị vuốt đi (riêng chat_prompt cho giữ lâu hơn để chụp màn hình)
+    const dur = Number(sc.duration) || 0;
+    if (idx === 0 && dur > 4.5) warnings.push(`${tag} — Hook dài ${dur.toFixed(1)}s. Nên ≤ 4s để người xem không vuốt đi.`);
+    else if (idx > 0 && sc.layout === 'chat_prompt' && dur > 9.5) warnings.push(`${tag} — Khung Prompt dài ${dur.toFixed(1)}s (nên khoảng 6–9s là vừa đủ đọc và chụp).`);
+    else if (idx > 0 && sc.layout !== 'chat_prompt' && dur > 6.5 && !sc.mediaType) warnings.push(`${tag} — Cảnh dài ${dur.toFixed(1)}s. Nên chia nhỏ hoặc rút lời thoại (mục tiêu 3–5s/cảnh).`);
+    if (sc.layout === 'chat_duel') (sc.duel || []).forEach((d, k) => {
+      if ((d.ask || '').length > 70) warnings.push(`${tag} — Câu hỏi #${k + 1} dài ${d.ask.length} ký tự (nên ≤ 70).`);
+      if ((d.reply || '').length > 110) warnings.push(`${tag} — Câu trả lời #${k + 1} dài ${d.reply.length} ký tự (nên ≤ 110).`);
+    });
 
     // Number mismatch check
     const voiceNums = extractNumbersFromVietnameseText(sc.voice || '');
@@ -1782,7 +1863,7 @@ function drawBigStatForeground(g, sc, scIdx, th, p, elapsedSec, px, py, sceneEla
     { ox: 245, oy: -95, rot: 0.10, d: 0.12 },
     { ox: -230, oy: 95, rot: 0.08, d: 0.18 }
   ];
-  const centerY = 855 + py;
+  const centerY = (state.captionsOn ? 802 : 855) + py;
   chips.slice(0, 3).forEach((lbl, idx) => {
     const sp = chipSpecs[idx];
     const cp = easeOutBack(clamp01((p - sp.d) * 5.0));
@@ -2355,7 +2436,7 @@ function drawChatPromptForeground(g, sc, th, p, elapsedSec, contentTop, px, py, 
   g.strokeStyle = th.cardBorder; g.lineWidth = 2; g.stroke();
 
   const fullPrompt = (sc.prompt || sc.voice || '').trim();
-  const pFit = fitLinesToBox(g, fullPrompt, boxW - 112, 6, 35, 24, 700, '"Be Vietnam Pro", sans-serif', false);
+  const pFit = fitLinesToBox(g, fullPrompt, boxW - 112, 5, 44, 26, 700, '"Be Vietnam Pro", sans-serif', false);
   const allLines = pFit.lines;
   const lineStep = pFit.size + 20;
   // Reveal line-by-line synced to exact tapped cues (Line 1 visible at start, Lines 2..N on cue!)
@@ -2777,19 +2858,204 @@ function drawTimelineForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSe
   });
 }
 
+// 11. CHAT DUEL — "Hỏi thường" vs "Hỏi phản biện": bằng chứng trực quan kiểu quay màn hình chat
+function drawChatDuelForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
+  const duel = (sc.duel && sc.duel.length === 2) ? sc.duel : normalizeDuel(null);
+  const cardW = SAFE.width - 14;
+  const topPad = 14;
+  const avail = SAFE.bottom - 18 - (contentTop + topPad);
+  const gap = 26;
+  const cardH = Math.max(340, Math.min(392, Math.floor((avail - gap) / 2)));
+  const cx = SAFE.cx + px * 0.5;
+  const y0 = contentTop + topPad + py * 0.4;
+  const pace = getGraphicPace();
+  const pp = isGhost ? 1 : p;
+
+  duel.forEach((d, i) => {
+    let enter;
+    if (i === 0) enter = isGhost ? 1 : easeOutQuart(clamp01(p * 6.0));
+    else {
+      const raw = getSubCueProgress(sc, 0, 0.42, p, sceneElapsedSec, 0.36, isGhost);
+      enter = raw > 0.001 ? easeOutBack(raw) : 0;
+    }
+    if (enter <= 0.02) return;
+    if (i === 1 && !isGhost && state.isPlaying && state.lastPopStep < 1) { state.lastPopStep = 1; playSfx('chime'); }
+
+    const typeStart = (i === 0 ? 0.12 : 0.52) * pace;
+    const typeEnd = Math.min(0.95, (i === 0 ? 0.36 : 0.84) * pace);
+    const replyShown = revealWordsByProgress(d.reply, typeStart, typeEnd, pp);
+    const good = d.good;
+    const cy = y0 + i * (cardH + gap) + cardH / 2;
+
+    g.save();
+    g.translate(cx, cy);
+    const sc2 = 0.9 + Math.min(1.08, enter) * 0.1;
+    g.scale(sc2, sc2);
+    g.globalAlpha *= clamp01(enter * 2.2);
+    const x0 = -cardW / 2, yT = -cardH / 2;
+    drawGlassCard(g, x0, yT, cardW, cardH, 26,
+      good ? th.cardBgTop : th.mutedBg,
+      good ? th.primary : 'rgba(239,68,68,0.78)', good ? 5 : 3.5, good ? th.primary : '');
+
+    // header: label + verdict badge
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.font = '800 26px "Be Vietnam Pro", sans-serif';
+    g.fillStyle = good ? th.bright : th.mutedLabel;
+    g.fillText(d.label.toUpperCase(), x0 + 34, yT + 40);
+    g.font = '900 24px "Be Vietnam Pro", sans-serif';
+    const bw = g.measureText(d.tag).width + 40;
+    g.fillStyle = good ? th.primary : 'rgba(239,68,68,0.9)';
+    drawRoundRect(g, x0 + cardW - bw - 28, yT + 16, bw, 46, 14); g.fill();
+    g.fillStyle = good ? '#030712' : '#ffffff'; g.textAlign = 'center';
+    g.fillText(d.tag, x0 + cardW - bw / 2 - 28, yT + 40);
+
+    // user bubble (right aligned)
+    const askMaxW = cardW * 0.74;
+    const askFit = fitLinesToBox(g, d.ask, askMaxW - 44, 2, 32, 24, 700, '"Be Vietnam Pro", sans-serif', true);
+    g.font = `700 ${askFit.size}px "Be Vietnam Pro", sans-serif`;
+    const askTextW = Math.max(...askFit.lines.map(l => g.measureText(l).width));
+    const askBW = Math.min(askMaxW, askTextW + 44);
+    const askStep = askFit.size + 8;
+    const askBH = askFit.lines.length * askStep + 26;
+    const askX = x0 + cardW - 28 - askBW, askY = yT + 82;
+    g.fillStyle = th.deep; drawRoundRect(g, askX, askY, askBW, askBH, 22); g.fill();
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    askFit.lines.forEach((ln, k) => g.fillText(ln, askX + 22, askY + 13 + askFit.size * 0.95 + k * askStep));
+
+    // AI bubble (left aligned, typed)
+    const aiY = askY + askBH + 14;
+    const aiH = Math.max(90, yT + cardH - 22 - aiY);
+    const aiW = cardW - 56;
+    g.fillStyle = 'rgba(3, 8, 20, 0.88)'; drawRoundRect(g, x0 + 28, aiY, aiW, aiH, 22); g.fill();
+    g.strokeStyle = good ? th.primary : th.mutedBorder; g.lineWidth = 2; g.stroke();
+    const rFit = fitLinesToBox(g, d.reply, aiW - 48, 3, 36, 24, 700, '"Be Vietnam Pro", sans-serif', false);
+    g.font = `700 ${rFit.size}px "Be Vietnam Pro", sans-serif`;
+    const rStep = rFit.size + 10;
+    const rBlock = rFit.lines.length * rStep;
+    let ry = aiY + Math.max(8, (aiH - rBlock) / 2) + rFit.size * 0.88;
+    g.fillStyle = good ? '#ffffff' : '#e2e8f0';
+    let consumed = 0;
+    rFit.lines.forEach(ln => {
+      const remain = replyShown.length - consumed;
+      if (remain > 0) g.fillText(ln.slice(0, remain), x0 + 52, ry);
+      consumed += ln.length + 1;
+      ry += rStep;
+    });
+    g.restore();
+  });
+}
+
+// STAMP — dấu đỏ "đóng" lên cảnh (hook pattern-interrupt)
+function drawSceneStamp(g, sc, th, p, scElapsed, isGhost) {
+  const txt = String(sc.stamp || '').trim().toUpperCase();
+  if (!txt) return;
+  let t;
+  if (isGhost) t = 1;
+  else if (!state.isPlaying) t = p >= 0.25 ? 1 : 0;
+  else t = clamp01((scElapsed - 0.55) / 0.2);
+  if (t <= 0.01) return;
+  if (!isGhost && state.isPlaying && !state.stampPlayed) { state.stampPlayed = true; playSfx(state.activeSceneIdx === 0 ? 'pop' : 'sub_hit'); }
+  const slam = 1 + (1 - easeOutCubic(t)) * 0.9;
+  let size = 72;
+  g.save();
+  g.font = `900 ${size}px "Be Vietnam Pro", sans-serif`;
+  while (size > 40 && g.measureText(txt).width > SAFE.width - 150) { size -= 4; g.font = `900 ${size}px "Be Vietnam Pro", sans-serif`; }
+  const w = g.measureText(txt).width + 76, h = size + 48;
+  g.translate(SAFE.cx - 12, Number(sc.stampY) || 985);
+  g.rotate(-0.13);
+  g.scale(slam, slam);
+  g.globalAlpha *= clamp01(t * 2.6);
+  g.fillStyle = 'rgba(60, 8, 8, 0.86)';
+  drawRoundRect(g, -w / 2, -h / 2, w, h, 16); g.fill();
+  g.strokeStyle = '#ef4444'; g.lineWidth = 9; g.stroke();
+  g.strokeStyle = 'rgba(254,202,202,0.55)'; g.lineWidth = 2;
+  drawRoundRect(g, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 10); g.stroke();
+  g.fillStyle = '#fecaca'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(txt, 0, 4);
+  g.restore();
+}
+
+// CAPTION TRACK — phụ đề nhảy từng từ theo lời thoại của cảnh
+function drawCaptionTrack(g, sc, th) {
+  if (!state.captionsOn || !sc) return;
+  const text = String(sc.voice || '').replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  const words = text.split(' ');
+  const phrases = [];
+  let cur = [];
+  words.forEach((w, i) => {
+    cur.push(i);
+    const endClause = /[.!?,;:]$/.test(w);
+    if ((endClause && cur.length >= 2) || cur.length >= 5) { phrases.push(cur); cur = []; }
+  });
+  if (cur.length) {
+    if (phrases.length && cur.length < 2) phrases[phrases.length - 1].push(...cur);
+    else phrases.push(cur);
+  }
+  const weights = words.map(w => Math.max(2, w.length) + (/[.!?]$/.test(w) ? 3 : (/[,;:]$/.test(w) ? 1.5 : 0)));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const f = clamp01(state.sceneProgress / 0.93);
+  let acc = 0, active = words.length - 1;
+  for (let i = 0; i < words.length; i++) {
+    acc += weights[i];
+    if (f * total <= acc) { active = i; break; }
+  }
+  const phrase = phrases.find(ph => ph.includes(active)) || phrases[phrases.length - 1];
+  const maxW = SAFE.width - 36;
+
+  g.save();
+  g.textBaseline = 'alphabetic';
+  let size = 50;
+  const measureLine = (idxs, sz) => {
+    g.font = `900 ${sz}px "Be Vietnam Pro", sans-serif`;
+    return idxs.reduce((sum, wi, k) => sum + g.measureText(words[wi]).width + (k ? g.measureText(' ').width : 0), 0);
+  };
+  let lines = [phrase];
+  while (size > 34 && measureLine(phrase, size) > maxW) size -= 2;
+  if (measureLine(phrase, size) > maxW) {
+    const half = Math.ceil(phrase.length / 2);
+    lines = [phrase.slice(0, half), phrase.slice(half)];
+    size = 38;
+    while (size > 30 && lines.some(l => measureLine(l, size) > maxW)) size -= 2;
+  }
+  const lineH = size + 10;
+  const blockH = lines.length * lineH;
+  const baseY = SAFE.rawBottom - 36 - (lines.length - 1) * lineH;
+  const widest = Math.max(...lines.map(l => measureLine(l, size)));
+  g.fillStyle = 'rgba(3, 7, 18, 0.66)';
+  drawRoundRect(g, SAFE.cx - widest / 2 - 26, baseY - size - 10, widest + 52, blockH + 22, 22);
+  g.fill();
+  g.font = `900 ${size}px "Be Vietnam Pro", sans-serif`;
+  g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.85)';
+  g.textAlign = 'left';
+  lines.forEach((idxs, li) => {
+    let x = SAFE.cx - measureLine(idxs, size) / 2;
+    const y = baseY + li * lineH;
+    const spW = g.measureText(' ').width;
+    idxs.forEach(wi => {
+      const wd = words[wi];
+      g.strokeText(wd, x, y);
+      g.fillStyle = wi === active ? th.primary : '#ffffff';
+      g.fillText(wd, x, y);
+      x += g.measureText(wd).width + spW;
+    });
+  });
+  g.restore();
+}
+
 function drawSafeZoneGuide(g) {
   const chkSafe = document.getElementById('chkSafeZone');
   if (!chkSafe || !chkSafe.checked || state.isExporting) return;
   g.save();
   g.fillStyle = 'rgba(239, 68, 68, 0.18)';
   g.fillRect(0, 0, 1080, SAFE.top);
-  g.fillRect(0, SAFE.bottom, 1080, 1920 - SAFE.bottom);
+  g.fillRect(0, SAFE.rawBottom, 1080, 1920 - SAFE.rawBottom);
   g.fillStyle = 'rgba(245, 158, 11, 0.16)';
-  g.fillRect(0, SAFE.top, SAFE.left, SAFE.bottom - SAFE.top);
-  g.fillRect(SAFE.right, SAFE.top, 1080 - SAFE.right, SAFE.bottom - SAFE.top);
+  g.fillRect(0, SAFE.top, SAFE.left, SAFE.rawBottom - SAFE.top);
+  g.fillRect(SAFE.right, SAFE.top, 1080 - SAFE.right, SAFE.rawBottom - SAFE.top);
 
   g.strokeStyle = '#34d399'; g.lineWidth = 4; g.setLineDash([16, 10]);
-  g.strokeRect(SAFE.left, SAFE.top, SAFE.width, SAFE.bottom - SAFE.top);
+  g.strokeRect(SAFE.left, SAFE.top, SAFE.width, SAFE.rawBottom - SAFE.top);
   g.setLineDash([]);
 
   g.font = '800 26px "JetBrains Mono", monospace';
@@ -2998,6 +3264,7 @@ function renderCompositeFrame(nowTs, dt) {
   if (state.isPlaying && state.lastTriggeredScene !== state.activeSceneIdx) {
     state.lastTriggeredScene = state.activeSceneIdx;
     state.lastPopStep = -1;
+    state.stampPlayed = false;
     triggerSceneCameraCut(state.activeSceneIdx);
     if (state.activeSceneIdx === 0) { playSfx('sub_hit'); playSfx('riser'); }
     else playSfx('whoosh');
@@ -3102,6 +3369,8 @@ function renderCompositeFrame(nowTs, dt) {
       drawBeforeAfterForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
     } else if (targetSc.layout === 'chat_prompt') {
       drawChatPromptForeground(ctx, targetSc, th, prog, elapsedSec, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'chat_duel') {
+      drawChatDuelForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
     } else if (targetSc.layout === 'checklist') {
       drawChecklistForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
     } else if (targetSc.layout === 'comparison_table') {
@@ -3113,6 +3382,7 @@ function renderCompositeFrame(nowTs, dt) {
     } else {
       drawClosingQuoteForeground(ctx, targetSc, th, prog, px, py, scElapsed, isGhost);
     }
+    drawSceneStamp(ctx, targetSc, th, prog, scElapsed, isGhost);
     ctx.restore();
   };
 
@@ -3137,6 +3407,17 @@ function renderCompositeFrame(nowTs, dt) {
   } else {
     renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, 1.0, 1.0, false, 0, 0);
   }
+
+  // Subtle theme-tinted opening pulse (gentle on OLED, 0.18s)
+  if (state.isPlaying && state.activeSceneIdx === 0 && scElapsedSec < 0.18) {
+    ctx.save();
+    ctx.globalAlpha = (1 - scElapsedSec / 0.18) * 0.18;
+    ctx.fillStyle = th.primary;
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.restore();
+  }
+
+  drawCaptionTrack(ctx, sc, th);
 
   // Thin crisp retention progress bar at top of safe zone during playback
   if (state.isPlaying && state.totalDuration > 0) {
@@ -3243,6 +3524,7 @@ function playSfx(type, destNode) {
         g.gain.setValueAtTime(0.12, now + i * 0.05); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.3);
         osc.connect(g); connectAll(g); osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.32);
       });
+
     } else if (type === 'riser') {
       const osc = ac.createOscillator(), g = ac.createGain();
       osc.type = 'sine'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.3);
@@ -3325,16 +3607,40 @@ function pickNonRepeatingLayout(rawLayout, idx, total, prevLayout) {
     if (idx === 0) l = 'big_stat';
     else if (idx === total - 1) l = 'closing_quote';
     else {
-      const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
+      const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'chat_duel', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
       l = visualPool[(idx - 1) % visualPool.length];
     }
   }
   if (l === prevLayout) {
-    const altPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
+    const altPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'chat_duel', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
     const pos = altPool.indexOf(l);
     l = altPool[(Math.max(0, pos) + 1) % altPool.length];
   }
   return l;
+}
+
+function defaultDuel() {
+  return [
+    { label: 'HỎI THƯỜNG', ask: 'Ý tưởng này thế nào?', reply: 'Ý tưởng tuyệt vời! Rất tiềm năng, bạn cứ làm đi!', good: false, tag: '✗ BỊ NỊNH' },
+    { label: 'HỎI PHẢN BIỆN', ask: 'Đóng vai khách khó tính, chỉ 3 điểm yếu nhất.', reply: '1) Giá cao, khó tin 2) Chưa có kết quả thật 3) Giống đối thủ.', good: true, tag: '✓ NÓI THẬT' }
+  ];
+}
+
+function normalizeDuel(raw) {
+  const arr = Array.isArray(raw) ? raw : [];
+  const base = defaultDuel();
+  return [0, 1].map(i => {
+    const r = arr[i] && typeof arr[i] === 'object' ? arr[i] : {};
+    const b = base[i];
+    const good = r.good === undefined ? b.good : (r.good === true || r.good === 'true' || r.good === 'tốt');
+    return {
+      label: String(r.label || b.label).trim(),
+      ask: String(r.ask || b.ask).trim(),
+      reply: String(r.reply || b.reply).trim(),
+      good,
+      tag: String(r.tag || (good ? '✓ NÓI THẬT' : '✗ BỊ NỊNH')).trim()
+    };
+  });
 }
 
 function normalizeScene(raw, idx, total, prevLayout) {
@@ -3391,6 +3697,8 @@ function normalizeScene(raw, idx, total, prevLayout) {
     voice,
     duration: o.duration && Number(o.duration) > 0 ? (layout === 'chat_prompt' ? Math.max(Number(o.duration), +(estimateSpeechDuration(voice, 1.5)).toFixed(1)) : Number(o.duration)) : estimateSpeechDuration(voice, layout === 'chat_prompt' ? 1.5 : 0),
     cues: Array.isArray(o.cues) ? o.cues.map(Number).filter(Number.isFinite) : null,
+    duel: normalizeDuel(o.duel),
+    stamp: o.stamp ? String(o.stamp).trim().slice(0, 16) : '',
     hookCards: Array.isArray(o.hookCards) ? o.hookCards.map(s => String(s).trim()).filter(Boolean).slice(0, 3) : null,
     mediaType: o.mediaType || null,
     imageObj: o.imageObj || null,
@@ -3484,12 +3792,13 @@ function generateHookVariantsFromCurrentScript() {
   state.hookVariants = [
     { label: 'Hook #1 • Số lớn', layout: 'big_stat', stat, title: coreTitle, accent: s0.accent || stat, note, voice: s0.voice || coreTitle },
     { label: 'Hook #2 • Câu hỏi', layout: 'big_stat', stat: 'TẠI SAO?', title: 'Vẫn tốn giờ vì làm cách cũ?', accent: 'cách cũ?', note: coreTitle, voice: `Tại sao làm mãi theo cách cũ vẫn tốn giờ? ${s0.voice || ''}`.trim() },
-    { label: 'Hook #3 • Phản trực giác', layout: 'big_stat', stat: 'DỪNG LẠI', title: 'Đừng làm thủ công kiểu này nữa!', accent: 'kiểu này nữa!', note, voice: 'Dừng làm thủ công kiểu này nữa, hãy đổi ngay quy trình.' },
+    { label: 'Hook #3 • Phản trực giác', layout: 'big_stat', stamp: 'SAI CÁCH', stat: 'DỪNG LẠI', title: 'Đừng làm thủ công kiểu này nữa!', accent: 'kiểu này nữa!', note, voice: 'Dừng làm thủ công kiểu này nữa, hãy đổi ngay quy trình.' },
+    { label: 'Hook #5 • Dấu đỏ cảnh báo', layout: 'big_stat', stat: 'CHÚ Ý', stamp: 'ĐỪNG BỎ QUA', title: coreTitle, accent: s0.accent || '', note, voice: s0.voice || coreTitle },
     { label: 'Hook #4 • Lợi ích nhanh', layout: 'big_stat', stat: '30 GIÂY', title: '1 quy trình áp dụng ngay', accent: 'áp dụng ngay', note: coreTitle, voice: 'Ba mươi giây để nắm gọn quy trình áp dụng được ngay.' }
   ];
   state.activeHookIdx = 0;
   renderHookVariants();
-  showToast('Đã sinh 4 biến thể Hook!');
+  showToast('Đã sinh 5 biến thể Hook!');
 }
 
 function applyHookVariant(idx) {
@@ -3503,6 +3812,7 @@ function applyHookVariant(idx) {
   s0.accent = hv.accent || '';
   s0.note = hv.note || s0.note;
   s0.voice = hv.voice || s0.voice;
+  s0.stamp = hv.stamp || '';
   state.activeSceneIdx = 0; state.sceneProgress = 0.55; state.currentTime = 0;
   renderHookVariants(); renderSceneEditorList();
   triggerSceneCameraCut(0); playSfx('sub_hit');
@@ -3720,7 +4030,7 @@ async function exportVideo1080p(forceOverride = false) {
       const rawBlob = new Blob(chunks, { type: mimeType || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       const { blob: fixedBlob, info } = await patchExportedVideoBlob(rawBlob, rawBlob.type, state.totalDuration);
       const mb = (fixedBlob.size / (1024 * 1024)).toFixed(1);
-      const filename = `${seriesSlug}_hook${hookNum}_v10.1.${ext}`;
+      const filename = `${seriesSlug}_hook${hookNum}_v10.3.${ext}`;
       triggerBlobDownload(fixedBlob, filename);
 
       if (wrap) wrap.classList.add('hidden');
@@ -3845,6 +4155,9 @@ function renderSceneEditorList() {
     } else if (sc.layout === 'chat_prompt') {
       bodyHtml = `<input type="text" data-field="chatHeader" data-idx="${idx}" placeholder="Tiêu đề khung chat" value="${escapeAttr(sc.chatHeader)}" style="margin-bottom:6px;" />
         <textarea rows="3" data-field="prompt" data-idx="${idx}" placeholder="Câu lệnh mẫu (dùng [ngoặc] để tô sáng)">${escapeAttr(sc.prompt)}</textarea>`;
+    } else if (sc.layout === 'chat_duel') {
+      bodyHtml = `<textarea rows="4" data-field="duel" data-idx="${idx}" placeholder="2 dòng: Nhãn | Câu hỏi | Trả lời AI | tốt hoặc xấu">${escapeAttr((sc.duel || []).map(d => `${d.label} | ${d.ask} | ${d.reply} | ${d.good ? 'tốt' : 'xấu'}`).join('\n'))}</textarea>
+        <p class="hint" style="margin:4px 0 0;">Nội dung chat là ví dụ minh họa. Muốn bằng chứng thật: bấm 🎬 Video/Ảnh để gắn clip quay màn hình chat thật.</p>`;
     } else if (sc.layout === 'checklist') {
       bodyHtml = `<input type="text" data-field="items" data-idx="${idx}" placeholder="Các mục cách nhau dấu chấm phẩy (;)" value="${escapeAttr((sc.items || []).join('; '))}" />`;
     } else if (sc.layout === 'comparison_table') {
@@ -3885,6 +4198,7 @@ function renderSceneEditorList() {
       <details class="scene-details">
         <summary>Lời thoại cảnh #${idx + 1} (dùng để chia nhịp &amp; kiểm lỗi số liệu)</summary>
         <input type="text" data-field="voice" data-idx="${idx}" placeholder="Lời đọc cảnh này" value="${escapeAttr(sc.voice)}" />
+        <input type="text" data-field="stamp" data-idx="${idx}" maxlength="16" placeholder="Dấu đỏ đóng lên cảnh (vd: BỊ NỊNH) — để trống nếu không dùng" value="${escapeAttr(sc.stamp || '')}" style="margin-top:6px;" />
       </details>
     `;
     host.appendChild(div);
@@ -3903,6 +4217,7 @@ function renderSceneEditorList() {
       else if (f === 'tableRows') state.scenes[i].tableRows = target.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => l.split('|').map(c => c.trim()));
       else if (f === 'panels') state.scenes[i].panels = target.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3).map(l => { const p = l.split('::'); return { title: (p[0] || '').trim(), items: (p[1] || '').split(/[;|]/).map(x => x.trim()).filter(Boolean) }; });
       else if (f === 'timelineSteps') state.scenes[i].timelineSteps = target.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 5).map((l, k) => { const p = l.split('|'); return { tag: (p[0] || `B${k+1}`).trim(), title: (p[1] || '').trim(), desc: (p[2] || '').trim() }; });
+      else if (f === 'duel') state.scenes[i].duel = normalizeDuel(target.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).map(l => { const q = l.split('|').map(x => x.trim()); return { label: q[0], ask: q[1], reply: q[2], good: /^(tốt|good|true|đúng)$/i.test(q[3] || '') }; }));
       else if (f === 'duration') { state.scenes[i].duration = Math.max(1.2, Math.min(45, parseFloat(target.value) || 4.5)); recalcTimeline(); }
       else state.scenes[i][f] = target.value;
       state.activeSceneIdx = i; state.sceneProgress = 0.65;
@@ -3975,7 +4290,7 @@ function renderSceneEditorList() {
 let rotateOffset = 0;
 function rotateAllLayoutsWithoutRepeat() {
   rotateOffset++;
-  const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
+  const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'chat_duel', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
   let prev = '';
   state.scenes.forEach((sc, idx) => {
     if (idx === state.scenes.length - 1) sc.layout = 'closing_quote';
@@ -3994,6 +4309,11 @@ function rotateAllLayoutsWithoutRepeat() {
 function loadPreset(presetKey) {
   const p = PRESETS[presetKey] || PRESETS.ai_growth_demo;
   state.seriesTag = p.series; state.nextTopic = p.nextTopic;
+  if (p.ctaLabel !== undefined) {
+    state.ctaLabel = p.ctaLabel;
+    const cInp = document.getElementById('ctaLabelInput');
+    if (cInp) cInp.value = p.ctaLabel;
+  }
   state.hookVariants = p.hookVariants.map(v => Object.assign({}, v));
   state.activeHookIdx = 0;
 
@@ -4116,6 +4436,12 @@ function bootApp() {
   const wmRow = document.getElementById('optionalWatermarkRow');
   if (chkClean && wmRow) chkClean.addEventListener('change', () => wmRow.classList.toggle('hidden', chkClean.checked));
 
+  const chkCap = document.getElementById('chkCaptions');
+  if (chkCap) {
+    state.captionsOn = chkCap.checked;
+    chkCap.addEventListener('change', () => { state.captionsOn = chkCap.checked; });
+  }
+
   const btnGenHooks = document.getElementById('btnGenHooks');
   if (btnGenHooks) btnGenHooks.addEventListener('click', generateHookVariantsFromCurrentScript);
 
@@ -4194,7 +4520,7 @@ function bootApp() {
 
   const btnCopyPrompt = document.getElementById('btnCopyPrompt');
   if (btnCopyPrompt) btnCopyPrompt.addEventListener('click', async () => {
-    const promptText = `Hãy viết kịch bản video ngắn hoặc dài (tùy ý 5–20 cảnh cho video 25s đến 2 phút) theo đúng mảng JSON sau. QUY TẮC CHỮ TINH GỌN: Chữ hiện trên hình CHỈ ghi ý chính 3–6 từ (tiêu đề ≤ 32 ký tự, mỗi mục checklist/nhánh ≤ 36 ký tự), tuyệt đối không chép lại cả câu thoại dài lên màn hình; câu thoại đầy đủ để trong trường voice. Xoay vòng đa dạng 8 kiểu đồ họa và KHÔNG lặp 2 cảnh liền kề: big_stat, bar_chart, growth_line, tree_branch, before_after, chat_prompt, checklist, comparison_table, multi_panel, timeline, closing_quote.
+    const promptText = `Hãy viết kịch bản video ngắn hoặc dài (tùy ý 5–20 cảnh cho video 25s đến 2 phút) theo đúng mảng JSON sau. QUY TẮC CHỮ TINH GỌN: Chữ hiện trên hình CHỈ ghi ý chính 3–6 từ (tiêu đề ≤ 32 ký tự, mỗi mục checklist/nhánh ≤ 36 ký tự), tuyệt đối không chép lại cả câu thoại dài lên màn hình; câu thoại đầy đủ để trong trường voice. NHỊP GIỮ CHÂN: hook ≤ 4 giây (câu mở ≤ 12 từ, nêu thẳng nỗi đau hoặc kết quả gây sốc, có thể thêm trường \"stamp\": \"BỊ NỊNH\" để đóng dấu đỏ), mỗi cảnh sau dài 3–5 giây (voice ≤ 12 từ/cảnh), nên có 1 cảnh chat_duel làm bằng chứng trực quan, cuối video có CTA kèm từ khóa để bình luận. Xoay vòng đa dạng kiểu đồ họa và KHÔNG lặp 2 cảnh liền kề: big_stat, bar_chart, growth_line, tree_branch, before_after, chat_prompt, chat_duel, checklist, comparison_table, multi_panel, timeline, closing_quote.
 Ví dụ từng kiểu:
 - big_stat: { "layout": "big_stat", "stat": "3X", "title": "Tiêu đề ngắn", "accent": "từ nhấn", "note": "1 dòng giải thích", "voice": "Lời đọc" }
 - bar_chart: { "layout": "bar_chart", "title": "Tiêu đề", "chartData": [{"label":"Cũ","value":120,"unit":"p"},{"label":"Mới","value":20,"unit":"p"}], "voice": "Lời đọc" }
@@ -4203,7 +4529,7 @@ Ví dụ từng kiểu:
 - comparison_table: { "layout": "comparison_table", "title": "Tiêu đề", "tableHeaders": ["Tiêu chí","Cũ","Mới"], "tableRows": [["Tốc độ","Chậm","Nhanh"]], "voice": "Lời đọc" }
 - multi_panel: { "layout": "multi_panel", "title": "Tiêu đề", "panels": [{"title":"Bảng 1","items":["Ý 1","Ý 2"]},{"title":"Bảng 2","items":["Ý 3","Ý 4"]}], "voice": "Lời đọc" }
 - timeline: { "layout": "timeline", "title": "Tiêu đề", "timelineSteps": [{"tag":"B1","title":"Bước 1","desc":"Ý ngắn"},{"tag":"B2","title":"Bước 2","desc":"Ý ngắn"}], "voice": "Lời đọc" }
-- before_after / chat_prompt / checklist / closing_quote như chuẩn cũ.
+- chat_duel: { \"layout\": \"chat_duel\", \"title\": \"Cùng ý tưởng, hai cách hỏi\", \"duel\": [{\"label\":\"HỎI THƯỜNG\",\"ask\":\"Câu hỏi ngắn\",\"reply\":\"AI khen chung chung\",\"good\":false},{\"label\":\"HỎI PHẢN BIỆN\",\"ask\":\"Câu hỏi ép nói thật\",\"reply\":\"3 điểm yếu cụ thể\",\"good\":true}], \"voice\": \"Lời đọc\" }\n- before_after / chat_prompt / checklist / closing_quote như chuẩn cũ.
 Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 30 GIÂY HOẶC 2 PHÚT)]`;
     const ok = await copyTextWithFallback(promptText);
     showToast(ok ? 'Đã copy Prompt chuẩn v9 (hỗ trợ biểu đồ, nhánh cây & video dài)!' : 'Không tự copy được.');
@@ -4310,7 +4636,7 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
     }
   } catch (e) {}
   if (!restored) {
-    try { loadPreset('ai_growth_demo'); } catch (e) { setExportStatus(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
+    try { loadPreset('ai_khen_ao_v2'); } catch (e) { setExportStatus(`⚠️ Lỗi nạp mẫu: ${e.message || e}`); }
   }
 
   window.addEventListener('error', e => setExportStatus(`⚠️ Lỗi JS: ${e.message || 'Không rõ'}`));

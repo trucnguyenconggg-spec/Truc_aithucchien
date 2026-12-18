@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#030712" />
-  <title>Reels Studio 3D v10.1 — Biến Thiên Chuyển Động &amp; Nhẹ Máy</title>
+  <title>Reels Studio 3D v10.3 — Đấu Khẩu Chat, Dấu Đỏ Hook &amp; Nhẹ Máy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=10.1" />
+  <link rel="stylesheet" href="style.css?v=10.3" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -19,8 +19,8 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v10.1</span></h1>
-          <p>Chuyển Cảnh Đa Dạng • Zoom Nhẹ Từng Cảnh • Seed Theo Tập • Giữ Prompt Lâu Hơn</p>
+          <h1>REELS STUDIO <span>3D v10.3</span></h1>
+          <p>12 Bố Cục (Đấu Khẩu Chat • Bảng So Sánh) • Dấu Đỏ Hook • 24/30 FPS Nhẹ Máy</p>
         </div>
       </div>
       <div class="status-pills">
@@ -67,6 +67,10 @@
               <input type="checkbox" id="chkSafeZone" />
               <span>Hiện khung an toàn (4 cạnh)</span>
             </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkCaptions" />
+              <span>Phụ đề nhảy chữ (tuỳ chọn)</span>
+            </label>
           </div>
         </div>
       </section>
@@ -87,6 +91,7 @@
               <button id="btnCopyPrompt" class="btn btn-xs btn-accent" type="button">📋 Copy Prompt JSON</button>
             </div>
             <div class="preset-grid">
+              <button class="preset-btn" data-preset="ai_khen_ao_v2" type="button">🔥 Mẫu v10.3: AI khen ảo → ép nói thật (6 cảnh, ~30s)</button>
               <button class="preset-btn" data-preset="table_multipanel_demo" type="button">📊 Mẫu v10.1: Bảng So Sánh &amp; Nhiều Bảng (6 cảnh)</button>
               <button class="preset-btn" data-preset="ai_growth_demo" type="button">📈 Mẹo AI #1: Tối ưu quy trình (6 cảnh)</button>
               <button class="preset-btn" data-preset="tree_mindmap_demo" type="button">🌿 Mẹo AI #2: Dạy AI đúng giọng (5 cảnh)</button>
@@ -102,6 +107,7 @@
             <div class="cta-quick-row">
               <button class="btn btn-xs btn-ghost cta-preset-btn" data-cta-label="BÌNH LUẬN NGAY:" data-cta-body="Mẹo AI bạn muốn tôi làm tiếp theo" type="button">💬 Kêu gọi Comment</button>
               <button class="btn btn-xs btn-ghost cta-preset-btn" data-cta-label="THEO DÕI XEM PHẦN 2:" data-cta-body="Cách ép AI không bịa số liệu" type="button">➕ Hẹn Phần 2</button>
+              <button class="btn btn-xs btn-ghost cta-preset-btn" data-cta-label="BÌNH LUẬN “PROMPT” ĐỂ NHẬN:" data-cta-body="Mình gửi bản đầy đủ" type="button">🔑 Comment từ khóa</button>
               <button class="btn btn-xs btn-ghost cta-preset-btn" data-cta-label="LƯU VIDEO NÀY:" data-cta-body="Để áp dụng ngay khi cần" type="button">💾 Kêu gọi Lưu</button>
             </div>
             <div class="series-grid" style="margin-bottom:8px;">
@@ -123,7 +129,7 @@
           <div class="card">
             <div class="card-head">
               <h2>Biến thể Hook mở đầu (A/B Test)</h2>
-              <button id="btnGenHooks" class="btn btn-xs btn-primary" type="button">⚡ Tự sinh 4 Hook</button>
+              <button id="btnGenHooks" class="btn btn-xs btn-primary" type="button">⚡ Tự sinh 5 Hook</button>
             </div>
             <div id="hookVariantList" class="hook-list"></div>
           </div>
@@ -147,7 +153,7 @@
         <div id="tab-scenes" class="tab-pane">
           <div class="card card-compact">
             <div class="card-head">
-              <h2>11 Kiểu bố cục động (Bảng • Nhiều bảng • Timeline)</h2>
+              <h2>12 Kiểu bố cục động (có Đấu khẩu chat làm bằng chứng)</h2>
               <div class="head-actions">
                 <button id="btnRotateLayouts" class="btn btn-xs btn-accent" type="button">🔀 Đổi bố cục</button>
                 <button id="btnAddScene" class="btn btn-xs btn-primary" type="button">+ Thêm cảnh</button>
@@ -278,6 +284,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=10.1"></script>
+  <script src="app.js?v=10.3"></script>
 </body>
 </html>
