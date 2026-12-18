@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#030712" />
-  <title>Reels Studio 3D v9.7 — Safe-Zone &amp; Flexible CTA</title>
+  <title>Reels Studio 3D v10 — Siêu Nhẹ &amp; Đa Bố Cục</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9.7" />
+  <link rel="stylesheet" href="style.css?v=10.0" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -19,8 +19,8 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v9.7</span></h1>
-          <p>Hook 3 Nhịp • Tự Khớp Thời Gian Thực • Chuyển Cảnh Mờ Dần</p>
+          <h1>REELS STUDIO <span>3D v10</span></h1>
+          <p>11 Bố Cục (Bảng So Sánh • Nhiều Bảng • Timeline) • 24/30 FPS Nhẹ Máy</p>
         </div>
       </div>
       <div class="status-pills">
@@ -87,6 +87,7 @@
               <button id="btnCopyPrompt" class="btn btn-xs btn-accent" type="button">📋 Copy Prompt JSON</button>
             </div>
             <div class="preset-grid">
+              <button class="preset-btn" data-preset="table_multipanel_demo" type="button">📊 Mẫu v10: Bảng So Sánh &amp; Nhiều Bảng (6 cảnh)</button>
               <button class="preset-btn" data-preset="ai_growth_demo" type="button">📈 Mẹo AI #1: Tối ưu quy trình (6 cảnh)</button>
               <button class="preset-btn" data-preset="tree_mindmap_demo" type="button">🌿 Mẹo AI #2: Dạy AI đúng giọng (5 cảnh)</button>
               <button class="preset-btn" data-preset="long_explainer_2m" type="button">🎬 Mẫu dài ~1.5–2 phút (12 cảnh)</button>
@@ -146,7 +147,7 @@
         <div id="tab-scenes" class="tab-pane">
           <div class="card card-compact">
             <div class="card-head">
-              <h2>8 Kiểu đồ họa trực quan (không giới hạn cảnh)</h2>
+              <h2>11 Kiểu bố cục động (Bảng • Nhiều bảng • Timeline)</h2>
               <div class="head-actions">
                 <button id="btnRotateLayouts" class="btn btn-xs btn-accent" type="button">🔀 Đổi bố cục</button>
                 <button id="btnAddScene" class="btn btn-xs btn-primary" type="button">+ Thêm cảnh</button>
@@ -199,9 +200,29 @@
 
           <div class="card">
             <div class="card-head">
-              <h2>Xuất MP4 Chuẩn Nguyên Khối 1080×1920 (Mượt, không lag)</h2>
+              <h2>Xuất MP4 Chuẩn Nguyên Khối 1080×1920 (Tối ưu S23 Plus)</h2>
+            </div>
+            <div class="row-actions" style="margin-top:0; margin-bottom:10px;">
+              <label class="channel-box" for="exportFps">
+                <span>FPS xuất:</span>
+                <select id="exportFps" class="select-input speed-select">
+                  <option value="24" selected>24 FPS (Nhẹ, ổn định)</option>
+                  <option value="30">30 FPS (Mượt chuẩn)</option>
+                </select>
+              </label>
+              <label class="channel-box" for="renderEngineMode">
+                <span>Chế độ nền:</span>
+                <select id="renderEngineMode" class="select-input speed-select">
+                  <option value="light2d" selected>3D Phối cảnh nhẹ (Chống đen khung)</option>
+                  <option value="webgl">WebGL 3D (Three.js)</option>
+                </select>
+              </label>
             </div>
             <div class="clean-export-opts">
+              <label class="toggle-chip" style="margin-bottom:6px;">
+                <input type="checkbox" id="chkNoHeavyBlur" checked />
+                <span><b>Tắt đổ bóng nặng (shadowBlur)</b> — giảm tải GPU mạnh, tránh khựng/đen màn hình</span>
+              </label>
               <label class="toggle-chip">
                 <input type="checkbox" id="chkCleanNoWatermark" checked />
                 <span><b>Xuất bản sạch (không watermark)</b> — tự gắn tên kênh trên TikTok/Reels/Shorts</span>
@@ -257,6 +278,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=9.7"></script>
+  <script src="app.js?v=10.0"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v9.7 — Safe-Zone Auto-Fit & Flexible CTA
+   REELS STUDIO 3D v10 — High-Perf Engine & 11 Dynamic Layouts
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -111,6 +111,9 @@ const LAYOUT_ORDER = [
   'before_after',
   'chat_prompt',
   'checklist',
+  'comparison_table',
+  'multi_panel',
+  'timeline',
   'closing_quote'
 ];
 
@@ -122,7 +125,10 @@ const LAYOUT_LABELS = {
   before_after: '5. Trước / Sau',
   chat_prompt: '6. Prompt thật (ô chat)',
   checklist: '7. Checklist tick từng mục',
-  closing_quote: '8. Câu chốt & CTA Series'
+  comparison_table: '8. Bảng so sánh (Đa cột)',
+  multi_panel: '9. Nhiều bảng xếp tầng (2–3 bảng)',
+  timeline: '10. Lộ trình / Timeline dọc',
+  closing_quote: '11. Câu chốt & CTA Series'
 };
 
 // Strict 4-side Safe Zone on 1080x1920 (clears top UI, bottom captions, AND right-side TikTok/Shorts buttons!)
@@ -136,6 +142,90 @@ const SAFE = {
 };
 
 const PRESETS = {
+  table_multipanel_demo: {
+    series: 'TRAMAI #v10',
+    nextTopic: 'Cách ép AI không bịa số liệu',
+    theme: 'cyan',
+    hookVariants: [
+      {
+        label: 'Hook #1 • So sánh bảng',
+        layout: 'big_stat',
+        stat: '3X',
+        title: 'Khác biệt giữa hỏi thô và có hệ thống',
+        accent: 'có hệ thống',
+        note: 'Cùng 1 công cụ AI, nhưng kết quả khác nhau hoàn toàn',
+        hookCards: ['Prompt thô', 'Bảng so sánh', 'Nhiều bảng'],
+        voice: 'Cùng một công cụ AI, nhưng chỉ cần đổi cấu trúc câu hỏi là kết quả đã khác hẳn.'
+      }
+    ],
+    scenes: [
+      {
+        layout: 'big_stat',
+        stat: '3X',
+        title: 'Khác biệt giữa hỏi thô và có hệ thống',
+        accent: 'có hệ thống',
+        note: 'Cùng 1 công cụ AI, nhưng kết quả khác nhau hoàn toàn',
+        hookCards: ['Prompt thô', 'Context', 'Quy trình'],
+        duration: 5.0,
+        voice: 'Cùng một công cụ AI, nhưng chỉ cần đổi cấu trúc câu hỏi là kết quả đã khác hẳn.'
+      },
+      {
+        layout: 'comparison_table',
+        title: 'So sánh Prompt cũ và Context chuẩn',
+        accent: 'Context chuẩn',
+        tableHeaders: ['Tiêu chí', 'Hỏi thô', 'Context chuẩn'],
+        tableRows: [
+          ['Đầu vào', '1 câu ngắn', '4 lớp bối cảnh'],
+          ['Độ sát ý', 'Hay văn mẫu', 'Đúng tệp khách'],
+          ['Tốc độ sửa', '~20 phút', 'Dưới 5 phút'],
+          ['Tái sử dụng', 'Viết lại mỗi lần', 'Lưu dùng cả năm']
+        ],
+        duration: 8.0,
+        voice: 'Nhìn thẳng vào bảng so sánh này: hỏi thô chỉ có một câu ngắn nên dễ dính văn mẫu và tốn gần hai mươi phút sửa. Dùng bối cảnh chuẩn thì sát ý ngay và lưu lại dùng cả năm.'
+      },
+      {
+        layout: 'multi_panel',
+        title: '3 nhóm thông tin nên tách bảng riêng',
+        accent: '3 nhóm',
+        panels: [
+          { title: 'Bảng 1: Hồ sơ việc', items: ['Ngành nghề & sản phẩm', 'Tệp người đọc mục tiêu'] },
+          { title: 'Bảng 2: Dữ liệu gốc', items: ['Số liệu thật có nguồn', 'Tình huống thực tế'] },
+          { title: 'Bảng 3: Ràng buộc cấm', items: ['Cấm sáo rỗng, văn mẫu', 'Cấm tự bịa con số'] }
+        ],
+        duration: 8.5,
+        voice: 'Để AI hiểu chuẩn nhất, hãy tách thành ba bảng ngắn: bảng một là hồ sơ công việc, bảng hai là dữ liệu gốc thật, bảng ba là các ràng buộc cần cấm.'
+      },
+      {
+        layout: 'timeline',
+        title: 'Lộ trình 4 bước từ nháp tới chốt',
+        accent: '4 bước',
+        timelineSteps: [
+          { tag: 'B1', title: 'Nạp bối cảnh', desc: 'Dán đủ 3 bảng dữ liệu chuẩn' },
+          { tag: 'B2', title: 'Dựng khung ý', desc: 'Chỉ lấy ý chính, chưa cần văn hay' },
+          { tag: 'B3', title: 'Ép tự phản biện', desc: 'Tìm 3 điểm yếu nhất để sửa' },
+          { tag: 'B4', title: 'Chốt giọng thật', desc: 'Đọc to và gọt 10% cuối cùng' }
+        ],
+        duration: 8.5,
+        voice: 'Đi đúng lộ trình bốn bước: nạp bối cảnh, dựng khung ý chính, ép AI tự phản biện rồi chốt lại theo giọng thật của bạn.'
+      },
+      {
+        layout: 'chat_prompt',
+        title: 'Copy ngay lệnh tạo bảng so sánh',
+        accent: 'bảng so sánh',
+        chatHeader: 'LỆNH PHÂN TÍCH DẠNG BẢNG',
+        prompt: 'So sánh [A] và [B] dưới dạng bảng 3 cột.\nTiêu chí: [chi phí, tốc độ, rủi ro].\nKết luận ngắn gọn [1 câu khuyên dùng].',
+        duration: 7.0,
+        voice: 'Lưu ngay lệnh này để bắt AI trình bày mọi so sánh dưới dạng bảng ba cột cực dễ nhìn.'
+      },
+      {
+        layout: 'closing_quote',
+        title: 'Cấu trúc rõ, kết quả sắc.',
+        accent: 'kết quả sắc.',
+        duration: 5.0,
+        voice: 'Cấu trúc rõ thì kết quả mới sắc. Theo dõi kênh để xem thêm nhiều mẫu thực chiến ở bài tiếp theo nhé.'
+      }
+    ]
+  },
   ai_growth_demo: {
     series: 'Mẹo AI #1',
     nextTopic: 'Cách ép AI không bịa số liệu',
@@ -532,6 +622,19 @@ function getGraphicPace() {
   const v = sel ? parseFloat(sel.value) : 1.0;
   return Number.isFinite(v) && v >= 0.5 && v <= 1.6 ? v : 1.0;
 }
+function getExportFps() {
+  const sel = document.getElementById('exportFps');
+  const v = sel ? parseInt(sel.value, 10) : 24;
+  return v === 30 ? 30 : 24;
+}
+function isLight2dMode() {
+  const sel = document.getElementById('renderEngineMode');
+  return !sel || sel.value !== 'webgl';
+}
+function isHeavyBlurDisabled() {
+  const chk = document.getElementById('chkNoHeavyBlur');
+  return !chk || chk.checked;
+}
 
 // Split Hook note into 2 visual beats (e.g. "Lỗi không nằm ở câu lệnh, mà ở thiếu bối cảnh")
 function splitHookNote(noteText) {
@@ -579,10 +682,10 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v9.7 Sẵn sàng';
+    el.textContent = '3D Smooth v10 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = '3D Perspective v9.7';
+    el.textContent = '3D Perspective v10';
   }
 }
 function showToast(msg) {
@@ -1487,10 +1590,18 @@ function updateThreeTheme(themeKey) {
    Zero Z-fighting, zero texture upload stalls, 100% locked inside 4-side SAFE!
    ========================================================================== */
 function drawGlassCard(g, x, y, w, h, r, bg, border, borderW = 3, glowColor = '') {
+  const fast = isHeavyBlurDisabled();
   g.save();
-  g.shadowColor = glowColor || 'rgba(0, 4, 16, 0.62)';
-  g.shadowBlur = glowColor ? 26 : 24;
-  g.shadowOffsetY = glowColor ? 0 : 12;
+  if (!fast) {
+    g.shadowColor = glowColor || 'rgba(0, 4, 16, 0.62)';
+    g.shadowBlur = glowColor ? 24 : 20;
+    g.shadowOffsetY = glowColor ? 0 : 10;
+  } else if (glowColor) {
+    g.strokeStyle = glowColor + '38';
+    g.lineWidth = borderW + 8;
+    drawRoundRect(g, x, y, w, h, r);
+    g.stroke();
+  }
   g.fillStyle = bg;
   drawRoundRect(g, x, y, w, h, r);
   g.fill();
@@ -1553,7 +1664,7 @@ function drawSceneHeader(g, sc, th, p, px, py) {
       g.font = `900 ${tSize}px "Be Vietnam Pro", sans-serif`;
 
       g.save();
-      g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 16;
+      if (!isHeavyBlurDisabled()) { g.shadowColor = 'rgba(0,0,0,0.72)'; g.shadowBlur = 12; }
       g.textBaseline = 'alphabetic';
       lines.forEach((ln, idx) => {
         const ly = curY + 54 + idx * (tSize + 14);
@@ -1639,7 +1750,7 @@ function drawBigStatForeground(g, sc, scIdx, th, p, elapsedSec, px, py, sceneEla
     const tFit = fitLinesToBox(g, hookTitle, SAFE.width - 36, 2, 48, 32, 900, '"Be Vietnam Pro", sans-serif', true);
     g.save();
     g.font = `900 ${tFit.size}px "Be Vietnam Pro", sans-serif`;
-    g.shadowColor = 'rgba(0,0,0,0.78)'; g.shadowBlur = 18;
+    if (!isHeavyBlurDisabled()) { g.shadowColor = 'rgba(0,0,0,0.74)'; g.shadowBlur = 14; }
     g.textBaseline = 'alphabetic';
     tFit.lines.forEach((ln, i) => {
       const ly = SAFE.top + 138 + i * (tFit.size + 14) + py * 0.35;
@@ -1728,7 +1839,7 @@ function drawBigStatForeground(g, sc, scIdx, th, p, elapsedSec, px, py, sceneEla
   g.beginPath(); g.arc(0, 0, ringR, 0, Math.PI * 2); g.stroke();
   const arcSpan = easeOutQuart(clamp01(p * 3.8)) * Math.PI * 1.75;
   g.strokeStyle = th.primary; g.lineWidth = 10; g.lineCap = 'round';
-  g.shadowColor = th.primary; g.shadowBlur = 26;
+  if (!isHeavyBlurDisabled()) { g.shadowColor = th.primary; g.shadowBlur = 18; }
   g.beginPath(); g.arc(0, 0, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + arcSpan); g.stroke();
   g.shadowBlur = 0;
 
@@ -1755,7 +1866,7 @@ function drawBigStatForeground(g, sc, scIdx, th, p, elapsedSec, px, py, sceneEla
   numGrad.addColorStop(0.55, th.bright);
   numGrad.addColorStop(1, th.primary);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.shadowColor = th.primary; g.shadowBlur = 32;
+  if (!isHeavyBlurDisabled()) { g.shadowColor = th.primary; g.shadowBlur = 22; }
   g.fillStyle = numGrad;
   g.fillText(displayStat, 0, 4);
   g.shadowBlur = 0;
@@ -1884,7 +1995,7 @@ function drawBarChartForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSe
 
     if (curH > 2) {
       g.save();
-      if (isBest) { g.shadowColor = th.primary; g.shadowBlur = 24; }
+      if (isBest) { if (!isHeavyBlurDisabled()) { if (!isHeavyBlurDisabled()) { if (!isHeavyBlurDisabled()) { g.shadowColor = th.primary; g.shadowBlur = 10; } } } }
       g.fillStyle = bGrad;
       drawRoundRect(g, x, y, barW, curH, 16);
       g.fill();
@@ -1991,7 +2102,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py, sceneElapsed
     g.save();
     g.strokeStyle = th.primary;
     g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.shadowColor = th.primary; g.shadowBlur = 20;
+    if (!isHeavyBlurDisabled()) { g.shadowColor = th.primary; g.shadowBlur = 14; }
     g.beginPath();
     g.moveTo(activePts[0].x, activePts[0].y);
     for (let i = 1; i < activePts.length; i++) g.lineTo(activePts[i].x, activePts[i].y);
@@ -2009,7 +2120,7 @@ function drawGrowthLineForeground(g, sc, th, p, contentTop, px, py, sceneElapsed
       }
       g.save();
       g.fillStyle = '#030712'; g.strokeStyle = th.bright; g.lineWidth = 6;
-      g.shadowColor = th.primary; g.shadowBlur = 16;
+      if (!isHeavyBlurDisabled()) { if (!isHeavyBlurDisabled()) { g.shadowColor = th.primary; g.shadowBlur = 10; } }
       g.beginPath(); g.arc(pt.x, pt.y, idx === pts.length - 1 ? 15 : 11, 0, Math.PI * 2); g.fill(); g.stroke();
       g.restore();
 
@@ -2101,7 +2212,7 @@ function drawTreeBranchForeground(g, sc, th, p, contentTop, px, py, sceneElapsed
       // Smooth curved Bezier branch from trunk into child card!
       g.save();
       g.strokeStyle = th.primary; g.lineWidth = 5; g.lineCap = 'round';
-      g.shadowColor = th.primary; g.shadowBlur = 12;
+      if (!isHeavyBlurDisabled()) { g.shadowColor = th.primary; g.shadowBlur = 10; }
       g.beginPath();
       g.moveTo(trunkX, topStemY);
       g.lineTo(trunkX, cy - 28);
@@ -2367,7 +2478,7 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py, sceneElapsedSec, isGho
   g.globalAlpha = 0.25 + qIn * 0.75;
   g.translate(0, (1 - qIn) * 16);
   g.font = `900 ${qFit.size}px "Be Vietnam Pro", sans-serif`;
-  g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 22;
+  if (!isHeavyBlurDisabled()) { g.shadowColor = 'rgba(0,0,0,0.72)'; g.shadowBlur = 16; }
   g.textBaseline = 'alphabetic';
   const qLines = qFit.lines;
   const lineStep = qFit.size + 18;
@@ -2426,6 +2537,244 @@ function drawClosingQuoteForeground(g, sc, th, p, px, py, sceneElapsedSec, isGho
     }
     g.restore();
   }
+}
+
+
+// 9. COMPARISON TABLE — Dynamic Multi-Column Table (Auto-sized rows/cols inside SAFE!)
+function drawComparisonTableForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
+  const headers = (Array.isArray(sc.tableHeaders) && sc.tableHeaders.length >= 2)
+    ? sc.tableHeaders.slice(0, 4)
+    : ['Tiêu chí', 'Cách cũ', 'Cách mới'];
+  const rows = (Array.isArray(sc.tableRows) && sc.tableRows.length >= 1)
+    ? sc.tableRows.slice(0, 6)
+    : [
+        ['Đầu vào', '1 câu ngắn', 'Đủ bối cảnh'],
+        ['Chất lượng', 'Hay văn mẫu', 'Sát thực tế'],
+        ['Thời gian', '~20 phút', 'Dưới 5 phút']
+      ];
+
+  const colCount = headers.length;
+  const rowCount = rows.length;
+  const boxW = SAFE.width - 10;
+  const headerH = 74;
+  const availH = Math.min(720, SAFE.bottom - contentTop - 48);
+  const rowH = Math.min(118, Math.max(76, Math.floor((availH - headerH - 24) / Math.max(1, rowCount))));
+  const boxH = headerH + rowCount * rowH + 16;
+  const bx = SAFE.cx - boxW / 2 + px * 0.4;
+  const by = contentTop + (SAFE.bottom - contentTop - boxH) / 2 + py * 0.4;
+
+  const enter = isGhost ? 1 : easeOutQuart(clamp01(p * 6.0));
+  g.save();
+  g.translate(bx + boxW / 2, by + boxH / 2);
+  g.scale(0.92 + enter * 0.08, 0.92 + enter * 0.08);
+  g.translate(-boxW / 2, -boxH / 2);
+
+  drawGlassCard(g, 0, 0, boxW, boxH, 24, th.cardBg, th.cardBorder, 3);
+
+  const colWidths = [];
+  if (colCount === 2) { colWidths.push(boxW * 0.44, boxW * 0.56); }
+  else if (colCount === 3) { colWidths.push(boxW * 0.28, boxW * 0.34, boxW * 0.38); }
+  else { const w = boxW / colCount; for (let i = 0; i < colCount; i++) colWidths.push(w); }
+
+  const colX = [0];
+  for (let i = 1; i < colCount; i++) colX.push(colX[i - 1] + colWidths[i - 1]);
+
+  g.fillStyle = th.deep + 'DD';
+  drawRoundRect(g, 4, 4, boxW - 8, headerH, 20);
+  g.fill();
+  g.fillStyle = th.primary + '55';
+  drawRoundRect(g, colX[colCount - 1] + 2, 4, colWidths[colCount - 1] - 6, headerH, 16);
+  g.fill();
+
+  headers.forEach((h, ci) => {
+    const hFit = fitLinesToBox(g, String(h || '').toUpperCase(), colWidths[ci] - 18, 2, 23, 17, 900, '"Be Vietnam Pro", sans-serif', false);
+    g.font = `900 ${hFit.size}px "Be Vietnam Pro", sans-serif`;
+    g.fillStyle = ci === colCount - 1 ? th.bright : '#f8fafc';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const step = hFit.size + 4;
+    const sy = headerH / 2 + 2 - (hFit.lines.length - 1) * (step * 0.5);
+    hFit.lines.forEach((ln, li) => g.fillText(ln, colX[ci] + colWidths[ci] / 2, sy + li * step));
+  });
+
+  const defaultSpan = 0.64 / Math.max(1, rowCount);
+  rows.forEach((row, ri) => {
+    const rProg = getSubCueProgress(sc, ri, 0.08 + ri * defaultSpan, p, sceneElapsedSec, 0.30, isGhost);
+    if (rProg <= 0.01) return;
+    if (!isGhost && rProg > 0.25 && state.isPlaying && state.lastPopStep < ri) {
+      state.lastPopStep = ri; playSfx('pop');
+    }
+
+    const ry = headerH + 8 + ri * rowH;
+    g.save();
+    g.globalAlpha = rProg;
+    if (ri % 2 === 1) {
+      g.fillStyle = 'rgba(255,255,255,0.035)';
+      g.fillRect(6, ry, boxW - 12, rowH);
+    }
+    g.fillStyle = th.primary + '14';
+    g.fillRect(colX[colCount - 1], ry, colWidths[colCount - 1] - 4, rowH);
+
+    g.strokeStyle = 'rgba(148, 163, 184, 0.16)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(14, ry + rowH); g.lineTo(boxW - 14, ry + rowH); g.stroke();
+
+    for (let ci = 0; ci < colCount; ci++) {
+      const cellTxt = String(Array.isArray(row) ? (row[ci] || '') : '').trim();
+      const isLast = ci === colCount - 1;
+      const isFirst = ci === 0;
+      const cFit = fitLinesToBox(g, cellTxt, colWidths[ci] - 20, 2, isFirst ? 24 : 25, 18, isLast ? 800 : 700, '"Be Vietnam Pro", sans-serif', false);
+      g.font = `${isLast ? 800 : 700} ${cFit.size}px "Be Vietnam Pro", sans-serif`;
+      g.fillStyle = isLast ? th.bright : (isFirst ? '#e2e8f0' : '#cbd5e1');
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const step = cFit.size + 5;
+      const sy = ry + rowH / 2 - (cFit.lines.length - 1) * (step * 0.5);
+      cFit.lines.forEach((ln, li) => g.fillText(ln, colX[ci] + colWidths[ci] / 2, sy + li * step));
+    }
+    g.restore();
+  });
+
+  g.strokeStyle = 'rgba(148, 163, 184, 0.14)'; g.lineWidth = 1.5;
+  for (let i = 1; i < colCount; i++) {
+    g.beginPath(); g.moveTo(colX[i], 10); g.lineTo(colX[i], boxH - 10); g.stroke();
+  }
+  g.restore();
+}
+
+// 10. MULTI-PANEL — 2 or 3 Stacked Mini-Tables / Cards (Auto-splits height!)
+function drawMultiPanelForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
+  const panels = (Array.isArray(sc.panels) && sc.panels.length >= 1)
+    ? sc.panels.slice(0, 3)
+    : [
+        { title: 'Bảng 1: Đầu vào', items: ['Tài liệu gốc', 'Số liệu thật'] },
+        { title: 'Bảng 2: Ràng buộc', items: ['Cấm văn mẫu', 'Cấm bịa số'] }
+      ];
+
+  const count = panels.length;
+  const cardW = SAFE.width - 12;
+  const gap = count === 3 ? 20 : 28;
+  const availH = Math.min(820, SAFE.bottom - contentTop - 40);
+  const panelH = Math.floor((availH - gap * (count - 1)) / count);
+  const startY = contentTop + (SAFE.bottom - contentTop - (panelH * count + gap * (count - 1))) / 2 + py * 0.4;
+  const defaultSpan = 0.62 / Math.max(1, count);
+
+  panels.forEach((pn, idx) => {
+    const pProg = getSubCueProgress(sc, idx, 0.05 + idx * defaultSpan, p, sceneElapsedSec, 0.34, isGhost);
+    if (pProg <= 0.01) return;
+    if (!isGhost && pProg > 0.25 && state.isPlaying && state.lastPopStep < idx) {
+      state.lastPopStep = idx;
+      playSfx(idx === count - 1 ? 'chime' : 'pop');
+    }
+
+    const enter = easeOutBack(pProg);
+    const pyPos = startY + idx * (panelH + gap);
+    g.save();
+    g.translate(SAFE.cx + px * 0.4, pyPos + panelH / 2);
+    g.scale(0.9 + enter * 0.1, 0.9 + enter * 0.1);
+    drawGlassCard(g, -cardW / 2, -panelH / 2, cardW, panelH, 22, idx === count - 1 ? th.cardBgTop : th.cardBg, idx === count - 1 ? th.primary : th.cardBorder, idx === count - 1 ? 3.5 : 2.5);
+
+    const hdrH = Math.min(58, Math.max(46, Math.floor(panelH * 0.28)));
+    g.fillStyle = th.primary + '22';
+    drawRoundRect(g, -cardW / 2 + 4, -panelH / 2 + 4, cardW - 8, hdrH, 18);
+    g.fill();
+
+    const pTitle = String(pn.title || `Bảng ${idx + 1}`).trim();
+    const tFit = fitLinesToBox(g, pTitle, cardW - 60, 1, 28, 21, 900, '"Be Vietnam Pro", sans-serif', false);
+    g.font = `900 ${tFit.size}px "Be Vietnam Pro", sans-serif`;
+    g.fillStyle = th.bright; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(tFit.lines[0] || pTitle, -cardW / 2 + 26, -panelH / 2 + 4 + hdrH / 2);
+
+    const items = (Array.isArray(pn.items) ? pn.items : []).slice(0, 4);
+    const bodyTop = -panelH / 2 + hdrH + 14;
+    const bodyH = panelH - hdrH - 22;
+    const rowStep = bodyH / Math.max(1, items.length);
+
+    items.forEach((it, k) => {
+      const iy = bodyTop + rowStep * (k + 0.5);
+      g.fillStyle = th.primary;
+      g.beginPath(); g.arc(-cardW / 2 + 34, iy, 6, 0, Math.PI * 2); g.fill();
+      const iFit = fitLinesToBox(g, String(it || ''), cardW - 84, 1, 27, 20, 700, '"Be Vietnam Pro", sans-serif', false);
+      g.font = `700 ${iFit.size}px "Be Vietnam Pro", sans-serif`;
+      g.fillStyle = '#f1f5f9'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(iFit.lines[0] || String(it), -cardW / 2 + 54, iy + 1);
+    });
+    g.restore();
+  });
+}
+
+// 11. TIMELINE — Vertical Connected Milestone Flow
+function drawTimelineForeground(g, sc, th, p, contentTop, px, py, sceneElapsedSec, isGhost) {
+  const steps = (Array.isArray(sc.timelineSteps) && sc.timelineSteps.length >= 2)
+    ? sc.timelineSteps.slice(0, 5)
+    : [
+        { tag: 'B1', title: 'Chuẩn bị dữ liệu', desc: 'Gom tài liệu gốc sạch' },
+        { tag: 'B2', title: 'Áp dụng khung', desc: 'Nạp bối cảnh trước khi hỏi' },
+        { tag: 'B3', title: 'Kiểm lỗi & chốt', desc: 'Gọt gọn giữ giọng thật' }
+      ];
+
+  const count = steps.length;
+  const lineX = SAFE.left + 58 + px * 0.4;
+  const cardX = lineX + 64;
+  const cardW = SAFE.right - cardX - 10 + px * 0.4;
+  const availH = Math.min(820, SAFE.bottom - contentTop - 44);
+  const gap = count >= 4 ? 22 : 30;
+  const cardH = Math.min(150, Math.floor((availH - gap * (count - 1)) / count));
+  const totalH = count * cardH + (count - 1) * gap;
+  const startY = contentTop + (SAFE.bottom - contentTop - totalH) / 2 + py * 0.4;
+
+  const lineProg = isGhost ? 1 : easeOutCubic(clamp01(p * 1.45));
+  g.save();
+  g.strokeStyle = 'rgba(148, 163, 184, 0.22)'; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(lineX, startY + cardH / 2); g.lineTo(lineX, startY + totalH - cardH / 2); g.stroke();
+  g.strokeStyle = th.primary; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(lineX, startY + cardH / 2); g.lineTo(lineX, startY + cardH / 2 + (totalH - cardH) * lineProg); g.stroke();
+  g.restore();
+
+  const defaultSpan = 0.68 / Math.max(1, count);
+  steps.forEach((st, idx) => {
+    const sProg = getSubCueProgress(sc, idx, 0.05 + idx * defaultSpan, p, sceneElapsedSec, 0.34, isGhost);
+    if (sProg <= 0.01) return;
+    if (!isGhost && sProg > 0.25 && state.isPlaying && state.lastPopStep < idx) {
+      state.lastPopStep = idx;
+      playSfx(idx === count - 1 ? 'chime' : 'pop');
+    }
+
+    const enter = easeOutBack(sProg);
+    const cy = startY + idx * (cardH + gap) + cardH / 2;
+
+    g.save();
+    g.translate(lineX, cy);
+    g.scale(0.8 + enter * 0.2, 0.8 + enter * 0.2);
+    g.fillStyle = idx === count - 1 ? th.primary : th.cardBgTop;
+    g.strokeStyle = th.bright; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 34, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.font = '900 23px "JetBrains Mono", monospace';
+    g.fillStyle = idx === count - 1 ? '#030712' : '#ffffff';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText((st.tag || `B${idx + 1}`).toUpperCase().slice(0, 4), 0, 1);
+    g.restore();
+
+    g.strokeStyle = th.primary + 'AA'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(lineX + 34, cy); g.lineTo(cardX, cy); g.stroke();
+
+    g.save();
+    g.translate(cardX + cardW / 2, cy);
+    g.scale(0.88 + enter * 0.12, 0.88 + enter * 0.12);
+    drawGlassCard(g, -cardW / 2, -cardH / 2, cardW, cardH, 20, th.cardBgTop, idx === count - 1 ? th.primary : th.cardBorder, idx === count - 1 ? 3.5 : 2.5);
+
+    const tFit = fitLinesToBox(g, st.title || `Bước ${idx + 1}`, cardW - 48, 1, 32, 22, 800, '"Be Vietnam Pro", sans-serif', false);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = `800 ${tFit.size}px "Be Vietnam Pro", sans-serif`;
+    g.fillStyle = '#ffffff';
+    if (st.desc) {
+      const dFit = fitLinesToBox(g, st.desc, cardW - 48, 2, 24, 18, 600, '"Be Vietnam Pro", sans-serif', false);
+      g.fillText(tFit.lines[0] || st.title, -cardW / 2 + 24, dFit.lines.length > 1 ? -24 : -17);
+      g.font = `600 ${dFit.size}px "Be Vietnam Pro", sans-serif`;
+      g.fillStyle = th.bright;
+      dFit.lines.forEach((ln, li) => g.fillText(ln, -cardW / 2 + 24, (dFit.lines.length > 1 ? 10 : 20) + li * (dFit.size + 4)));
+    } else {
+      g.fillText(tFit.lines[0] || st.title, -cardW / 2 + 24, 2);
+    }
+    g.restore();
+  });
 }
 
 function drawSafeZoneGuide(g) {
@@ -2630,7 +2979,7 @@ function renderCompositeFrame(nowTs, dt) {
   const camY = Math.cos(state.camOrbitPhase * 0.8) * (isSteady ? 0.08 : 0.18) + state.cameraImpulse.y;
 
   // 1. Render lightweight 3D depth background
-  if (state.webglReady && !state.webglLost && renderer && scene3d && camera) {
+  if (!isLight2dMode() && state.webglReady && !state.webglLost && renderer && scene3d && camera) {
     try {
       camera.position.set(camX, camY, CAM_Z - midShift * 0.85 + state.cameraImpulse.z);
       camera.lookAt(0, 0, 0);
@@ -2712,6 +3061,12 @@ function renderCompositeFrame(nowTs, dt) {
       drawChatPromptForeground(ctx, targetSc, th, prog, elapsedSec, cTop, px, py, scElapsed, isGhost);
     } else if (targetSc.layout === 'checklist') {
       drawChecklistForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'comparison_table') {
+      drawComparisonTableForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'multi_panel') {
+      drawMultiPanelForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
+    } else if (targetSc.layout === 'timeline') {
+      drawTimelineForeground(ctx, targetSc, th, prog, cTop, px, py, scElapsed, isGhost);
     } else {
       drawClosingQuoteForeground(ctx, targetSc, th, prog, px, py, scElapsed, isGhost);
     }
@@ -2903,12 +3258,12 @@ function pickNonRepeatingLayout(rawLayout, idx, total, prevLayout) {
     if (idx === 0) l = 'big_stat';
     else if (idx === total - 1) l = 'closing_quote';
     else {
-      const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist'];
+      const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
       l = visualPool[(idx - 1) % visualPool.length];
     }
   }
   if (l === prevLayout) {
-    const altPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist'];
+    const altPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
     const pos = altPool.indexOf(l);
     l = altPool[(Math.max(0, pos) + 1) % altPool.length];
   }
@@ -2962,6 +3317,10 @@ function normalizeScene(raw, idx, total, prevLayout) {
     trendBadge: o.trendBadge ? String(o.trendBadge).trim() : '+100% TĂNG',
     rootLabel: o.rootLabel ? String(o.rootLabel).trim() : 'CHỦ ĐỀ CHÍNH',
     branches,
+    tableHeaders: Array.isArray(o.tableHeaders) ? o.tableHeaders.map(s => String(s).trim()).filter(Boolean).slice(0, 4) : ['Tiêu chí', 'Cách cũ', 'Cách mới'],
+    tableRows: Array.isArray(o.tableRows) && o.tableRows.length ? o.tableRows.map(r => Array.isArray(r) ? r.map(c => String(c).trim()) : [String(r)]).slice(0, 6) : [['Đầu vào', '1 câu ngắn', 'Đủ bối cảnh'], ['Chất lượng', 'Hay văn mẫu', 'Sát thực tế']],
+    panels: Array.isArray(o.panels) && o.panels.length ? o.panels.map(pn => ({ title: String(pn.title || '').trim(), items: Array.isArray(pn.items) ? pn.items.map(s => String(s).trim()).filter(Boolean) : [] })).slice(0, 3) : [{ title: 'Bảng 1', items: ['Ý 1', 'Ý 2'] }, { title: 'Bảng 2', items: ['Ý 3', 'Ý 4'] }],
+    timelineSteps: Array.isArray(o.timelineSteps) && o.timelineSteps.length ? o.timelineSteps.map((st, k) => ({ tag: String(st.tag || `B${k+1}`).trim(), title: String(st.title || '').trim(), desc: String(st.desc || '').trim() })).slice(0, 5) : [{ tag: 'B1', title: 'Bước đầu', desc: 'Chuẩn bị đầu vào' }, { tag: 'B2', title: 'Thực hiện', desc: 'Chạy quy trình' }, { tag: 'B3', title: 'Chốt bài', desc: 'Kiểm lỗi & hoàn thiện' }],
     voice,
     duration: o.duration && Number(o.duration) > 0 ? Number(o.duration) : estimateSpeechDuration(voice),
     cues: Array.isArray(o.cues) ? o.cues.map(Number).filter(Number.isFinite) : null,
@@ -3255,7 +3614,8 @@ async function exportVideo1080p(forceOverride = false) {
     const ac = ensureAudioCtx();
     if (ac && ac.state === 'suspended') { try { await ac.resume(); } catch (e) {} }
     const dest = ac && typeof ac.createMediaStreamDestination === 'function' ? ac.createMediaStreamDestination() : null;
-    const canvasStream = compositeCanvas.captureStream(30);
+    const targetFps = getExportFps();
+    const canvasStream = compositeCanvas.captureStream(targetFps);
     const tracks = [...canvasStream.getVideoTracks()];
     if (dest) tracks.push(...dest.stream.getAudioTracks());
     const mixedStream = new MediaStream(tracks);
@@ -3271,14 +3631,14 @@ async function exportVideo1080p(forceOverride = false) {
     for (const m of mimes) { try { if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; } } catch (e) {} }
     const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
     const chunks = [];
-    const opts = { videoBitsPerSecond: 7500000, audioBitsPerSecond: 128000 };
+    const opts = { videoBitsPerSecond: targetFps === 24 ? 5500000 : 7000000, audioBitsPerSecond: 128000 };
     if (mimeType) opts.mimeType = mimeType;
     recorder = new MediaRecorder(mixedStream, opts);
     recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
     if (wrap) wrap.classList.remove('hidden');
     if (fill) fill.style.width = '0%';
-    if (txt) txt.textContent = `Đang ghi mượt 1080×1920 (.${ext})...`;
+    if (txt) txt.textContent = `Đang ghi ${targetFps} FPS 1080×1920 (.${ext})...`;
     if (btn) btn.disabled = true;
 
     const hookNum = state.activeHookIdx + 1;
@@ -3293,7 +3653,7 @@ async function exportVideo1080p(forceOverride = false) {
       const rawBlob = new Blob(chunks, { type: mimeType || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       const { blob: fixedBlob, info } = await patchExportedVideoBlob(rawBlob, rawBlob.type, state.totalDuration);
       const mb = (fixedBlob.size / (1024 * 1024)).toFixed(1);
-      const filename = `${seriesSlug}_hook${hookNum}_v9.${ext}`;
+      const filename = `${seriesSlug}_hook${hookNum}_v10.${ext}`;
       triggerBlobDownload(fixedBlob, filename);
 
       if (wrap) wrap.classList.add('hidden');
@@ -3420,6 +3780,13 @@ function renderSceneEditorList() {
         <textarea rows="3" data-field="prompt" data-idx="${idx}" placeholder="Câu lệnh mẫu (dùng [ngoặc] để tô sáng)">${escapeAttr(sc.prompt)}</textarea>`;
     } else if (sc.layout === 'checklist') {
       bodyHtml = `<input type="text" data-field="items" data-idx="${idx}" placeholder="Các mục cách nhau dấu chấm phẩy (;)" value="${escapeAttr((sc.items || []).join('; '))}" />`;
+    } else if (sc.layout === 'comparison_table') {
+      bodyHtml = `<input type="text" data-field="tableHeaders" data-idx="${idx}" placeholder="Tiêu đề cột (vd: Tiêu chí | Cũ | Mới)" value="${escapeAttr((sc.tableHeaders || []).join(' | '))}" style="margin-bottom:6px;" />
+        <textarea rows="3" data-field="tableRows" data-idx="${idx}" placeholder="Mỗi dòng 1 hàng, các ô cách nhau dấu |">${escapeAttr((sc.tableRows || []).map(r => r.join(' | ')).join('\n'))}</textarea>`;
+    } else if (sc.layout === 'multi_panel') {
+      bodyHtml = `<textarea rows="3" data-field="panels" data-idx="${idx}" placeholder="Mỗi dòng 1 bảng: Tên bảng :: Ý 1; Ý 2">${escapeAttr((sc.panels || []).map(pn => `${pn.title} :: ${(pn.items || []).join('; ')}`).join('\n'))}</textarea>`;
+    } else if (sc.layout === 'timeline') {
+      bodyHtml = `<textarea rows="3" data-field="timelineSteps" data-idx="${idx}" placeholder="Mỗi dòng 1 mốc: B1 | Tiêu đề | Mô tả ngắn">${escapeAttr((sc.timelineSteps || []).map(st => `${st.tag} | ${st.title} | ${st.desc}`).join('\n'))}</textarea>`;
     } else {
       bodyHtml = `<p class="hint" style="margin:2px 0 4px;">Dùng tiêu đề làm câu chốt + tự gắn CTA Phần tiếp theo ở Tab 1.</p>`;
     }
@@ -3465,6 +3832,10 @@ function renderSceneEditorList() {
       if (f === 'items') state.scenes[i].items = target.value.split(/[;|]/).map(s => s.trim()).filter(Boolean).slice(0, 4);
       else if (f === 'chartData') state.scenes[i].chartData = parseChartData(target.value);
       else if (f === 'branches') state.scenes[i].branches = parseBranches(target.value);
+      else if (f === 'tableHeaders') state.scenes[i].tableHeaders = target.value.split('|').map(s => s.trim()).filter(Boolean).slice(0, 4);
+      else if (f === 'tableRows') state.scenes[i].tableRows = target.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => l.split('|').map(c => c.trim()));
+      else if (f === 'panels') state.scenes[i].panels = target.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3).map(l => { const p = l.split('::'); return { title: (p[0] || '').trim(), items: (p[1] || '').split(/[;|]/).map(x => x.trim()).filter(Boolean) }; });
+      else if (f === 'timelineSteps') state.scenes[i].timelineSteps = target.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 5).map((l, k) => { const p = l.split('|'); return { tag: (p[0] || `B${k+1}`).trim(), title: (p[1] || '').trim(), desc: (p[2] || '').trim() }; });
       else if (f === 'duration') { state.scenes[i].duration = Math.max(1.2, Math.min(45, parseFloat(target.value) || 4.5)); recalcTimeline(); }
       else state.scenes[i][f] = target.value;
       state.activeSceneIdx = i; state.sceneProgress = 0.65;
@@ -3537,7 +3908,7 @@ function renderSceneEditorList() {
 let rotateOffset = 0;
 function rotateAllLayoutsWithoutRepeat() {
   rotateOffset++;
-  const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist'];
+  const visualPool = ['bar_chart', 'tree_branch', 'growth_line', 'before_after', 'chat_prompt', 'checklist', 'comparison_table', 'multi_panel', 'timeline'];
   let prev = '';
   state.scenes.forEach((sc, idx) => {
     if (idx === state.scenes.length - 1) sc.layout = 'closing_quote';
@@ -3756,12 +4127,15 @@ function bootApp() {
 
   const btnCopyPrompt = document.getElementById('btnCopyPrompt');
   if (btnCopyPrompt) btnCopyPrompt.addEventListener('click', async () => {
-    const promptText = `Hãy viết kịch bản video ngắn hoặc dài (tùy ý 5–20 cảnh cho video 25s đến 2 phút) theo đúng mảng JSON sau. QUY TẮC CHỮ TINH GỌN: Chữ hiện trên hình CHỈ ghi ý chính 3–6 từ (tiêu đề ≤ 32 ký tự, mỗi mục checklist/nhánh ≤ 36 ký tự), tuyệt đối không chép lại cả câu thoại dài lên màn hình; câu thoại đầy đủ để trong trường voice. Xoay vòng đa dạng 8 kiểu đồ họa và KHÔNG lặp 2 cảnh liền kề: big_stat, bar_chart, growth_line, tree_branch, before_after, chat_prompt, checklist, closing_quote.
+    const promptText = `Hãy viết kịch bản video ngắn hoặc dài (tùy ý 5–20 cảnh cho video 25s đến 2 phút) theo đúng mảng JSON sau. QUY TẮC CHỮ TINH GỌN: Chữ hiện trên hình CHỈ ghi ý chính 3–6 từ (tiêu đề ≤ 32 ký tự, mỗi mục checklist/nhánh ≤ 36 ký tự), tuyệt đối không chép lại cả câu thoại dài lên màn hình; câu thoại đầy đủ để trong trường voice. Xoay vòng đa dạng 8 kiểu đồ họa và KHÔNG lặp 2 cảnh liền kề: big_stat, bar_chart, growth_line, tree_branch, before_after, chat_prompt, checklist, comparison_table, multi_panel, timeline, closing_quote.
 Ví dụ từng kiểu:
 - big_stat: { "layout": "big_stat", "stat": "3X", "title": "Tiêu đề ngắn", "accent": "từ nhấn", "note": "1 dòng giải thích", "voice": "Lời đọc" }
 - bar_chart: { "layout": "bar_chart", "title": "Tiêu đề", "chartData": [{"label":"Cũ","value":120,"unit":"p"},{"label":"Mới","value":20,"unit":"p"}], "voice": "Lời đọc" }
 - growth_line: { "layout": "growth_line", "title": "Tiêu đề", "trendBadge": "+115%", "chartData": [{"label":"B1","value":40,"unit":"%"},{"label":"B2","value":95,"unit":"%"}], "voice": "Lời đọc" }
 - tree_branch: { "layout": "tree_branch", "title": "Tiêu đề", "rootLabel": "GỐC", "branches": [{"title":"Nhánh 1","sub":"Ý ngắn"},{"title":"Nhánh 2","sub":"Ý ngắn"},{"title":"Nhánh 3","sub":"Ý ngắn"}], "voice": "Lời đọc" }
+- comparison_table: { "layout": "comparison_table", "title": "Tiêu đề", "tableHeaders": ["Tiêu chí","Cũ","Mới"], "tableRows": [["Tốc độ","Chậm","Nhanh"]], "voice": "Lời đọc" }
+- multi_panel: { "layout": "multi_panel", "title": "Tiêu đề", "panels": [{"title":"Bảng 1","items":["Ý 1","Ý 2"]},{"title":"Bảng 2","items":["Ý 3","Ý 4"]}], "voice": "Lời đọc" }
+- timeline: { "layout": "timeline", "title": "Tiêu đề", "timelineSteps": [{"tag":"B1","title":"Bước 1","desc":"Ý ngắn"},{"tag":"B2","title":"Bước 2","desc":"Ý ngắn"}], "voice": "Lời đọc" }
 - before_after / chat_prompt / checklist / closing_quote như chuẩn cũ.
 Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 30 GIÂY HOẶC 2 PHÚT)]`;
     const ok = await copyTextWithFallback(promptText);
@@ -3830,7 +4204,14 @@ Chủ đề & độ dài mong muốn: [ĐIỀN CHỦ ĐỀ VÀ ĐỘ DÀI (VD: 3
   });
   document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', saveDraftSafe));
 
-  initThreeStage();
+  if (!isLight2dMode()) initThreeStage();
+  else { state.webglReady = false; updateLibStatusBadge(); }
+  const engSel = document.getElementById('renderEngineMode');
+  if (engSel) engSel.addEventListener('change', () => {
+    if (!isLight2dMode() && !state.webglReady) initThreeStage();
+    updateLibStatusBadge();
+    showToast(isLight2dMode() ? 'Đã chuyển: 3D Phối cảnh nhẹ (Chống đen khung)' : 'Đã bật: WebGL 3D (Three.js)');
+  });
   let restored = false;
   try {
     const rawDraft = localStorage.getItem('rs3d_v9_draft');
