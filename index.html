@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#030712" />
-  <title>Reels Studio 3D v10 — Siêu Nhẹ &amp; Đa Bố Cục</title>
+  <title>Reels Studio 3D v10.1 — Biến Thiên Chuyển Động &amp; Nhẹ Máy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=10.0" />
+  <link rel="stylesheet" href="style.css?v=10.1" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -19,8 +19,8 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>REELS STUDIO <span>3D v10</span></h1>
-          <p>11 Bố Cục (Bảng So Sánh • Nhiều Bảng • Timeline) • 24/30 FPS Nhẹ Máy</p>
+          <h1>REELS STUDIO <span>3D v10.1</span></h1>
+          <p>Chuyển Cảnh Đa Dạng • Zoom Nhẹ Từng Cảnh • Seed Theo Tập • Giữ Prompt Lâu Hơn</p>
         </div>
       </div>
       <div class="status-pills">
@@ -87,7 +87,7 @@
               <button id="btnCopyPrompt" class="btn btn-xs btn-accent" type="button">📋 Copy Prompt JSON</button>
             </div>
             <div class="preset-grid">
-              <button class="preset-btn" data-preset="table_multipanel_demo" type="button">📊 Mẫu v10: Bảng So Sánh &amp; Nhiều Bảng (6 cảnh)</button>
+              <button class="preset-btn" data-preset="table_multipanel_demo" type="button">📊 Mẫu v10.1: Bảng So Sánh &amp; Nhiều Bảng (6 cảnh)</button>
               <button class="preset-btn" data-preset="ai_growth_demo" type="button">📈 Mẹo AI #1: Tối ưu quy trình (6 cảnh)</button>
               <button class="preset-btn" data-preset="tree_mindmap_demo" type="button">🌿 Mẹo AI #2: Dạy AI đúng giọng (5 cảnh)</button>
               <button class="preset-btn" data-preset="long_explainer_2m" type="button">🎬 Mẫu dài ~1.5–2 phút (12 cảnh)</button>
@@ -211,10 +211,10 @@
                 </select>
               </label>
               <label class="channel-box" for="renderEngineMode">
-                <span>Chế độ nền:</span>
+                <span>Nền động:</span>
                 <select id="renderEngineMode" class="select-input speed-select">
-                  <option value="light2d" selected>3D Phối cảnh nhẹ (Chống đen khung)</option>
-                  <option value="webgl">WebGL 3D (Three.js)</option>
+                  <option value="light2d" selected>Nền Phối cảnh Seed (Nhẹ, có biến thiên)</option>
+                  <option value="webgl">WebGL 3D (Nâng cao)</option>
                 </select>
               </label>
             </div>
@@ -278,6 +278,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=10.0"></script>
+  <script src="app.js?v=10.1"></script>
 </body>
 </html>

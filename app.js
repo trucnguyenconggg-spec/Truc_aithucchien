@@ -1,5 +1,5 @@
 /* ==========================================================================
-   REELS STUDIO 3D v10 — High-Perf Engine & 11 Dynamic Layouts
+   REELS STUDIO 3D v10.1.1 — Varied Motion & High-Perf Engine
    - Ultra-smooth mobile performance: 540x960 WebGL 3D depth background
      (ZERO per-frame texture uploads) + native 1080x1920 crisp 2D motion
      graphics foreground (ZERO Z-fighting, silky 30fps even during recording)
@@ -143,7 +143,7 @@ const SAFE = {
 
 const PRESETS = {
   table_multipanel_demo: {
-    series: 'TRAMAI #v10',
+    series: 'TRAMAI #v10.1',
     nextTopic: 'Cách ép AI không bịa số liệu',
     theme: 'cyan',
     hookVariants: [
@@ -682,10 +682,10 @@ function updateLibStatusBadge() {
   if (!el) return;
   if (state.webglReady && !state.webglLost) {
     el.className = 'pill pill-ok';
-    el.textContent = '3D Smooth v10 Sẵn sàng';
+    el.textContent = '3D Smooth v10.1 Sẵn sàng';
   } else {
     el.className = 'pill pill-warn';
-    el.textContent = '3D Perspective v10';
+    el.textContent = '3D Perspective v10.1';
   }
 }
 function showToast(msg) {
@@ -886,9 +886,9 @@ function autoSyncScenesBySilence(audioBuffer, rate) {
   return silences.length > 0;
 }
 
-function estimateSpeechDuration(voiceText) {
+function estimateSpeechDuration(voiceText, extraSec = 0) {
   const words = String(voiceText || '').trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(2.6, +(words / 3.1 + 0.6).toFixed(1));
+  return Math.max(2.8, +(words / 3.05 + 0.75 + extraSec).toFixed(1));
 }
 
 function runPreExportAudit() {
@@ -2799,25 +2799,68 @@ function drawSafeZoneGuide(g) {
   g.restore();
 }
 
+
+function hashStringSeed(str) {
+  let h = 2166136261 >>> 0;
+  const s = String(str || 'TRAMAI_01');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function createSeededRng(seedStr) {
+  let a = hashStringSeed(seedStr) || 123456789;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function getEpisodeVisualProfile() {
+  const rng = createSeededRng(state.seriesTag || 'TRAMAI_01');
+  const beamPhase = rng() * Math.PI * 2;
+  const beamDrift = 140 + rng() * 140;
+  const gridSpeedMult = 0.82 + rng() * 0.45;
+  const horizonOffsetY = (rng() - 0.5) * 90;
+  const pillarShiftX = (rng() - 0.5) * 44;
+  return { beamPhase, beamDrift, gridSpeedMult, horizonOffsetY, pillarShiftX };
+}
+
 let fallbackGridScroll = 0;
 function draw2DFallbackBg(g, th, dt, elapsedSec = 0, camX = 0, camY = 0, gridSpd = 0.5) {
   const W = 1080, H = 1920;
-  const vx = W * 0.5 - camX * 70;
-  const vy = H * 0.48 + camY * 55;
+  const ep = getEpisodeVisualProfile();
+  const breath = Math.sin(elapsedSec * 1.35 + ep.beamPhase);
+  const vx = W * 0.5 - camX * 75;
+  const vy = H * 0.48 + camY * 58 + ep.horizonOffsetY * 0.45 + breath * 14;
 
-  // 1. Deep radial atmosphere
-  const grad = g.createRadialGradient(vx, vy, 30, W * 0.5, H * 0.5, 1180);
+  // 1. Deep radial atmosphere with gentle breathing center glow
+  const rInner = 34 + breath * 12;
+  const rOuter = 1170 + breath * 45;
+  const grad = g.createRadialGradient(vx, vy, rInner, W * 0.5, H * 0.5, rOuter);
   grad.addColorStop(0, th.bgCenter);
   grad.addColorStop(0.52, th.bgMid);
   grad.addColorStop(1, th.bgOuter);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
 
-  // 2. Sweeping diagonal volumetric light beams
+  // Subtle breathing ambient ring around center focal zone
+  g.save();
+  g.strokeStyle = th.primary;
+  g.globalAlpha = 0.08 + (breath + 1) * 0.045;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(vx, vy, 250 + breath * 18, 0, Math.PI * 2);
+  g.stroke();
+  g.restore();
+
+  // 2. Sweeping diagonal volumetric light beams (seeded per episode)
   g.save();
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 2; i++) {
-    const bx = W * (i === 0 ? 0.25 : 0.75) + Math.sin(elapsedSec * 0.35 + i * 2.5) * 180;
+    const bx = W * (i === 0 ? 0.25 : 0.75) + Math.sin(elapsedSec * 0.42 + ep.beamPhase + i * 2.4) * ep.beamDrift;
     const bGrad = g.createLinearGradient(bx - 180, 0, bx + 260, H);
     bGrad.addColorStop(0, 'rgba(0,0,0,0)');
     bGrad.addColorStop(0.45, th.beamColor);
@@ -2828,23 +2871,22 @@ function draw2DFallbackBg(g, th, dt, elapsedSec = 0, camX = 0, camY = 0, gridSpd
   }
   g.restore();
 
-  // 3. True 3D perspective Floor & Ceiling Corridor Grids!
-  fallbackGridScroll = (fallbackGridScroll + dt * gridSpd * 0.75) % 1;
+  // 3. True 3D perspective Floor & Ceiling Corridor Grids (crisper + episode speed)
+  fallbackGridScroll = (fallbackGridScroll + dt * gridSpd * ep.gridSpeedMult * 0.85) % 1;
   const drawPerspectiveGrid = (isCeiling) => {
-    const horizonY = isCeiling ? vy - 260 : vy + 260;
+    const horizonY = (isCeiling ? vy - 255 : vy + 255) + ep.horizonOffsetY * 0.35;
     const edgeY = isCeiling ? -40 : H + 40;
-    const baseAlpha = isCeiling ? 0.22 : 0.44;
+    const baseAlpha = isCeiling ? 0.26 : 0.52;
     g.save();
     g.strokeStyle = th.primary;
-    g.lineWidth = isCeiling ? 1.8 : 2.4;
+    g.lineWidth = isCeiling ? 2.0 : 2.6;
 
-    // Converging depth lines (perspective rays from vanishing point)
     for (let i = -7; i <= 7; i++) {
       const endX = vx + i * 230;
       const rayGrad = g.createLinearGradient(vx, horizonY, endX, edgeY);
       rayGrad.addColorStop(0, 'rgba(0,0,0,0)');
-      rayGrad.addColorStop(0.35, th.primary + (isCeiling ? '26' : '55'));
-      rayGrad.addColorStop(1, th.primary + (isCeiling ? '44' : '88'));
+      rayGrad.addColorStop(0.32, th.primary + (isCeiling ? '30' : '66'));
+      rayGrad.addColorStop(1, th.primary + (isCeiling ? '55' : '99'));
       g.strokeStyle = rayGrad;
       g.beginPath();
       g.moveTo(vx + i * 16, horizonY);
@@ -2852,13 +2894,12 @@ function draw2DFallbackBg(g, th, dt, elapsedSec = 0, camX = 0, camY = 0, gridSpd
       g.stroke();
     }
 
-    // Receding horizontal depth rungs (exponential spacing for true 3D depth!)
     const rungs = 12;
     for (let r = 0; r < rungs; r++) {
       const tLinear = (r + fallbackGridScroll) / rungs;
       const tDepth = Math.pow(tLinear, 2.15);
       const y = horizonY + (edgeY - horizonY) * tDepth;
-      g.globalAlpha = baseAlpha * Math.min(1, tDepth * 1.6);
+      g.globalAlpha = baseAlpha * Math.min(1, tDepth * 1.65);
       g.strokeStyle = th.primary;
       g.beginPath();
       g.moveTo(0, y);
@@ -2870,28 +2911,26 @@ function draw2DFallbackBg(g, th, dt, elapsedSec = 0, camX = 0, camY = 0, gridSpd
   drawPerspectiveGrid(false);
   drawPerspectiveGrid(true);
 
-  // 4. 4 Floating 3D Architectural Glass Monoliths with parallax
+  // 4. 4 Floating 3D Architectural Glass Monoliths with parallax & seed shift
   const pillars = [
-    { x: 96, y: 680, w: 92, h: 620, depth: 0.9, side: 1 },
-    { x: 892, y: 740, w: 98, h: 660, depth: 0.85, side: -1 },
-    { x: 24, y: 920, w: 72, h: 520, depth: 0.45, side: 1 },
-    { x: 984, y: 620, w: 72, h: 540, depth: 0.45, side: -1 }
+    { x: 96 + ep.pillarShiftX * 0.5, y: 680, w: 92, h: 620, depth: 0.9, side: 1 },
+    { x: 892 - ep.pillarShiftX * 0.5, y: 740, w: 98, h: 660, depth: 0.85, side: -1 },
+    { x: 24 + ep.pillarShiftX * 0.8, y: 920, w: 72, h: 520, depth: 0.45, side: 1 },
+    { x: 984 - ep.pillarShiftX * 0.8, y: 620, w: 72, h: 540, depth: 0.45, side: -1 }
   ];
   pillars.forEach((pl, idx) => {
     const px = pl.x - camX * 42 * pl.depth;
-    const py = pl.y + Math.sin(elapsedSec * 0.55 + idx * 1.6) * 26 + camY * 24 * pl.depth;
+    const py = pl.y + Math.sin(elapsedSec * 0.6 + ep.beamPhase + idx * 1.6) * 28 + camY * 24 * pl.depth;
     g.save();
-    g.globalAlpha = 0.24 + pl.depth * 0.14;
+    g.globalAlpha = 0.25 + pl.depth * 0.14;
     const pGrad = g.createLinearGradient(px, py, px + pl.w, py + pl.h);
     pGrad.addColorStop(0, th.cardBgTop);
     pGrad.addColorStop(1, th.bgOuter);
     g.fillStyle = pGrad;
     g.fillRect(px, py, pl.w, pl.h);
-    // Side 3D bevel face
-    g.fillStyle = th.primary + '22';
+    g.fillStyle = th.primary + '24';
     g.fillRect(pl.side > 0 ? px + pl.w - 18 : px, py, 18, pl.h);
-    // Glowing wireframe edges
-    g.strokeStyle = th.primary + '77';
+    g.strokeStyle = th.primary + '7A';
     g.lineWidth = 2;
     g.strokeRect(px, py, pl.w, pl.h);
     g.restore();
@@ -2915,15 +2954,16 @@ function draw2DFallbackBg(g, th, dt, elapsedSec = 0, camX = 0, camY = 0, gridSpd
     }
   }
 
-  // 6. Floating depth bokeh particles
+  // 6. Twinkling + drifting depth bokeh particles
   g.fillStyle = th.primary;
-  state.fallbackParticles.forEach(pt => {
-    pt.y -= pt.vy * dt * (state.isPlaying ? 1.5 : 0.4);
+  state.fallbackParticles.forEach((pt, i) => {
+    pt.y -= pt.vy * dt * (state.isPlaying ? 1.55 : 0.45);
     if (pt.y < -20) { pt.y = 1940; pt.x = Math.random() * 1080; }
+    const twinkle = 0.6 + 0.4 * Math.sin(elapsedSec * 2.6 + i * 1.37 + ep.beamPhase);
     g.save();
-    g.globalAlpha = pt.alpha;
+    g.globalAlpha = Math.min(0.32, pt.alpha * twinkle * 1.35);
     g.beginPath();
-    g.arc(pt.x - camX * pt.r * 1.5, pt.y, pt.r, 0, Math.PI * 2);
+    g.arc(pt.x - camX * pt.r * 1.5, pt.y, pt.r * (0.88 + 0.16 * twinkle), 0, Math.PI * 2);
     g.fill();
     g.restore();
   });
@@ -3035,13 +3075,16 @@ function renderCompositeFrame(nowTs, dt) {
   const px = -camX * (isSteady ? 5 : 14);
   const py = camY * (isSteady ? 5 : 14);
 
-  const renderSingleSceneForeground = (targetSc, targetIdx, prog, scElapsed, alpha, exitScale, isGhost) => {
+  const renderSingleSceneForeground = (targetSc, targetIdx, prog, scElapsed, alpha, exitScale, isGhost, offsetX = 0, offsetY = 0) => {
     if (!targetSc || alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha = clamp01(alpha);
-    if (exitScale !== 1.0) {
-      ctx.translate(SAFE.cx, 960);
-      ctx.scale(exitScale, exitScale);
+    const zoomSpan = targetSc.layout === 'chat_prompt' ? 0.018 : 0.042;
+    const kbZoom = 1.0 + clamp01(prog) * zoomSpan;
+    const totalScale = exitScale * kbZoom;
+    if (totalScale !== 1.0 || offsetX !== 0 || offsetY !== 0) {
+      ctx.translate(SAFE.cx + offsetX, 960 + offsetY);
+      ctx.scale(totalScale, totalScale);
       ctx.translate(-SAFE.cx, -960);
     }
     const cTop = drawSceneHeader(ctx, targetSc, th, prog, px, py);
@@ -3075,16 +3118,40 @@ function renderCompositeFrame(nowTs, dt) {
 
   const scElapsedSec = Math.max(0, state.currentTime - (sc.startTime || 0));
 
-  const TRANSITION_SEC = 0.45;
+  const transMode = state.activeSceneIdx % 3; // 0: cross-dissolve, 1: horizontal glide, 2: zoom-punch
+  const TRANSITION_SEC = transMode === 2 ? 0.28 : 0.36;
   if (state.isPlaying && state.activeSceneIdx > 0 && scElapsedSec < TRANSITION_SEC) {
     const prevSc = state.scenes[state.activeSceneIdx - 1];
     const tf = easeOutCubic(clamp01(scElapsedSec / TRANSITION_SEC));
-    // Previous scene dissolves smoothly out (no abrupt blank background!)
-    renderSingleSceneForeground(prevSc, state.activeSceneIdx - 1, 1.0, prevSc.duration || 5, 1.0 - tf, 1.0 - tf * 0.05, true);
-    // Current scene dissolves cleanly in on top
-    renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, tf, 1.0, false);
+    if (transMode === 1) {
+      const dir = (state.activeSceneIdx % 2 === 1) ? 1 : -1;
+      renderSingleSceneForeground(prevSc, state.activeSceneIdx - 1, 1.0, prevSc.duration || 5, 1.0 - tf, 1.0, true, -dir * 120 * tf, 0);
+      renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, tf, 1.0, false, dir * 120 * (1 - tf), 0);
+    } else if (transMode === 2) {
+      renderSingleSceneForeground(prevSc, state.activeSceneIdx - 1, 1.0, prevSc.duration || 5, (1.0 - tf) * 0.65, 1.0 + tf * 0.05, true, 0, 0);
+      renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, tf, 1.05 - tf * 0.05, false, 0, 0);
+    } else {
+      renderSingleSceneForeground(prevSc, state.activeSceneIdx - 1, 1.0, prevSc.duration || 5, 1.0 - tf, 1.0 - tf * 0.04, true, 0, 0);
+      renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, tf, 1.0, false, 0, 0);
+    }
   } else {
-    renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, 1.0, 1.0, false);
+    renderSingleSceneForeground(sc, state.activeSceneIdx, state.sceneProgress, scElapsedSec, 1.0, 1.0, false, 0, 0);
+  }
+
+  // Thin crisp retention progress bar at top of safe zone during playback
+  if (state.isPlaying && state.totalDuration > 0) {
+    const barW = SAFE.width;
+    const barH = 5;
+    const bx = SAFE.left;
+    const by = SAFE.top + 6;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    drawRoundRect(ctx, bx, by, barW, barH, 3);
+    ctx.fill();
+    ctx.fillStyle = th.primary;
+    drawRoundRect(ctx, bx, by, Math.max(8, barW * videoFrac), barH, 3);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawSafeZoneGuide(ctx);
@@ -3322,7 +3389,7 @@ function normalizeScene(raw, idx, total, prevLayout) {
     panels: Array.isArray(o.panels) && o.panels.length ? o.panels.map(pn => ({ title: String(pn.title || '').trim(), items: Array.isArray(pn.items) ? pn.items.map(s => String(s).trim()).filter(Boolean) : [] })).slice(0, 3) : [{ title: 'Bảng 1', items: ['Ý 1', 'Ý 2'] }, { title: 'Bảng 2', items: ['Ý 3', 'Ý 4'] }],
     timelineSteps: Array.isArray(o.timelineSteps) && o.timelineSteps.length ? o.timelineSteps.map((st, k) => ({ tag: String(st.tag || `B${k+1}`).trim(), title: String(st.title || '').trim(), desc: String(st.desc || '').trim() })).slice(0, 5) : [{ tag: 'B1', title: 'Bước đầu', desc: 'Chuẩn bị đầu vào' }, { tag: 'B2', title: 'Thực hiện', desc: 'Chạy quy trình' }, { tag: 'B3', title: 'Chốt bài', desc: 'Kiểm lỗi & hoàn thiện' }],
     voice,
-    duration: o.duration && Number(o.duration) > 0 ? Number(o.duration) : estimateSpeechDuration(voice),
+    duration: o.duration && Number(o.duration) > 0 ? (layout === 'chat_prompt' ? Math.max(Number(o.duration), +(estimateSpeechDuration(voice, 1.5)).toFixed(1)) : Number(o.duration)) : estimateSpeechDuration(voice, layout === 'chat_prompt' ? 1.5 : 0),
     cues: Array.isArray(o.cues) ? o.cues.map(Number).filter(Number.isFinite) : null,
     hookCards: Array.isArray(o.hookCards) ? o.hookCards.map(s => String(s).trim()).filter(Boolean).slice(0, 3) : null,
     mediaType: o.mediaType || null,
@@ -3653,7 +3720,7 @@ async function exportVideo1080p(forceOverride = false) {
       const rawBlob = new Blob(chunks, { type: mimeType || (ext === 'mp4' ? 'video/mp4' : 'video/webm') });
       const { blob: fixedBlob, info } = await patchExportedVideoBlob(rawBlob, rawBlob.type, state.totalDuration);
       const mb = (fixedBlob.size / (1024 * 1024)).toFixed(1);
-      const filename = `${seriesSlug}_hook${hookNum}_v10.${ext}`;
+      const filename = `${seriesSlug}_hook${hookNum}_v10.1.${ext}`;
       triggerBlobDownload(fixedBlob, filename);
 
       if (wrap) wrap.classList.add('hidden');
